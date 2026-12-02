@@ -4,6 +4,8 @@
 
 *The file's text holds no `sorry` and declares no axiom of its own. It was read here as text. Nothing was built or run, so whether Lean accepts it is not known here.* [P:claim/checking]
 
+*What was read: 1 of 1 files by a model; 3 of 4 declarations reached from the final theorems, 1 of them spine; 4 of 4 comments set against the source, with 3 agreeing, 0 silent on the mathematics, 1 kept as claims and 0 contradicted.* [P:assumption/read-as-text]
+
 Fix a whole number other than zero; call it k. The statement: for every such k, infinitely many primes, numbers that only one and themselves divide, leave a remainder of one when divided by k. It is enough that beyond any number you name, call it n, one more such prime can be found. [N:aim/infinitely-many-primes-one-mod-k, C:statement/Nat.infinite_setOfPred_prime_modEq_one, C:part/one-beyond-every-bound]
 
 For k above one, multiply k by n factorial, the product of every whole number from one to n; call the result b. Feed b into a fixed formula built from its powers, the k-th cyclotomic polynomial: because k is above one, the outcome is larger than one. Its smallest divisor other than one, call it p, is prime, and counted by remainders on division by p, the formula at b leaves nothing over. [C:part/the-candidate-prime]

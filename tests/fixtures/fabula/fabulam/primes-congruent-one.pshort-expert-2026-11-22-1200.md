@@ -4,6 +4,8 @@
 
 *The file's text holds no `sorry` and declares no axiom of its own. It was read here as text. Nothing was built or run, so whether Lean accepts it is not known here.* [P:claim/checking]
 
+*What was read: 1 of 1 files by a model; 3 of 4 declarations reached from the final theorems, 1 of them spine; 4 of 4 comments set against the source, with 3 agreeing, 0 silent on the mathematics, 1 kept as claims and 0 contradicted.* [P:assumption/read-as-text]
+
 The statement, `Nat.infinite_setOfPred_prime_modEq_one`, reads: for every natural number k, if k is not 0, then the set of natural numbers p such that p is prime and p is congruent to 1 modulo k is infinite. It quantifies over all natural numbers k with k not 0, and asserts infinitely many natural numbers p that are prime and congruent to 1 modulo k. [C:statement/Nat.infinite_setOfPred_prime_modEq_one]
 
 The module note states the aim as: for every positive natural number k, infinitely many primes leave remainder 1 on division by k. The formal statement matches it, with "positive" given as "k is not 0" over the natural numbers. [N:aim/infinitely-many-primes-one-mod-k, C:statement/Nat.infinite_setOfPred_prime_modEq_one]
