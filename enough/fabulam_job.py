@@ -55,13 +55,9 @@ from . import thym_api as _thym_api
 from . import thym_host as _host
 from .canon_derive import DeriveCancelled
 from .fabulac_job import BuildError, Runtime
+from .fabulam import counts_of as _counts_of            # one function does the count (MacroCOSM OES 18.4.10)
 from .thym import Refusal
 from .thym.moves import proof as _proof
-
-try:                                                    # one function does the count (MacroCOSM OES 18.4.10)
-    from .fabulam import counts_of as _counts_of
-except ImportError:                                     # a tree whose own checks do not hold the count yet
-    _counts_of = None
 
 log = logging.getLogger("enough.fabulam_job")
 
@@ -331,10 +327,7 @@ def own_errors(text: str, dest: Path) -> list[str]:
 def with_counts(text: str, *, filename: str) -> str:
     """A fabulam's text with its catalog's `counts` as the rule gives them now: what was read, by rule, the ten
     keys of `COUNT_KEYS` in their order. Written where it stands when the catalog holds one; else as a block after
-    `audit` (a head has none: after `atem`). Every other byte is kept. The same text when the count has not moved,
-    or when this tree has no `counts_of`."""
-    if _counts_of is None:
-        return text
+    `audit` (a head has none: after `atem`). Every other byte is kept. The same text when the count has not moved."""
     doc = _macrocosm.yaml_load(text)
     if not isinstance(doc, dict) or doc.get("flavour") != "fabulam":
         return text
