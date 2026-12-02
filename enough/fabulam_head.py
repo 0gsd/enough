@@ -152,7 +152,8 @@ def catalog_alone(source: Path, *, fab: Path | None = None, name: str | None = N
     """A fabulam of the catalog alone for a Lean file or a folder of them: what the host reads from disk by rule and
     what the person entered, and no item. An entry left out keeps what the fabulam there before said (`before`, its
     catalog): a target the person gave, the wording, what is said about checking. A target found by rule is not
-    carried: the rule finds it again."""
+    carried: the rule finds it again. An empty `said` ("") clears the person's entry on checking whole (what is said,
+    who says it, where or when); an empty `said_at` clears where or when alone."""
     source = Path(source).absolute()
     root, where = home(source)
     fab = Path(fab) if fab is not None else fabulam_path(source, name)
@@ -185,6 +186,10 @@ def catalog_alone(source: Path, *, fab: Path | None = None, name: str | None = N
     if wording or old.get("wording"):
         src["wording"] = wording or old["wording"]
     was = old.get("checking") if isinstance(old.get("checking"), dict) else {}
+    if said == "":
+        was, said, said_by, said_at = {}, None, None, None
+    elif said_at == "":
+        was, said_at = {k: v for k, v in was.items() if k != "said-at"}, None
     says = {"said": said or was.get("said"), "said-by": said_by or was.get("said-by"),
             "said-at": said_at or was.get("said-at")}
     if says["said"] and says["said-by"]:

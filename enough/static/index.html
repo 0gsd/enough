@@ -10855,6 +10855,15 @@
     #cosm-body .fm-audit th, #cosm-body .fm-audit td { text-align: left; padding: 2px 6px; vertical-align: top;
       border-bottom: 1px solid var(--border, rgba(127, 127, 127, .25)); }
     #cosm-body .fm-audit tr.fm-mismatch td { font-weight: 600; }
+    /* 0.9.2 (lane FC): a hinge after the atem line, and an item's Lean lines, read as text. */
+    #cosm-body .fm-hinge { margin: 8px 0 10px; }
+    #cosm-body .fm-hinge p { margin: 2px 0; }
+    #cosm-body .fm-sides { margin: 2px 0 0; padding-left: 1.4em; }
+    #cosm-body .fm-number-note { margin: 2px 0 4px; }
+    #cosm-body .fm-lines { margin: 4px 0 0; }
+    #cosm-body .fm-lean { margin: 0; padding: 6px 8px; max-height: 24em; overflow: auto; font-size: 12px; line-height: 1.45;
+      border: 1px solid var(--border, rgba(127, 127, 127, .35)); border-radius: 4px; white-space: pre; }
+    #cosm-body .fm-lean .fm-ln { display: inline-block; margin-right: 1.2em; opacity: .7; user-select: none; }
 
     #cshort-modal .fabv-foot {
       margin: 0;
@@ -34596,6 +34605,11 @@
       // items' paths name nothing that could be opened.
       const canon = host.data.minicosm === 'canon' && !/^(inline|docs):/.test(String(host.path || ''));
       if (depth === 1 && !cosmIsPending(v)) {
+        // 0.9.2: a fabulam's `followed`, `linked` and `span` have faces of their own (fmFieldHTML)
+        if (window.__fabReady && (host.data.catalog || {}).flavour === 'fabulam') {
+          const f = fmFieldHTML(k, v, host);
+          if (f != null) return f;
+        }
         if (k === 'body' && typeof v === 'string') return cosmBodyFace(v, ctx);
         if (k === 'provenance' && cosmIsMap(v)) return cosmProvHTML(v);
         if (k === 'links' && Array.isArray(v)) {
@@ -34933,6 +34947,9 @@
       // 0.9: a fabulam's card, from the top of its view
       const fmc = e.target.closest('[data-fm-card]');
       if (fmc && window.__fabReady) { e.preventDefault(); void fmOpen(fmc.dataset.fmCard); return; }
+      // 0.9.2: an item's Lean lines, read from the file as text (fmLinesToggle)
+      const fml = e.target.closest('button[data-fm-lines]');
+      if (fml && window.__fabReady) { e.preventDefault(); void fmLinesToggle(fml); return; }
       const op = e.target.closest('[data-open]');
       if (op) { e.preventDefault(); cosmOpenPath(op.dataset.open, op.dataset.okind || 'file'); return; }
       const more = e.target.closest('[data-more]');
@@ -41925,11 +41942,11 @@
       'fold-the-argument': 'fold', 'raise-the-questions': 'question', 'survey-the-archive': 'survey', 'fold-the-head': 'fold',
     };
     const FM = { path: null, st: null, error: null, job: null, snap: null, result: null, jerror: null, target: null,
-      said: null, saidBy: null, saidAt: null, wording: null };
+      said: null, saidBy: null, saidAt: null, wording: null, fill: false };
 
     function fmReset() {
       Object.assign(FM, { path: null, st: null, error: null, job: null, snap: null, result: null, jerror: null, target: null,
-        said: null, saidBy: null, saidAt: null, wording: null });
+        said: null, saidBy: null, saidAt: null, wording: null, fill: false });
       fabRouteReset('fm');
     }
 
@@ -42022,9 +42039,11 @@
       FM.error = null;
       FM.st = r.data.state || null;
       const s = FM.st || {};
-      if (FM.said == null) FM.said = s.said || '';
-      if (FM.saidBy == null) FM.saidBy = s.said_by || '';
-      if (FM.saidAt == null) FM.saidAt = s.said_at ? String(s.said_at) : '';
+      const fill = FM.fill;       // 0.9.2: an entry cleared: the three fields take the state's again
+      FM.fill = false;
+      if (fill || FM.said == null) FM.said = s.said || '';
+      if (fill || FM.saidBy == null) FM.saidBy = s.said_by || '';
+      if (fill || FM.saidAt == null) FM.saidAt = s.said_at ? String(s.said_at) : '';
       if (FM.wording == null) FM.wording = s.wording || '';
       const job = r.data.job;
       if (job && job.id && !CANON_TERMINAL.has(job.state) && !FM.job) {
@@ -42135,7 +42154,10 @@
             + fapField('fm-said-by', t('fm.said.by', 'who says it'), FM.saidBy)
             + fapField('fm-said-at', t('fm.said.at', 'where or when'), FM.saidAt)
             + '<div class="fab-row"><button type="button" data-fm="said"' + (ok && !running ? '' : ' disabled') + '>'
-            + cosmEsc(t('fm.save', 'save and build again')) + '</button></div>';
+            + cosmEsc(t('fm.save', 'save and build again')) + '</button>'
+            // 0.9.2: the one way to take an entry away: an empty `said`, which the build reads as "clear it"
+            + (String(s.said || '').trim() ? '<button type="button" data-fm="unsaid"' + (running ? ' disabled' : '') + '>'
+              + cosmEsc(t('fm.said.clear', 'clear the entry and build again')) + '</button>' : '') + '</div>';
           h += '<div class="thym-sec-h dict-sc">' + cosmEsc(t('fm.wording.head', 'the public wording')) + '</div>'
             + '<p class="thym-note">' + cosmEsc(t('fm.wording.note', 'a file that states the result in public words, its path from the fabulam’s folder; the fit stage sets the statement against it')) + '</p>'
             + fapField('fm-wording', t('fm.wording.label', 'its file'), FM.wording, { placeholder: 'wording.md' })
@@ -42224,7 +42246,13 @@
       switch (b.dataset.fm) {
         case 'pick': if (FM.target) void fmGo('build', { target: [FM.target] }); break;
         case 'said': void fmGo('build', { said: String(FM.said || '').trim(), said_by: String(FM.saidBy || '').trim(),
-          ...(String(FM.saidAt || '').trim() ? { said_at: String(FM.saidAt).trim() } : {}) }); break;
+          // a "where or when" emptied by the person is sent empty, which clears it; one never given is left out
+          ...(String(FM.saidAt || '').trim() ? { said_at: String(FM.saidAt).trim() } : ((FM.st || {}).said_at ? { said_at: '' } : {})) }); break;
+        case 'unsaid':
+          // the fields fill again from the state once the build has run (fmLoad reads FM.fill)
+          FM.fill = true;
+          void fmGo('build', { said: '' });
+          break;
         case 'wording': void fmGo('build', { wording: String(FM.wording || '').trim() }); break;
         case 'entail': void fmEntail(b.dataset.fmDensity); break;
         case 'pshort': { const p = b.dataset.fmPath; fabCardClose(); void fmPshortOpen(p); break; }
@@ -42250,8 +42278,9 @@
 
     // ---- a pshort, read (0.9): markdown in the viewer of what a fabula makes ----
     // Each citation `[a, b]` links to its item's card in the fabulam beside
-    // it (the cosm viewer, at that card); a switch hides the marks. The three
-    // fixed lines and the footer are shown as they are written.
+    // it (the cosm viewer, at that card); a switch hides the marks. The fixed
+    // lines (four since 0.9.2, three in a pshort of 0.9.0) and the footer are
+    // shown as they are written: the page counts none of them.
     function fmFabulamOf(pshort) { return String(pshort || '').replace(FM_PSHORT_RE, '.fabulam.cosm'); }
 
     function fmCitesHTML(html) {
@@ -42320,7 +42349,13 @@
     // Every item named is a link to its card below (data-go). The `argument`
     // lens is not here: a lens is the server's (macrocosm.lenses), drawn as
     // merirmaid, and this build adds none.
+    // 0.9.2 (lane FC, the design's 5.3): each field read as it stands: every
+    // P:hinge after the atem line (its quantity, its `plain`, its sides with
+    // which way each wants it); the catalog's `counts`, written by rule, in
+    // place of any counting here; a stage's number as its place in the logic,
+    // beside the teaching order, and its `job`; the statement's `followed`.
     function fmViewerTopHTML(data) {
+      FM_LEAN.clear();          // the Lean lines are read again for the volume now on screen
       const cat = data.catalog || {};
       const items = new Map();
       for (const m of data.modules || []) for (const k of m.kinds || []) for (const it of k.items || []) items.set(String(it.id), it);
@@ -42337,30 +42372,50 @@
       for (const st of of('statement')) {
         h += '<div class="fm-statement"><div class="thym-sec-h dict-sc">' + cosmEsc(t('fm.top.statement', 'the statement')) + ' · ' + go(st.id) + '</div>'
           + (st.lean ? '<p class="thym-meta"><code>' + cosmEsc(String(st.lean)) + '</code></p>' : '')
-          + '<p>' + cosmEsc(said(st.says) || said(st.summary)) + '</p></div>';
+          + '<p>' + cosmEsc(said(st.says) || said(st.summary)) + '</p>'
+          + (typeof st.followed === 'string' ? '<p class="thym-meta fm-followed">' + cosmEsc(t('fm.top.followed', 'followed: {face}')
+            .replace('{face}', () => fmFollowedWords(st.followed))) + '</p>' : '') + '</div>';
       }
       const atem = cosmIsMap(cat.atem) ? cat.atem : null;
       if (atem && atem.line) h += '<p class="fm-atem-line">' + cosmEsc(said(atem.line)) + '</p>';
+      // 0.9.2: each hinge, after the atem: a model's reading (stance opinion), shown in its own words.
+      for (const hg of of('hinge')) {
+        const sides = (Array.isArray(hg.sides) ? hg.sides : []).filter(cosmIsMap);
+        h += '<div class="fm-hinge"><div class="thym-sec-h dict-sc">' + cosmEsc(t('fm.top.hinge', 'a hinge')) + ' · ' + go(hg.id) + '</div>'
+          + (hg.quantity != null ? '<p class="thym-meta fm-quantity">' + cosmEsc(t('fm.hinge.quantity', 'what is traded: {quantity}')
+            .replace('{quantity}', () => said(hg.quantity))) + '</p>' : '')
+          + (hg.plain != null ? '<p class="fm-plain">' + cosmEsc(said(hg.plain)) + '</p>' : '')
+          + (sides.length ? '<ul class="fm-sides">' + sides.map((sd) => '<li data-fm-wants="' + cosmEsc(String(sd.wants || '')) + '">'
+            + cosmEsc(said(sd.what)) + ' · ' + cosmEsc(fmWantsWords(sd.wants)) + '</li>').join('') + '</ul>' : '')
+          + '</div>';
+      }
       const chk = dataOf('P:claim/checking');
       if (chk && chk.says) {
         h += '<div class="fm-checking"><div class="thym-sec-h dict-sc">' + cosmEsc(t('fm.checking.head', 'what is said about checking')) + '</div><p>'
           + cosmEsc(String(chk.says)) + '</p></div>';
       }
-      const decls = of('statement').length + of('definition').length + of('lemma').length;
-      const reached = all.filter((x) => x.reached === 'yes').length;
-      const spine = of('lemma').filter((x) => x.role === 'spine').length;
-      const open = of('question').filter((x) => !x.state || x.state === 'open').length;
-      h += '<p class="thym-meta fm-counts">' + cosmEsc(t('fm.top.counts', '{d} declarations · {r} reached · {s} spine · {q} questions open')
-        .replace('{d}', String(decls)).replace('{r}', String(reached)).replace('{s}', String(spine)).replace('{q}', String(open))) + '</p>';
-      // The stages, in the teaching order.
+      // 0.9.2: what was read, as the catalog's `counts` holds it (rules write it at every landing); a fabulam
+      // built by 0.9.0 has none until it lands or is entailed again, and the page does not count in its place.
+      const c = cosmIsMap(cat.counts) ? cat.counts : null;
+      const n = (k) => (c && c[k] != null && typeof c[k] !== 'object' ? String(c[k]) : '?');
+      h += '<p class="thym-meta fm-counts">' + cosmEsc(c ? t('fm.top.read', '{read} of {files} files read by a model · {reached} of {declarations} declarations reached, {spine} of them spine · {comments} comments: {agrees} agreeing, {nothing} silent on the mathematics, {claim} kept as claims, {contradicted} contradicted')
+        .replace(/\{(files|read|declarations|reached|spine|comments|agrees|claim|nothing|contradicted)\}/g, (_m, k) => n(k))
+        : t('fm.top.uncounted', 'not counted yet: rules count what was read at the next build or entailment')) + '</p>';
+      // The stages, in the teaching order; each one's number is its place in the logic.
       const teaching = Array.isArray(cat.teaching) ? cat.teaching : [];
       if (teaching.length) {
-        h += '<div class="thym-sec-h dict-sc">' + cosmEsc(t('fm.top.stages', 'the stages, in teaching order')) + '</div><ol class="fm-teaching">';
+        h += '<div class="thym-sec-h dict-sc">' + cosmEsc(t('fm.top.stages', 'the stages, in teaching order')) + '</div>'
+          + '<p class="thym-meta fm-number-note">' + cosmEsc(t('fm.top.numberNote', 'a stage’s number is its place in the logic; the teaching order may be another, and that is meant')) + '</p>'
+          + '<ol class="fm-teaching">';
         for (const id of teaching) {
           const p = dataOf(id) || {};
-          h += '<li><div class="fm-stage-h">' + go(id) + (p.stage ? ' <span class="thym-meta">' + cosmEsc(String(p.stage)) + '</span>' : '') + '</div>';
+          h += '<li><div class="fm-stage-h">' + go(id)
+            + (p.number != null && typeof p.number !== 'object' ? ' · <span class="thym-meta fm-number">' + cosmEsc(t('fm.top.number', 'place {n} in the logic')
+              .replace('{n}', () => String(p.number))) + '</span>' : '')
+            + (p.stage ? ' · <span class="thym-meta">' + cosmEsc(String(p.stage)) + '</span>' : '') + '</div>';
           if (p.plain) h += '<p>' + cosmEsc(said(p.plain)) + '</p>';
           if (p['plain-if']) h += '<p class="thym-meta">' + cosmEsc(t('fm.top.plainIf', 'true when: {if}').replace('{if}', () => said(p['plain-if']))) + '</p>';
+          if (p.job != null) h += '<p class="thym-meta fm-job">' + cosmEsc(t('fm.top.job', 'its job: {job}').replace('{job}', () => said(p.job))) + '</p>';
           const steps = Array.isArray(p.steps) ? p.steps : [];
           if (steps.length) h += '<p class="thym-meta">' + cosmEsc(t('fm.top.steps', 'its steps')) + ': ' + steps.map(go).join(', ') + '</p>';
           h += '</li>';
@@ -42398,6 +42453,145 @@
       return h + '</section>';
     }
     window.fmViewerTopHTML = fmViewerTopHTML;
+
+    // ---- a fabulam's fields with a face of their own (0.9.2, lane FC) ----
+    // Each says what the stored word means and nothing more: `followed` is the
+    // reader's word (no tick, badge or colour for "yes": nothing was run),
+    // `linked` says how the survey tied a name to another part, `wants` which
+    // way a side of a hinge pulls. An unknown word is shown as it is written.
+    function fmWantsWords(w) {
+      return w === 'more' ? t('fm.hinge.more', 'wants more of it') : (w === 'less' ? t('fm.hinge.less', 'wants less of it') : String(w == null ? '' : w));
+    }
+    function fmFollowedWords(v) {
+      return t('fm.followed', '{word} · the reader’s word on whether it followed by hand what the search tactics close; nothing was run')
+        .replace('{word}', () => String(v));
+    }
+    function fmLinkedWords(v) {
+      const words = {
+        full: t('fm.linked.full', '{word} · the file writes the declaration’s full name'),
+        last: t('fm.linked.last', '{word} · the file writes the end of the name; a namespace, an open or a term supplies the rest'),
+        several: t('fm.linked.several', '{word} · the written name was placed on more than one declaration'),
+      };
+      return (words[v] || '{word}').replace('{word}', () => String(v));
+    }
+
+    // cosmField's hook for a fabulam's item (depth 1): HTML, or null to draw the field as any other.
+    function fmFieldHTML(k, v, host) {
+      if (k === 'followed' && typeof v === 'string') return '<span class="fm-followed">' + cosmEsc(fmFollowedWords(v)) + '</span>';
+      if (k === 'linked' && typeof v === 'string') return '<span class="fm-linked">' + cosmEsc(fmLinkedWords(v)) + '</span>';
+      if (k === 'span' && cosmIsMap(v)) {
+        const f = host === COSM ? fmLeanFile(v, host) : null;
+        if (!f) return null;
+        return cosmEsc(cosmSpanText(v)) + ' <button type="button" class="cosm-tool-btn fm-lines-btn" aria-expanded="false" data-fm-lines="'
+          + cosmEsc(f.path) + '" data-fm-span="' + cosmEsc(String(v.lines)) + '" data-fm-sha="' + cosmEsc(f.sha || '') + '">'
+          + cosmEsc(t('fm.lines.show', 'show the Lean lines')) + '</button><div class="fm-lines" hidden></div>';
+      }
+      return null;
+    }
+    window.fmFieldHTML = fmFieldHTML;
+
+    // A path with `.` and `..` taken out; null when it climbs out of the project.
+    function fmNormPath(p) {
+      const out = [];
+      for (const seg of String(p).split('/')) {
+        if (!seg || seg === '.') continue;
+        if (seg === '..') { if (!out.length) return null; out.pop(); } else out.push(seg);
+      }
+      return out.length ? out.join('/') : null;
+    }
+
+    // The Lean file an item's `span` names, as a project path, and the sha256 the survey read it at: a folder's
+    // head names its files from the folder (`source.path`); a file's fabulam, or a part's, names its one file.
+    const FM_SHAS = new WeakMap();
+    function fmLeanFile(span, host) {
+      const data = host.data || {};
+      const cat = data.catalog || {};
+      const src = cosmIsMap(cat.source) ? cat.source : null;
+      const rel = typeof span.file === 'string' ? span.file : '';
+      if (!src || typeof src.path !== 'string' || !rel || span.lines == null || typeof span.lines === 'object'
+        || /^(inline|docs|canon):/.test(String(host.path || ''))) return null;
+      const dir = String(host.path || '').replace(/[^/]*$/, '');
+      const sp = String(src.path);
+      const own = src.kind !== 'folder' && ('/' + sp).endsWith('/' + rel);
+      const path = fmNormPath(src.kind === 'folder' ? dir + sp.replace(/\/*$/, '/') + rel
+        : (own ? dir + sp : dir + sp.replace(/[^/]*$/, '') + rel));
+      if (!path) return null;
+      let shas = FM_SHAS.get(data);
+      if (!shas) {
+        shas = new Map();
+        for (const m of data.modules || []) for (const k of m.kinds || []) for (const it of k.items || []) {
+          const d = cosmIsMap(it.data) ? it.data : {};
+          if (d.type === 'file' && typeof d.sha256 === 'string') for (const x of [d.path, d.name]) if (typeof x === 'string') shas.set(x, d.sha256);
+        }
+        FM_SHAS.set(data, shas);
+      }
+      const sha = shas.get(rel) || (own && typeof src.sha256 === 'string' ? src.sha256 : null);
+      return { path, sha };
+    }
+
+    // One read of a Lean file per volume on screen (GET /api/file/raw, the bytes as they are): its text, or that it
+    // is missing, or that it changed since the survey (its sha256 is not the one the fabulam holds). Never run.
+    const FM_LEAN = new Map();
+    function fmLeanText(path, sha) {
+      const key = path + '\n' + sha;
+      if (!FM_LEAN.has(key)) {
+        FM_LEAN.set(key, (async () => {
+          try {
+            const r = await fetch('/api/file/raw?path=' + encodeURIComponent(path));
+            if (r.status === 404) return { missing: true };
+            if (!r.ok) return { error: 'HTTP ' + r.status };
+            const buf = await r.arrayBuffer();
+            const text = new TextDecoder('utf-8').decode(buf);
+            if (sha && window.crypto && crypto.subtle) {
+              const hex = async (b) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', b)), (x) => x.toString(16).padStart(2, '0')).join('');
+              // the route gives the text with its line ends as \n; a file written with \r\n is the same file
+              if (await hex(buf) !== sha && await hex(new TextEncoder().encode(text.replace(/\r?\n/g, '\r\n'))) !== sha) return { moved: true };
+            }
+            return { text };
+          } catch (err) {
+            return { error: String((err && err.message) || err) };
+          }
+        })());
+      }
+      return FM_LEAN.get(key);
+    }
+
+    function fmLinesHTML(got, path, lines) {
+      const file = canonBase(path);
+      if (got.missing) return '<p class="thym-note">' + cosmEsc(t('fm.lines.missing', 'the Lean file {file} is not there any more, so its lines cannot be shown').replace('{file}', () => file)) + '</p>';
+      if (got.error) return '<p class="thym-refusal">' + cosmEsc(got.error) + '</p>';
+      const all = String(got.text || '').split(/\r?\n/);
+      const m = /^\s*(\d+)\s*(?:[-–]\s*(\d+))?\s*$/.exec(String(lines || ''));
+      const a = m ? +m[1] : 0, b = m ? +(m[2] || m[1]) : 0;
+      if (got.moved || !m || a < 1 || b < a || b > all.length) {
+        return '<p class="thym-note">' + cosmEsc(t('fm.lines.moved', 'the Lean file {file} has changed since its fabulam was surveyed, so lines {lines} are not shown: they may not be the ones that were read')
+          .replace('{file}', () => file).replace('{lines}', () => String(lines))) + '</p>';
+      }
+      const w = String(b).length;
+      return '<pre class="fm-lean"><code>' + all.slice(a - 1, b).map((x, i) => '<span class="fm-ln" aria-hidden="true">'
+        + String(a + i).padStart(w, ' ') + '</span>' + cosmEsc(x)).join('\n') + '</code></pre>';
+    }
+
+    async function fmLinesToggle(btn) {
+      const box = btn.nextElementSibling;
+      if (!box || !box.classList.contains('fm-lines')) return;
+      if (btn.getAttribute('aria-expanded') === 'true') {
+        box.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+        btn.textContent = t('fm.lines.show', 'show the Lean lines');
+        return;
+      }
+      btn.setAttribute('aria-expanded', 'true');
+      btn.textContent = t('fm.lines.hide', 'hide the Lean lines');
+      box.hidden = false;
+      if (box.dataset.done) return;
+      box.innerHTML = '<p class="thym-wait"><span class="atem-spin" aria-hidden="true"></span>' + cosmEsc(t('cosm.loading', 'reading…')) + '</p>';
+      const got = await fmLeanText(btn.dataset.fmLines, btn.dataset.fmSha || '');
+      if (!box.isConnected) return;
+      box.innerHTML = fmLinesHTML(got, btn.dataset.fmLines, btn.dataset.fmSpan);
+      box.dataset.done = '1';
+    }
+    window.fmLinesToggle = fmLinesToggle;
 
     window.fabOnLanguage = () => {
       if (FAB.open) fabCardPaint();

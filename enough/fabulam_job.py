@@ -422,7 +422,8 @@ def run_file_build(project_dir: Path, lean: Path, *, mode: str, why: str = "", r
     is refused while it runs.
 
     `target`, `wording`, `said`, `said_by`, `said_at` and `obtained` are the person's entries; one left out keeps
-    what the fabulam there before said. `head` and `fab` are the archive job's: the file is a part, surveyed with
+    what the fabulam there before said, and an empty `said` clears the entry on checking (`catalog_alone`). `head`
+    and `fab` are the archive job's: the file is a part, surveyed with
     its head, landing at `fab`. `only_survey` stops after the survey (a file the targets do not reach)."""
     project_dir, lean = Path(project_dir), Path(lean)
     if not lean.is_file() or lean.is_symlink():
@@ -517,7 +518,7 @@ def run_file_build(project_dir: Path, lean: Path, *, mode: str, why: str = "", r
 
 def _entries_changed(before: dict, target: Any, wording: Any, said: Any, said_by: Any, said_at: Any) -> bool:
     """Whether the person's entries given now differ from what the fabulam there holds: then the survey runs again.
-    An entry left out (None) changes nothing."""
+    An entry left out (None) changes nothing; an empty one clears what was there, which is a change."""
     src = before.get("source") if isinstance(before.get("source"), dict) else {}
     chk = src.get("checking") if isinstance(src.get("checking"), dict) else {}
     if target is not None and [str(x) for x in target] != [str(x) for x in src.get("target") or []]:
@@ -543,8 +544,8 @@ def _skip(fab: Path, stage: str, now: dt.datetime | None) -> None:
 def archive_state(project_dir: Path, folder: Path, *, head: Path | None = None) -> dict:
     """Where the head fabulam of a folder of Lean stands, read from disk alone: `{source, fabulam, name, exists,
     state, line, files, read, unreached, head_line, parts: [{file, fabulam, reached, state}], next, complete,
-    moved, targets, checking, pshorts}`. `state` is `none`, `outline` (the survey landed), `partway`, `complete`,
-    `moved` (the folder's tree is not the one surveyed) or `gone`."""
+    moved, targets, wording, said, said_by, said_at, checking, pshorts}`. `state` is `none`, `outline` (the survey
+    landed), `partway`, `complete`, `moved` (the folder's tree is not the one surveyed) or `gone`."""
     folder = Path(folder)
     head = Path(head) if head is not None else fabulam_path(folder)
     doc = _head.load(head) if head.is_file() else {}
@@ -584,11 +585,13 @@ def archive_state(project_dir: Path, folder: Path, *, head: Path | None = None) 
             "partway": f"{done} of {len(parts)} files landed; the build can take up again from {nxt}"}[state]
     checking = next((n.get("says") for n in doc.get("nodes") or [] if isinstance(n, dict)
                      and n.get("id") == "P:claim/checking"), None) if exists else None
+    chk = src.get("checking") if isinstance(src.get("checking"), dict) else {}
     return {"source": _fj.rel_of(project_dir, folder), "fabulam": _fj.rel_of(project_dir, head), "name": head.name,
             "exists": exists, "state": state, "line": line, **summ,
             "head_line": HEAD_LINE.format(k=summ["read"], n=summ["files"], m=summ["unreached"]) if exists else None,
             "parts": parts, "next": nxt, "complete": state == "complete", "moved": moved,
-            "targets": list(src.get("target") or []), "checking": checking,
+            "targets": list(src.get("target") or []), "wording": src.get("wording"), "said": chk.get("said"),
+            "said_by": chk.get("said-by"), "said_at": _macrocosm.jsonable(chk.get("said-at")), "checking": checking,
             "pshorts": pshorts(project_dir, head) if exists else []}
 
 

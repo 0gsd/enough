@@ -34,6 +34,7 @@ from enough import thym_host as H
 from enough.server import create_app
 from tests.test_canon_tools import run, tool
 from tests.test_fabulam_moves import DEFAULT_CHECKING, LEAN, NOW, OWN, REC, TARGET, Recorded, runtime
+from tests.test_fabulam_moves import balance, items_of  # noqa: F401  (balance: the own hinge's fabulam, a fixture)
 from tests.test_prompt_weight import enable_skill
 
 REPO = Path(__file__).resolve().parent.parent
@@ -189,6 +190,27 @@ def test_the_persons_entry_on_checking_reaches_the_sentence_through_the_build(cl
     assert (st["said"], st["said_by"], st["said_at"]) == ("Mathlib's CI builds this file.", "the owner", "2026-11-22")
     assert st["checking"].startswith(DEFAULT_CHECKING) and "the owner says: Mathlib's CI builds this file." in \
         st["checking"]
+
+
+def test_an_empty_said_is_the_one_way_to_clear_the_entry_for_a_file_and_a_folder(client: TestClient):
+    """0.9.2 (M5's leftover): the card clears an entry by sending `said` empty; a `said_at` sent empty takes where
+    or when away; one left out keeps what was there. A folder's state says its entry as a file's does."""
+    def post(**body: object) -> dict:
+        r = client.post("/api/fabulam/build", json=body)
+        assert r.status_code == 200, r.text
+        assert wait_job(client, r.json()["job"]["id"])["state"] == "done"
+        return client.get("/api/fabulam/state", params={"path": str(body["path"])}).json()["state"]
+
+    st = post(path=LEAN.name, said="Mathlib's CI builds this file.", said_by="the owner", said_at="2026-11-22")
+    st = post(path=LEAN.name, said_at="  ")
+    assert (st["said"], st["said_by"], st["said_at"]) == ("Mathlib's CI builds this file.", "the owner", None)
+    st = post(path=LEAN.name, said="")
+    assert (st["said"], st["said_by"], st["said_at"], st["checking"]) == (None, None, None, DEFAULT_CHECKING)
+    st = post(path="Parity", said="It builds.", said_by="the owner")
+    assert (st["kind"], st["said"], st["said_by"]) == ("folder", "It builds.", "the owner")
+    assert "the owner says: It builds." in st["checking"]
+    st = post(path="Parity", said="")
+    assert (st["said"], st["said_by"], st["checking"]) == (None, None, DEFAULT_CHECKING)
 
 
 def test_a_folder_of_lean_is_built_under_a_head(client: TestClient):
@@ -375,3 +397,141 @@ def test_a_folder_that_holds_lean_is_marked_in_the_tree(client: TestClient):
     html = client.get("/api/files").text
     assert re.search(r'<li class="dir[^"]*"[^>]*data-path="Parity"[^>]*data-lean="1"', html), html[:400]
     assert 'data-path="rness"' not in html or not re.search(r'data-path="rness"[^>]*data-lean', html)
+
+
+# ---------------------------------------------------------------------------
+# 0.9.2 (lane FC): the revision's fields on the page, each read as it stands
+# ---------------------------------------------------------------------------
+
+def _page(body: str, fns: tuple[str, ...], consts: tuple[str, ...] = ()) -> object:
+    """Run the page's own functions under node, with `t` giving the English defaults; `body` prints JSON."""
+    js = ("const t = (k, d) => d;\n" + "".join(_const(c) for c in consts) + "".join(_fn(f) for f in fns) + "\n" + body)
+    r = subprocess.run([NODE, "-e", js], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+def _viewer_data(doc: dict) -> dict:
+    """A fabulam as the cosm viewer receives it (`/api/cosm`): the catalog without its nodes, the items by kind."""
+    return {"catalog": {k: v for k, v in doc.items() if k != "nodes"},
+            "modules": [{"letter": "C", "kinds": [{"kind": "all", "items": [{"id": n["id"], "key": n["id"], "data": n}
+                                                                           for n in doc["nodes"]]}]}]}
+
+
+_TOP_FNS = ("cosmEsc", "fmWantsWords", "fmFollowedWords", "fmViewerTopHTML")
+_TOP_CONSTS = ("cosmIsMap", "cosmIsPending", "FM_LEAN")
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not on PATH")
+def test_the_viewers_top_shows_the_hinge_the_counts_the_job_and_the_place_in_the_logic(balance):
+    doc = json.loads(json.dumps(balance.doc, default=str))
+    it = items_of(doc)
+    it["C:statement/Balance.err_le"]["followed"] = "yes"          # as the reader might say it of the target
+    old = {k: v for k, v in doc.items() if k != "counts"}           # a fabulam of 0.9.0: no counts
+    tops = _page("const COSM = {path: 'proofs/balance.fabulam.cosm'};\n"
+                 f"const docs = {json.dumps([_viewer_data(doc), _viewer_data(old)])};\n"
+                 "console.log(JSON.stringify(docs.map(fmViewerTopHTML)));", _TOP_FNS, _TOP_CONSTS)
+    top, top_old = tops  # type: ignore[misc]
+    hinge = it["P:hinge/how-many-rounds"]
+    # the hinge, after the atem line and before the checking sentence: its quantity, its plain words, its sides
+    assert top.index("fm-atem-line") < top.index('class="fm-hinge"') < top.index('class="fm-checking"')
+    assert 'data-go="P:hinge/how-many-rounds"' in top
+    assert f"what is traded: {hinge['quantity']}" in top and f'<p class="fm-plain">{hinge["plain"]}</p>' in top
+    for side in hinge["sides"]:
+        words = "wants more of it" if side["wants"] == "more" else "wants less of it"
+        assert f'<li data-fm-wants="{side["wants"]}">{side["what"]} · {words}</li>' in top
+    # what was read, as the catalog holds it, word for word
+    c = doc["counts"]
+    assert (f"{c['read']} of {c['files']} files read by a model · {c['reached']} of {c['declarations']} declarations "
+            f"reached, {c['spine']} of them spine · {c['comments']} comments: {c['agrees']} agreeing, {c['nothing']} "
+            f"silent on the mathematics, {c['claim']} kept as claims, {c['contradicted']} contradicted") in top
+    # a fabulam with no counts is not counted by the page
+    assert "not counted yet: rules count what was read at the next build or entailment" in top_old
+    assert "declarations reached" not in top_old and "questions open" not in top_old
+    # each stage: its number as its place in the logic, beside the teaching order; a stage's job where it has one
+    assert "a stage’s number is its place in the logic; the teaching order may be another, and that is meant" in top
+    for sid in doc["teaching"]:
+        assert f"place {it[sid]['number']} in the logic" in top
+    assert f"its job: {it['C:part/the-cost']['job']}" in top
+    # the statement's followed is the reader's word, with no tick
+    assert "followed: yes · the reader’s word on whether it followed by hand what the search tactics close; nothing " \
+           "was run" in top
+    for mark in ("✓", "✔", "verified", "badge", "thym-fits", "cosm-ok"):
+        assert mark not in top, mark
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not on PATH")
+def test_the_cards_faces_for_followed_linked_and_a_span_that_names_its_lean_file():
+    cases = [
+        # a file's fabulam: its one file, beside it; the sha256 the survey read
+        {"path": "proofs/balance.fabulam.cosm", "src": {"kind": "text", "path": "Balance.lean", "sha256": "ab"},
+         "span": {"file": "Balance.lean", "lines": "19-22"}},
+        # a head: its folder's files
+        {"path": "proofs/balance.fabulam.cosm", "src": {"kind": "folder", "path": "Balance/"},
+         "span": {"file": "Sub/Balance.lean", "lines": "30"}, "file": {"type": "file", "path": "Sub/Balance.lean",
+                                                                     "sha256": "cd"}},
+        # a part, under its head's folder of parts
+        {"path": "proofs/parity.fabulam.parts/Sum.fabulam.cosm", "src": {"kind": "text", "path": "../Parity/Sum.lean"},
+         "span": {"file": "Sum.lean", "lines": "3-4"}},
+        # nothing to read: no lines, a spec's example, a path out of the project
+        {"path": "proofs/x.fabulam.cosm", "src": {"kind": "text", "path": "X.lean"}, "span": {"file": "X.lean"}},
+        {"path": "inline:example", "src": {"kind": "text", "path": "X.lean"}, "span": {"file": "X.lean", "lines": "1"}},
+        {"path": "x.fabulam.cosm", "src": {"kind": "text", "path": "../X.lean"}, "span": {"file": "X.lean",
+                                                                                         "lines": "1"}},
+    ]
+    out = _page(f"const cases = {json.dumps(cases)};\n"
+                "let COSM = null;\n"
+                "const res = cases.map((c) => { COSM = {path: c.path, data: {catalog: {flavour: 'fabulam', source: c.src},"
+                " modules: [{kinds: [{items: c.file ? [{id: 'C:file/x', data: c.file}] : []}]}]}};"
+                " return fmFieldHTML('span', c.span, COSM); });\n"
+                "res.push(fmFieldHTML('followed', 'yes', COSM), fmFieldHTML('followed', 'partial', COSM),"
+                " fmFieldHTML('linked', 'full', COSM), fmFieldHTML('linked', 'last', COSM),"
+                " fmFieldHTML('linked', 'several', COSM), fmFieldHTML('linked', 'odd', COSM), fmFieldHTML('says', 'x', COSM));\n"
+                "console.log(JSON.stringify(res));",
+                ("cosmEsc", "cosmSpanText", "fmFollowedWords", "fmLinkedWords", "fmFieldHTML", "fmNormPath",
+                 "fmLeanFile"), ("cosmIsMap", "FM_SHAS"))
+    file_, head, part, nolines, inline, outside, yes, partial, full, last, several, odd, says = out  # type: ignore[misc]
+    assert 'data-fm-lines="proofs/Balance.lean" data-fm-span="19-22" data-fm-sha="ab"' in file_
+    assert file_.startswith("lines 19–22 <button") and 'aria-expanded="false"' in file_ and '<div class="fm-lines" hidden>' in file_
+    assert 'data-fm-lines="proofs/Balance/Sub/Balance.lean" data-fm-span="30" data-fm-sha="cd"' in head
+    assert 'data-fm-lines="proofs/Parity/Sum.lean" data-fm-span="3-4" data-fm-sha=""' in part
+    assert nolines is None and inline is None and outside is None        # drawn as any other field
+    assert yes == ('<span class="fm-followed">yes · the reader’s word on whether it followed by hand what the search '
+                   'tactics close; nothing was run</span>')
+    assert partial.startswith('<span class="fm-followed">partial · ')
+    assert full.endswith("full · the file writes the declaration’s full name</span>")
+    assert "last · the file writes the end of the name" in last and "several · the written name was placed" in several
+    assert odd == '<span class="fm-linked">odd</span>' and says is None
+    for face in (yes, partial, full, last, several):
+        assert not any(m in face for m in ("✓", "✔", "verified", "badge", "cosm-ok"))
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not on PATH")
+def test_the_lean_lines_are_shown_with_their_numbers_and_a_missing_or_changed_file_says_so():
+    got = _page("const text = 'line one\\nline two\\nline three\\nline four\\n';\n"
+                "console.log(JSON.stringify([fmLinesHTML({text}, 'proofs/Balance.lean', '2-3'),"
+                " fmLinesHTML({text}, 'proofs/Balance.lean', '4'),"
+                " fmLinesHTML({missing: true}, 'proofs/Balance.lean', '2-3'),"
+                " fmLinesHTML({moved: true}, 'proofs/Balance.lean', '2-3'),"
+                " fmLinesHTML({text}, 'proofs/Balance.lean', '7-9')]));",
+                ("cosmEsc", "canonKey", "canonBase", "fmLinesHTML"))
+    two, four, missing, moved, past = got  # type: ignore[misc]
+    assert two == ('<pre class="fm-lean"><code><span class="fm-ln" aria-hidden="true">2</span>line two\n'
+                   '<span class="fm-ln" aria-hidden="true">3</span>line three</code></pre>')
+    assert four.endswith('<span class="fm-ln" aria-hidden="true">4</span>line four</code></pre>')
+    assert "the Lean file Balance.lean is not there any more, so its lines cannot be shown" in missing
+    for said in (moved, past):
+        assert "the Lean file Balance.lean has changed since its fabulam was surveyed, so lines" in said
+        assert "<pre" not in said
+    assert "lines 7-9 are not shown" in past
+
+
+def test_the_card_clears_an_entry_only_by_an_empty_said():
+    paint = _fn("fmPaint")
+    assert 'data-fm="unsaid"' in paint and "String(s.said || '').trim()" in paint
+    clicks = HTML[HTML.index("case 'unsaid':"):][:300]
+    assert "fmGo('build', { said: '' })" in clicks and "FM.fill = true" in clicks
+    assert "if (fill || FM.said == null)" in _fn("fmLoad")
+    # the Lean lines are read through the file route, as text; nothing is run
+    toggle = _fn("fmLeanText")
+    assert "'/api/file/raw?path='" in toggle and "crypto.subtle.digest('SHA-256'" in toggle

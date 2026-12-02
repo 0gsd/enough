@@ -339,6 +339,24 @@ def test_the_persons_entry_on_checking_reaches_the_fixed_item_as_hearsay(project
     assert again["state"]["said"] == "The file builds at the commit it was taken from."
 
 
+def test_an_empty_entry_on_checking_clears_it_through_the_build(project: Path):
+    """0.9.2 (M5's leftover): an empty `said_at` takes where or when away; an empty `said` the whole entry, and the
+    sentence of P:claim/checking is the default again. The build runs again from the survey, by rule."""
+    build(project, mode="rules", why="no model", said="It builds at this commit.", said_by="A maintainer",
+          said_at="2026-11-20")
+    out = build(project, mode="rules", why="no model", said_at="")
+    assert (out["state"]["said"], out["state"]["said_by"], out["state"]["said_at"]) == (
+        "It builds at this commit.", "A maintainer", None)
+    assert items_of(fabulam(project))["P:claim/checking"]["says"] == \
+        DEFAULT_CHECKING + " A maintainer says: It builds at this commit."
+    out = build(project, mode="rules", why="no model", said="")
+    assert (out["state"]["said"], out["state"]["said_by"], out["state"]["said_at"]) == (None, None, None)
+    doc = fabulam(project)
+    assert not {"said", "said-by", "said-at"} & set(doc["source"]["checking"])
+    assert items_of(doc)["P:claim/checking"]["says"] == DEFAULT_CHECKING
+    assert FAB.lint(fab_path(project)).errors == []
+
+
 def test_a_target_the_person_gives_is_held_to_the_files_theorems(project: Path):
     with pytest.raises(RuntimeError) as e:
         build(project, mode="rules", why="no model", target=["Nat.no_such_theorem"])

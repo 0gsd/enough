@@ -31,6 +31,7 @@ import json
 import re
 import time
 from collections.abc import Callable
+from pathlib import Path
 
 from .driver import Driver, StepError
 from .screens import (ATEM_READY, CANON_CHIP_READY, CANON_VOLUME, CARDS_READY,
@@ -5910,6 +5911,126 @@ def scenario_fabulac_first(d: Driver) -> list[str]:
     return fails
 
 
+
+# ---------------------------------------------------------------------------
+# 0.9.2 (lane FC): a fabulam's hinge, its counts and its Lean lines in the viewer; an entry on checking cleared
+# ---------------------------------------------------------------------------
+
+FM_BALANCE = "proofs/balance/balance.fabulam.cosm"
+FM_GONE = "proofs/balance-gone/balance.fabulam.cosm"
+FM_MOVED = "proofs/balance-moved/balance.fabulam.cosm"
+FM_ENTRY = "proofs/entry-{lang}/Balance.lean"
+FM_LEMMA = "C:lemma/Balance.saving_le"
+# The English line, which an English page gives as `t`'s default (the catalogs' en is the source).
+FM_READ_EN = json.loads((Path(__file__).resolve().parents[2] / "enough" / "static" / "i18n" / "en" / "ui.json")
+                        .read_text(encoding="utf-8"))["strings"]["fm.top.read"]
+
+_FM_TOP = r"""(() => { const top = document.querySelector('#cosm-body .fm-top');
+  if (!top) return null;
+  const at = (sel) => top.querySelector(sel);
+  const before = (a, b) => !!(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
+  const c = (COSM.data.catalog || {}).counts || null;
+  const want = c ? t('fm.top.read', FM_READ_EN).replace(/\{(\w+)\}/g, (_m, k) => String(c[k])) : null;
+  return {
+    hinge: !!at('.fm-hinge a[data-go="P:hinge/how-many-rounds"]'),
+    order: before(at('.fm-atem-line'), at('.fm-hinge')) && before(at('.fm-hinge'), at('.fm-checking')),
+    quantity: ((at('.fm-hinge .fm-quantity') || {}).textContent || '').trim().length > 0,
+    plain: ((at('.fm-hinge .fm-plain') || {}).textContent || '').trim().length > 0,
+    wants: Array.from(top.querySelectorAll('.fm-hinge .fm-sides li')).map((li) => li.dataset.fmWants),
+    counts: (at('.fm-counts') || {}).textContent || '', want,
+    numbers: top.querySelectorAll('.fm-teaching .fm-number').length, stages: (COSM.data.catalog.teaching || []).length,
+    jobs: top.querySelectorAll('.fm-teaching .fm-job').length,
+    tick: /[✓✔]/.test(top.textContent),
+  }; })()"""
+
+
+def _fm_lines(d: Driver, path: str) -> dict:
+    """Open `path` in the cosm viewer at the lemma's card, show its Lean lines, and say what was shown."""
+    card = '#cosm-body .cosm-card[data-key="%s"]' % FM_LEMMA
+    btn = card + " button[data-fm-lines]"
+    d.js(f"enterCosmMode({json.dumps(path)}, {{focus: {json.dumps(FM_LEMMA)}}})")
+    _ready(d, _COSM_OK)
+    _click_when_ready(d, btn)
+    _wait_js(d, "(() => { const b = document.querySelector(%s); const box = b && b.nextElementSibling;"
+             " return !!(box && box.dataset.done); })()" % json.dumps(btn), 15000)
+    return d.js("(() => { const card = document.querySelector(%s);"
+                " const b = card.querySelector('button[data-fm-lines]'); const box = b.nextElementSibling;"
+                " return {file: b.dataset.fmLines, span: b.dataset.fmSpan, open: b.getAttribute('aria-expanded'),"
+                " lines: Array.from(box.querySelectorAll('pre.fm-lean .fm-ln')).map((x) => +x.textContent),"
+                " code: box.querySelector('pre.fm-lean') ? box.querySelector('pre.fm-lean').textContent : null,"
+                " note: (box.querySelector('.thym-note') || {}).textContent || '',"
+                " followed: !!card.querySelector('.fm-followed'), tick: /[\u2713\u2714]/.test(card.textContent)}; })()"
+                % json.dumps(card)) or {}
+
+
+def scenario_fabulam_hinge(d: Driver) -> list[str]:
+    """The own file's fabulam (a hinge, made from hand-recorded answers): its top shows the hinge after the atem
+    line with its quantity, its plain words and two sides that pull opposite ways; what was read is the catalog's
+    `counts`, word for word; every stage says its place in the logic, and one its job → a lemma's card shows its
+    `followed` with no tick, and its Lean lines, numbered, as the file has them → the same fabulam with its file gone
+    or changed says so in a sentence and shows no lines → the card of a Lean file: an entry on checking saved, then
+    cleared by its one button; the sentence is the default again."""
+    fails: list[str] = []
+    _reset(d)
+    try:
+        d.js(f"enterCosmMode({json.dumps(FM_BALANCE)})")
+        _ready(d, _COSM_OK)
+        _wait_js(d, "!!document.querySelector('#cosm-body .fm-top')", 10000)
+        top = d.js(_FM_TOP.replace("FM_READ_EN", json.dumps(FM_READ_EN))) or {}
+        if not top.get("hinge") or not top.get("order") or not top.get("quantity") or not top.get("plain"):
+            fails.append(f"the hinge should stand after the atem line with its quantity and plain words: {top}")
+        if sorted(top.get("wants") or []) != ["less", "more"]:
+            fails.append(f"the hinge's two sides should pull opposite ways: {top.get('wants')}")
+        if not top.get("want") or top.get("counts") != top.get("want"):
+            fails.append(f"what was read should be the catalog's counts: {top.get('counts')!r} != {top.get('want')!r}")
+        if not top.get("stages") or top.get("numbers") != top.get("stages") or not top.get("jobs"):
+            fails.append(f"each stage should say its place in the logic, and a tool stage its job: {top}")
+        if top.get("tick"):
+            fails.append("the fabulam's top shows a tick")
+        got = _fm_lines(d, FM_BALANCE)
+        lean = (_raw(d, got.get("file") or "") or "").split("\n")
+        a, _, b = str(got.get("span") or "").partition("-")
+        want = list(range(int(a), int(b or a) + 1)) if a.isdigit() else []
+        if got.get("file") != "proofs/balance/Balance.lean" or got.get("open") != "true" or got.get("lines") != want:
+            fails.append(f"the lemma's Lean lines should show, numbered as its span: {got}")
+        elif (got.get("code") or "").split("\n") != [str(n).rjust(len(str(want[-1]))) + lean[n - 1] for n in want]:
+            fails.append(f"the Lean lines shown are not the file's: {got.get('code')!r}")
+        if not got.get("followed") or got.get("tick"):
+            fails.append(f"the lemma's card should say followed as the reader's word, with no tick: {got}")
+        for path, key in ((FM_GONE, "fm.lines.missing"), (FM_MOVED, "fm.lines.moved")):
+            got = _fm_lines(d, path)
+            if got.get("code") is not None or not got.get("note"):
+                fails.append(f"{path}: a {key.split('.')[-1]} file should say so and show no lines: {got}")
+        # The card: an entry saved and then cleared (by rules: no model here, the survey runs again each time).
+        _reset(d)
+        src = FM_ENTRY.format(lang=_dlg_lang(d))
+        d.js(f"fmOpen({json.dumps(src)})")
+        # the fields are painted after the state and the gate are both read (fmOpen): wait on the field itself
+        if not _wait_js(d, "FAB.open && FAB.face === 'lean' && FM.st !== null && !!document.getElementById('fm-said')",
+                        20000):
+            fails.append(f"the card of {src} did not open with its entry's fields")
+            return fails
+        _settle(d, "the card's paint after its read")
+        d.js("(() => { for (const [id, v] of [['fm-said', 'It builds at this commit.'], ['fm-said-by', 'A maintainer']]) {"
+             " const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); }"
+             " return true; })()")
+        _click_when_ready(d, '#fab-main button[data-fm="said"]')
+        if not _wait_js(d, "FM.job === null && !!FM.st && FM.st.said === 'It builds at this commit.'", 60000):
+            fails.append(f"the entry did not land: {d.js('FM.st && [FM.st.said, FM.jerror]')}")
+        _click_when_ready(d, '#fab-main button[data-fm="unsaid"]')
+        if not _wait_js(d, "FM.job === null && !!FM.st && FM.st.said == null && FM.st.said_by == null", 60000):
+            fails.append(f"clearing the entry did not land: {d.js('FM.st && [FM.st.said, FM.jerror]')}")
+        after = d.js("(() => ({clear: !!document.querySelector('#fab-main button[data-fm=\"unsaid\"]'),"
+                     " said: document.getElementById('fm-said').value, by: document.getElementById('fm-said-by').value,"
+                     " checking: (document.querySelector('#fm-checking p') || {}).textContent || ''}))()") or {}
+        if after.get("clear") or after.get("said") or after.get("by") or "says:" in (after.get("checking") or ""):
+            fails.append(f"after clearing, the fields and the sentence should hold no entry: {after}")
+    finally:
+        d.js("(() => { try { fabCardClose(); } catch (e) {} return true; })()")
+        _reset(d)
+    return fails
+
+
 SCENARIOS: dict[str, Scenario] = {
     "stack-order": scenario_stack_order,
     "raise-preserves-state": scenario_raise_preserves_state,
@@ -6011,4 +6132,6 @@ SCENARIOS: dict[str, Scenario] = {
     "allograph-proofs": scenario_allograph_proofs,
     # --- 0.8: the card of an authored fabulac (W4-FP) ---
     "fabulac-first": scenario_fabulac_first,
+    # --- 0.9.2: the fabulam's hinge, counts and Lean lines; an entry cleared (FC) ---
+    "fabulam-hinge": scenario_fabulam_hinge,
 }

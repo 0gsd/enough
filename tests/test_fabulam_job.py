@@ -561,6 +561,16 @@ def test_where_a_fabulam_lives_and_what_the_host_knows_before_the_survey(tmp_pat
                                                              "Lib.Num.PrimesCongruentOne")
     assert src["checking"] == {"said": "It builds.", "said-by": "A maintainer"} and doc["nodes"] == []
     assert "target" not in src                               # the rule finds it at the survey
+    # 0.9.2: an entry left out keeps what was there; an empty one clears it (said: the whole entry; said_at: its when)
+    full = HD.catalog_alone(lean, said="It builds.", said_by="A maintainer", said_at="2026-11-20")
+    assert HD.catalog_alone(lean, before=full)["source"]["checking"] == full["source"]["checking"]
+    assert HD.catalog_alone(lean, before=full, said_at="")["source"]["checking"] == {"said": "It builds.",
+                                                                                   "said-by": "A maintainer"}
+    assert "checking" not in HD.catalog_alone(lean, before=full, said="")["source"]
+    assert "checking" not in HD.catalog_alone(lean, before=full, said="", said_by="Someone else")["source"]
+    assert J._entries_changed(full, None, None, "", None, None) and J._entries_changed(full, None, None, None, None, "")
+    assert not J._entries_changed(full, None, None, None, None, None)
+    assert not J._entries_changed(HD.catalog_alone(lean), None, None, "", None, None)   # nothing there to clear
     head = J.fabulam_path(clone / "Lib" / "Num")
     assert head == tmp_path / "work" / "num.fabulam.cosm"
     assert HD.part_path(head, "Sub/File.lean") == tmp_path / "work" / "num.fabulam.parts" / "Sub" / "File.fabulam.cosm"

@@ -491,6 +491,7 @@ def seed_project(project: Path) -> None:
     _seed_dialectic(project / DIALECTIC_DIR)
     _seed_fabulac_first(project)
     _seed_transconception(project)
+    _seed_fabulam(project)
 
 
 # 0.8 (W4-FP): authored fabulacs for the authored card, made by enough's own functions
@@ -558,6 +559,49 @@ def _seed_transconception(project: Path) -> None:
                          cwd=str(REPO), env=env, capture_output=True, text=True, timeout=300)
     if out.returncode != 0:
         raise RuntimeError("seeding the transconception card failed:\n" + (out.stdout + out.stderr)[-4000:])
+
+
+# 0.9.2 (lane FC): a fabulam with a hinge, for its viewer and its card, made by enough's own job from the
+# hand-recorded answers of tests/fixtures/fabula/fabulam/recorded/balance/ (a person wrote them) over the own file
+# tests/fixtures/fabula/fabulam/own/Balance.lean (ours; Lean never built it), in a child process under this run's
+# seams. Nothing of Lean is run.
+# - `balance/`: the file, its fabulam and its expert pshort (four fixed lines);
+# - `balance-gone/`: the same fabulam with no Lean file beside it; `balance-moved/`: its Lean file changed since;
+# - `entry-<lang>/`: the file alone, per language, where the scenario saves an entry on checking and clears it.
+FABULAM_DIR = "proofs"
+FABULAM_SEED = r"""
+import shutil, sys
+from pathlib import Path
+from enough import fabulam_job as J
+from tests.test_fabulam_moves import NOW, OWN, REC, Recorded, runtime
+proj, root = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
+lean = (OWN / "Balance.lean").read_text(encoding="utf-8")
+here = root / "balance"
+here.mkdir(parents=True, exist_ok=True)
+(here / "Balance.lean").write_text(lean, encoding="utf-8")
+cp = Recorded(REC / "balance")
+out = J.run_file_build(proj, here / "Balance.lean", mode="model", runtime=runtime(cp), now=NOW)
+assert out["complete"], out
+J.run_entail(proj, here / "balance.fabulam.cosm", density="expert", mode="model", runtime=runtime(cp), now=NOW)
+for name, text in (("balance-gone", None), ("balance-moved", lean + "\n-- changed after the survey\n")):
+    (root / name).mkdir(exist_ok=True)
+    shutil.copyfile(here / "balance.fabulam.cosm", root / name / "balance.fabulam.cosm")
+    if text is not None:
+        (root / name / "Balance.lean").write_text(text, encoding="utf-8")
+for lang in sys.argv[3].split(","):
+    (root / f"entry-{lang}").mkdir(exist_ok=True)
+    (root / f"entry-{lang}" / "Balance.lean").write_text(lean, encoding="utf-8")
+"""
+
+
+def _seed_fabulam(project: Path) -> None:
+    env = build_env(project.parent)
+    env["PYTHONPATH"] = str(REPO)
+    out = subprocess.run([sys.executable, "-c", FABULAM_SEED, str(project), str(project / FABULAM_DIR),
+                          ",".join(DIALECTIC_LANGS)], cwd=str(REPO), env=env, capture_output=True, text=True,
+                         timeout=300)
+    if out.returncode != 0:
+        raise RuntimeError("seeding the fabulam failed:\n" + (out.stdout + out.stderr)[-4000:])
 
 
 def _seed_dialectic(talks: Path) -> None:

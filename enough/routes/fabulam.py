@@ -15,6 +15,7 @@ functions of `enough/fabulam_job.py` (`file_state`, `run_file_build`, `archive_s
 The person's entries reach the build as its arguments (`target`, `wording`, `said`, `said_by`, `said_at`,
 `obtained`, `name`): the card's two fields write what is said about checking and who says it, and the public
 wording's file, through the job and never through a model. A changed entry starts the build again from the survey.
+An empty `said` clears the entry on checking, and an empty `said_at` its where or when (`CLEARS`).
 
 A build runs as a fabulac's does: a CanonJob in the background with its progress, and after a restart of the app it
 takes up again from disk while the Lean file's sha256 is the one the fabulam recorded. Nothing of Lean is installed,
@@ -147,13 +148,18 @@ def _targets(v: Any) -> list[str] | None:
     raise HTTPException(400, "target is the full name of a final theorem, or a list of them")
 
 
+# An empty value of these clears what the fabulam held (`fabulam_head.catalog_alone`): `said` the person's entry on
+# checking whole, `said_at` its where or when. The card has no other way to take an entry away (0.9.2).
+CLEARS = ("said", "said_at")
+
+
 def _entry(body: dict, key: str) -> str | None:
     v = body.get(key)
     if v is None:
         return None
     if not isinstance(v, str):
         raise HTTPException(400, f"{key} is a sentence")
-    return v.strip() or None
+    return v.strip() or ("" if key in CLEARS else None)
 
 
 # ---------------------------------------------------------------------------
@@ -237,7 +243,7 @@ def build_router(ctx: AppContext) -> APIRouter:
             return {"job": None, "state": {**state, "state": "pick", "line": line, "targets": pick},
                     "targets": pick, "refusal": {"stage": "plan", "check": "pick", "line": None, "message": line},
                     "message": f"nothing was built; {line}"}
-        if state["complete"] and not restart and not (target or any(entries[k] for k in
+        if state["complete"] and not restart and not (target or any(entries[k] is not None for k in
                                                                      ("wording", "said", "said_by", "said_at"))):
             raise HTTPException(409, f"already built: {state['name']} holds every stage; pass restart to build it "
                                      "again")
