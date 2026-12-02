@@ -13,6 +13,7 @@ says so). No model runs, nothing of Lean is run, and every run replays with no r
 from __future__ import annotations
 
 import shutil
+from types import SimpleNamespace
 from pathlib import Path
 
 import pytest
@@ -29,6 +30,7 @@ from enough.thym import parse as ps
 from enough.thym import plan as pl
 from enough.thym import run as RUN
 from enough.thym import trace as T
+from enough.thym.values import Value
 from tests.test_fabulam_moves import (DEFAULT_CHECKING, LEAN, MIDDLE, NOW, OWN, REC, SPINE, TARGET, Recorded, build,
                                       engines, fab_path, fabulam, items_of, project, runtime)  # noqa: F401
 
@@ -781,11 +783,63 @@ def test_a_heads_fold_is_shown_the_spine_before_what_carries_most():
               decl("definition", "Data", 1), decl("statement", "target", 9, depth=0)]
     first, rest = P.head_shown(items)
     assert [it["lean"] for it in first] == ["target", "star", "size_estimate", "Data"]
-    assert len(rest) == P.HEAD_CROSSING and [it["lean"] for it in rest[:2]] == ["book0", "book1"]
+    assert len(rest) == 60 and [it["lean"] for it in rest[:2]] == ["book0", "book1"]     # every one, no count
     assert "the steps" in P.HEAD_CUTS and P.HEAD_CUTS[-1].startswith("the later sentences")
 
 
+def test_a_heads_fold_breaks_a_tie_of_carries_by_what_the_spine_and_the_statements_reach():
+    """Most crossing items of a real head carry nothing. Among equals the one fewer steps of `uses` from a
+    statement or a spine lemma comes first, then the lesser depth, then the head's own order; one that none of
+    them reaches comes last. So what the argument leans on is not lost to an earlier file's bookkeeping."""
+    from enough.thym.moves import proof as P
+
+    def decl(kind: str, name: str, carries: int = 0, depth: int = 5, **more) -> dict:
+        return {"id": f"C:{kind}/{name}", "type": kind, "lean": name, "reached": "yes", "depth": depth,
+                "carries": carries, "span": {"file": "X.lean", "lines": "1-2"}, **more}
+    items = [decl("definition", f"early{k}") for k in range(50)]
+    items += [decl("lemma", "shallow", depth=2), decl("lemma", "carrier", 4),
+              decl("definition", "level", uses=["C:definition/window"]), decl("definition", "window"),
+              decl("lemma", "middle", uses=["C:definition/level"]),
+              decl("lemma", "star", **{"role-there": "spine", "depth": 1, "uses": ["C:lemma/middle"]}),
+              decl("statement", "target", 9, depth=0, uses=["C:lemma/star"])]
+    first, rest = P.head_shown(items)
+    assert [it["lean"] for it in first] == ["target", "star", "middle"]
+    assert [it["lean"] for it in rest[:4]] == ["carrier", "level", "window", "shallow"]
+    assert [it["lean"] for it in rest[4:]] == [f"early{k}" for k in range(50)]
+
+
+def test_a_heads_fold_shows_every_crossing_item_that_fits_and_leaves_out_from_the_end(tmp_path: Path):
+    """No count holds a head's crossing items. The fold's request shows them all while it fits in one request;
+    past that it leaves out from the last shown, as few as it takes, and never the spine."""
+    from enough.thym.moves import proof as P
+
+    def head(n: int) -> Value:
+        says = "It bounds the loss at one level by the budget of that level. " * 4
+        nodes = [{"id": "C:component/A", "type": "component", "name": "A", "file": "A.lean",
+                  "counts": {"reached": 3}, "does": "It holds the bounds.", "offers": []},
+                 {"id": "C:statement/target", "type": "statement", "lean": "target", "reached": "yes", "depth": 0,
+                  "carries": n, "says": "The target holds.", "span": {"file": "A.lean", "lines": "1-2"}}]
+        nodes += [{"id": f"C:lemma/l{k}", "type": "lemma", "lean": f"l{k}", "reached": "yes", "depth": 2,
+                   "carries": n - k, "says": says, "span": {"file": "A.lean", "lines": "3-4"}} for k in range(n)]
+        return Value("fabula", {"oes": "macrocosm", "flavour": "fabulam", "id": "fabula/h", "name": "h",
+                                "parts": ["fabula/h--A"], "source": {"kind": "folder"}, "nodes": nodes})
+
+    def shown(n: int) -> list[str]:
+        req = P.fold_head(SimpleNamespace(engines={}, now=None, coprocessor=None), Value("folder", {}), **{"with": head(n)})
+        assert P.request_chars(req.inputs) <= P.REQUEST_CHARS
+        rows = mc.yaml_load(req.inputs["crossing"].text() if isinstance(req.inputs["crossing"], Value)
+                            else str(req.inputs["crossing"]))
+        return [r["lean"] for r in rows]
+
+    few = shown(60)
+    assert few == ["target"] + [f"l{k}" for k in range(60)]                 # more than the old count of forty
+    many = shown(400)
+    assert many[0] == "target" and 60 < len(many) < 401
+    assert many[1:] == [f"l{k}" for k in range(len(many) - 1)]              # left out from the end only
+
+
 def test_which_parts_give_their_spine_is_one_constant(monkeypatch):
+
     """`HEAD_SPINE_FROM = "target"`: a part with no final theorem gives the head no spine. `"reached"`: every reached
     part does, at most `HEAD_SPINE` lemmas in all."""
     def lemma(name: str, carries: int) -> dict:

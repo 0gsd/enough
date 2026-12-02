@@ -189,8 +189,9 @@ def test_ids_follow_the_slug_rule_and_names_the_stem_rule():
 
 
 def test_the_budget_is_the_designs_and_a_request_past_it_is_refused_before_it_is_sent():
-    assert (P.CHUNK_LINES, P.NEIGHBOUR_CHARS, P.SUMMARY_CHARS, P.HEAD_PARTS, P.HEAD_CROSSING, P.REQUEST_CHARS,
-            P.PSHORT_CHARS) == (300, 6000, 1200, 24, 40, 48000, 43000)
+    assert (P.CHUNK_LINES, P.NEIGHBOUR_CHARS, P.SUMMARY_CHARS, P.HEAD_PARTS, P.REQUEST_CHARS,
+            P.PSHORT_CHARS) == (300, 6000, 1200, 24, 48000, 43000)
+    assert not hasattr(P, "HEAD_CROSSING")      # 0.9.2: no count holds a head's crossing items; the request's size does
     # 0.9.2: a pshort's fabulam is held to what one request sends less the room kept beside it, which is what the
     # engine held it to already; and the prompt's own words have room for what the fold is asked of a hinge
     assert P.PSHORT_CHARS == P.REQUEST_CHARS - P.PSHORT_ROOM and P.SHAPE_CHARS == 4000
