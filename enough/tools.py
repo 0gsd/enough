@@ -120,7 +120,8 @@ _CLOUD_KEY_EXFIL_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
 
 
 def parse_tool_calls(text: str) -> list[ToolCall]:
-    """Find all complete <tool>...</tool> blocks in `text`."""
+    """Find all complete <tool>...</tool> blocks in `text`, and every valid
+    call in Gemma's native form (below) outside them, in order."""
     calls: list[ToolCall] = []
     for m in _TOOL_BLOCK_RE.finditer(text):
         name, body = m.group(1), m.group(2)
@@ -150,19 +151,242 @@ def parse_tool_calls(text: str) -> list[ToolCall]:
                 span=(m.start(), m.end()),
             )
         )
+    native = [c for c in _native_tool_calls(text)
+              if not any(c.span[0] < x.span[1] and x.span[0] < c.span[1] for x in calls)]
+    if native:
+        calls = sorted(calls + native, key=lambda c: c.span[0])
     return calls
 
 
 def has_complete_tool_call(buffered_text: str) -> bool:
     """Used by the streaming loop to decide when to stop-and-execute."""
-    return bool(_TOOL_BLOCK_RE.search(buffered_text))
+    if _TOOL_BLOCK_RE.search(buffered_text):
+        return True
+    return any(True for _ in _native_tool_calls(buffered_text))
 
 
 def first_tool_call_end(buffered_text: str) -> int | None:
     """Return the end-index of the first complete tool call in the buffer,
     or None if no complete call yet."""
     m = _TOOL_BLOCK_RE.search(buffered_text)
-    return m.end() if m else None
+    ends = [m.end()] if m else []
+    for call in _native_tool_calls(buffered_text):
+        ends.append(call.span[1])
+        break
+    return min(ends) if ends else None
+
+
+# ---------------------------------------------------------------------------
+# Gemma's native tool-call form (0.9.2, the owner's ruling "The parser accepts
+# Gemma's form"). Gemma 4 writes a call in its own template's syntax:
+#
+#     <|tool_call>call:read_file{path:rness/paradigms/transcognition.md}<tool_call|>
+#     <|tool_call>call:write_file{path:rness/active-paradigm,content:workflow-design\n}<tool_call|>
+#
+# A second, strict pattern turns that into the same `ToolCall`. Strict means:
+#
+# - Only between the two delimiters, `<|tool_call>` and `<tool_call|>`, with
+#   exactly one `call:NAME{...}` inside. The bare `call:NAME{...}` with no
+#   delimiters was never recorded and is not accepted: prose writes `call:`.
+# - NAME is a tool in `_NATIVE_PARAMS`, and every key is one of that tool's own
+#   parameters, given once. Anything else stays text.
+# - Not inside a code fence, an inline code span, a blockquote line, right
+#   after a quote mark, or inside an open `<tool name="...">` block: there it is
+#   an example, not a call.
+#
+# The argument grammar, between the braces (the last `}` before the closing
+# delimiter ends them, so a value may hold braces):
+#
+#     args   := "" | arg ("," arg)*
+#     arg    := KEY ":" value          (spaces allowed around KEY and ":")
+#     value  := '<|"|>' any text '<|"|>'      (Gemma's string quote, verbatim)
+#             | '"' text with \-escapes '"'   (then only spaces before "," or the end)
+#             | unquoted text
+#
+# An unquoted value runs to the first "," that is followed by another of the
+# tool's parameter names and ":", or to the end of the arguments. It may hold
+# commas, colons and braces, but never "," + a parameter name of the same tool
+# + ":" anywhere in it: that cannot be split with certainty, so the whole call
+# is left as text. Nor may an unquoted value end in ",". An unquoted value for
+# any key but `content` may not hold "," + any name + ":" either (`path:a,
+# mode:fast` names a key the tool does not take; it is not a path). Escapes in a quoted or unquoted value: \n \t \r \" \\ are
+# decoded; any other backslash stays as written. (So an unquoted `content`
+# holding code with a literal `\n` in a string gets a real newline: Gemma's
+# form cannot tell the two apart, and the model's own newlines are what the
+# samples show.) An unquoted value loses surrounding spaces and tabs; a value
+# for any key but `content` is stripped as the XML form strips it.
+# ---------------------------------------------------------------------------
+
+#: Each tool the native form may name, with its own parameters (the inner tags
+#: its runner reads). A tool whose parameters are open (a patch of any field,
+#: a dictionary entry's columns) or many (the composure and fabula tools) is
+#: left out: its native call stays text and the model is told nothing ran.
+_NATIVE_PARAMS: dict[str, frozenset[str]] = {
+    name: frozenset(params.split()) for name, params in {
+        "read_file": "path",
+        "write_file": "path content",
+        "export_document": "path target mode",
+        "shell": "command",
+        "fetch_url": "url",
+        "harness_guide": "topic",
+        "show_intro": "",
+        "read_highlights": "path color",
+        "navigate_to_highlight": "path color index id",
+        "read_girraph": "path node depth",
+        "add_node": "path parent label type by detail ref",
+        "link_nodes": "path from to remove",
+        "remove_node": "path id confirmed cascade",
+        "canon_list": "volume",
+        "canon_create": "name path",
+        "canon_ingest": "volume type value depth all",
+        "wiki_search": "query limit",
+        "read_wiki_article": "path title",
+        "wiki_status": "",
+        "wikisink": "scope",
+        "cosm_read": "path item",
+        "cosm_lint": "path",
+        "cosm_guide": "",
+        "fabula_derive": "path route flavour copyable force",
+        "atem": "path route flavour text",
+        "doc_lookup": "term section",
+        "thym_check": "path program inputs",
+        "thym_run": "path program inputs",
+        "thym_moves": "path move version",
+        "dict_lookup": "word",
+        "dict_guide": "",
+        "ask_pal": "prompt",
+    }.items()
+}
+
+_NATIVE_BLOCK_RE = re.compile(r"<\|tool_call>(.*?)<tool_call\|>", re.DOTALL)
+_NATIVE_INNER_RE = re.compile(r"\s*call:([A-Za-z_][A-Za-z0-9_]*)[ \t]*\{(.*)\}\s*", re.DOTALL)
+_NATIVE_SECOND_CALL_RE = re.compile(r"\}\s*call:[A-Za-z_][A-Za-z0-9_]*\s*\{|<\|tool_call>")
+_NATIVE_KEY_RE = re.compile(r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*:")
+_NATIVE_ANY_KEY_RE = re.compile(r",\s*[A-Za-z_][A-Za-z0-9_]*\s*:")
+_NATIVE_STRING_QUOTE = '<|"|>'
+_NATIVE_ESCAPE_RE = re.compile(r"\\(.)", re.DOTALL)
+_NATIVE_ESCAPES = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\"}
+_FENCE_LINE_RE = re.compile(r"^[ \t]{0,3}(?:```|~~~)", re.MULTILINE)
+_XML_OPEN_RE = re.compile(r'<tool\s+name="[a-zA-Z_][a-zA-Z0-9_]*"\s*>')
+_QUOTE_MARKS = "\"'`“‘«"
+
+
+def _native_unescape(raw: str) -> str:
+    return _NATIVE_ESCAPE_RE.sub(lambda m: _NATIVE_ESCAPES.get(m.group(1), m.group(0)), raw)
+
+
+def _native_args(body: str, params: frozenset[str]) -> dict[str, str] | None:
+    """Split a native call's arguments by the grammar above, or None when
+    they do not follow it or cannot be split with certainty."""
+    out: dict[str, str] = {}
+    if not body.strip():
+        return out
+    separator = None
+    if params:
+        names = "|".join(sorted(map(re.escape, params)))
+        separator = re.compile(r",\s*(?:" + names + r")\s*:")
+    i, n = 0, len(body)
+    while True:
+        km = _NATIVE_KEY_RE.match(body, i)
+        if not km:
+            return None
+        key = km.group(1)
+        if key not in params or key in out:
+            return None
+        i = km.end()
+        while i < n and body[i] in " \t":
+            i += 1
+        if body.startswith(_NATIVE_STRING_QUOTE, i):
+            close = body.find(_NATIVE_STRING_QUOTE, i + len(_NATIVE_STRING_QUOTE))
+            if close < 0:
+                return None
+            value = body[i + len(_NATIVE_STRING_QUOTE):close]
+            i = close + len(_NATIVE_STRING_QUOTE)
+        elif i < n and body[i] == '"':
+            j = i + 1
+            while j < n and body[j] != '"':
+                j += 2 if body[j] == "\\" else 1
+            if j >= n:
+                return None
+            value = _native_unescape(body[i + 1:j])
+            i = j + 1
+        else:
+            sm = separator.search(body, i) if separator else None
+            end = sm.start() if sm else n
+            raw = body[i:end].strip(" \t")
+            if not raw or raw.rstrip().endswith(","):
+                return None  # empty, or a trailing comma: no value, or a lost key?
+            if key != "content" and _NATIVE_ANY_KEY_RE.search(raw):
+                return None  # `path:a,mode:fast`: a key this tool does not take, or part of the value?
+            value = _native_unescape(raw)
+            i = end
+        if key != "content":
+            value = value.strip()
+        out[key] = value
+        while i < n and body[i] in " \t\r\n":
+            i += 1
+        if i >= n:
+            return out
+        if body[i] != ",":
+            return None
+        i += 1
+
+
+def native_is_example(text: str, start: int) -> bool:
+    """Is the delimiter at `start` an example rather than a call? It is when
+    it sits in a code fence, an inline code span, a blockquote line, right
+    after a quote mark, or inside an open `<tool name="...">` block. Only the
+    text before `start` is read, so a streaming buffer decides the same way
+    however much more arrives."""
+    before = text[:start]
+    if len(_FENCE_LINE_RE.findall(before)) % 2:
+        return True
+    line = before[before.rfind("\n") + 1:]
+    if line.count("`") % 2 or line.lstrip().startswith(">"):
+        return True
+    previous = before.rstrip(" \t")[-1:]
+    if previous and previous in _QUOTE_MARKS:
+        return True
+    last_open = None
+    for last_open in _XML_OPEN_RE.finditer(before):
+        pass
+    if last_open is not None and "</tool>" not in before[last_open.end():]:
+        return True
+    return False
+
+
+def native_tool_blocks(text: str):
+    """Every `<|tool_call>...<tool_call|>` block that is not an example
+    (see `native_is_example`), valid call or not: for callers that strip
+    calls from what a person reads (the council)."""
+    for m in _NATIVE_BLOCK_RE.finditer(text or ""):
+        if not native_is_example(text, m.start()):
+            yield m
+
+
+def _native_tool_calls(text: str):
+    """Yield, in order, every valid native call in `text` as a `ToolCall`."""
+    for m in native_tool_blocks(text):
+        inner = _NATIVE_INNER_RE.fullmatch(m.group(1))
+        if not inner:
+            continue
+        name, body = inner.group(1), inner.group(2)
+        params = _NATIVE_PARAMS.get(name)
+        if params is None or name not in _DISPATCH or _NATIVE_SECOND_CALL_RE.search(body):
+            continue
+        args = _native_args(body, params)
+        if args is None:
+            continue
+        yield ToolCall(
+            name=name,
+            path=args.pop("path", None),
+            content=args.pop("content", None),
+            command=args.pop("command", None),
+            url=args.pop("url", None),
+            extra=args,
+            raw=m.group(0),
+            span=(m.start(), m.end()),
+        )
 
 
 _ALLOWLIST_RE = re.compile(
