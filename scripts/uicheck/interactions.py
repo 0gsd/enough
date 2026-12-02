@@ -35,7 +35,7 @@ from collections.abc import Callable
 from .driver import Driver, StepError
 from .screens import (ATEM_READY, CANON_CHIP_READY, CANON_VOLUME, CARDS_READY,
                       COSM_READY, DOCS_READY, COUNCIL_PAL_STATEMENT,
-                      DICT_PLAIN, DICT_READY, DOC, EMF_PASSAGE, EMF_TEXT,
+                      DICT_PLAIN, DICT_READY, DOC, EMF_PASSAGE, EMF_TEXT, FEED_READY,
                       GIRRAPH, HARVEST, HOLOTYPE, JOURNAL_READY, LEDGER, PRESS,
                       THYM_BAND_READY, THYM_MORPH, THYM_READING, THYM_READING_FOOTER,
                       THYM_RULES_PROGRAM, THYM_SEALED, WDL_READY,
@@ -1011,6 +1011,118 @@ def scenario_composure_scaffolder(d: Driver) -> list[str]:
                " version: (compScaffold() || {}).version})")
     if nxt["path"] == old or nxt["locked"] or nxt["version"] != 2:
         fails.append(f"unlocking did not open version 2 as a new file: {old} → {nxt}")
+    _comp_blank(d)
+    _reset(d)
+    return fails
+
+
+_RAW_JS = """(async (p) => {
+  const r = await fetch('/api/file/raw?path=' + encodeURIComponent(p));
+  return r.ok ? await r.text() : null; })(%s)"""
+
+
+def _wait_status(d: Driver, rel: str, status: int, seconds: float = 10.0) -> bool:
+    """Until GET /api/file/raw of `rel` answers `status` (a fetch is a promise, which `poll` does not wait on)."""
+    js = "(async (p) => (await fetch('/api/file/raw?path=' + encodeURIComponent(p))).status)(%s)" % json.dumps(rel)
+    deadline = time.monotonic() + seconds
+    while True:
+        if d.js_await(js) == status:
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.1)
+
+
+def _move_box_in_file(d: Driver, rel: str, mid: str, x: float) -> str:
+    """Set a module's `data-x` in a composure file of the scratch project, as an edit outside enough would."""
+    if d.project is None:
+        return "this page has no scratch project"
+    root = d.project.resolve()
+    target = (d.project / rel).resolve()
+    if not target.is_relative_to(root) or not target.is_file():
+        return f"{rel} is not a file of the scratch project"
+    raw = target.read_text(encoding="utf-8")
+    pat = re.compile(r'(<section[^>]*data-id="%s"[^>]*?data-x=")[^"]*"' % re.escape(mid))
+    if not pat.search(raw):
+        return "no data-x on the box in the file"
+    target.write_text(pat.sub(lambda m: m.group(1) + f'{x:g}"', raw, count=1), encoding="utf-8")
+    return "ok"
+
+
+def scenario_composure_scaffold_undo_edges(d: Driver) -> list[str]:
+    """The scaffold's undo edges in the page (0.9.2, lane S).
+
+    A scaffold whose file has a box outside its frame opens with the box
+    brought inside and one sentence that says so, said once for that file;
+    bringing a state in is one undo step, and its undo and redo put the
+    plectrum beside the composure back as it was (none, then the state's).
+    """
+    fails: list[str] = []
+    _reset(d)
+    _comp_blank(d)
+    d.js_await("compOpenNew('scaffold')")
+    d.wait_for(SCAFFOLD_READY[1])
+    d.js_await("compAddModule('scaffold-box')")
+    bid = d.js("COMP.sel[0]")
+    d.js(f"compScaffoldField('{bid}', 'plec', 'What the box must say.')")
+    d.js_await(_COMP_SETTLE)
+    path = d.js("COMP.path")
+    if not bid or not path:
+        _comp_blank(d)
+        _reset(d)
+        return [f"a scaffold with a box was not written: {bid!r} {path!r}"]
+    # The file, edited outside enough (by hand, or an older harness): the box
+    # far past its frame. The page cannot write a .comp whole, so the scratch
+    # project's file is edited here.
+    edited = _move_box_in_file(d, path, bid, 90000)
+    if edited != "ok":
+        fails.append(f"could not move the box outside its frame in the file: {edited}")
+    d.js("compEl('comp-notice').hidden = true")
+    d.js_await(f"compOpenPath({json.dumps(path)})")
+    d.wait_idle()
+    got = d.js(f"(() => {{ const m = compModuleById('{bid}'); const f = compFrameOf(m);"
+               f" const n = compEl('comp-notice');"
+               f" return {{clamped: COMP.model.clamped, inside: !!f && m.x >= f.x && m.x + m.w <= f.x + f.w,"
+               f" shown: !n.hidden, text: n.textContent}}; }})()")
+    if got["clamped"] != 1 or not got["inside"]:
+        fails.append(f"the box outside its frame was not brought inside on open: {got}")
+    if not got["shown"] or "1" not in got["text"]:
+        fails.append(f"the load clamp was not said in a sentence: {got}")
+    raw = d.js_await(_RAW_JS % json.dumps(path))
+    if not raw or 'data-x="90000"' not in raw:
+        fails.append("opening the scaffold wrote its file")
+    d.js("compEl('comp-notice').hidden = true")
+    d.js_await(f"compOpenPath({json.dumps(path)})")
+    d.wait_idle()
+    if not d.js("compEl('comp-notice').hidden"):
+        fails.append("the load clamp's sentence was said twice for one file")
+    # A state brought into a fresh scaffold, undone and redone.
+    state = d.js_await("""(async (p) => (await (await fetch('/api/composure/scaffold/state?path='
+      + encodeURIComponent(p))).json()).text)(%s)""" % json.dumps(path))
+    d.js_await("compOpenNew('scaffold')")
+    d.wait_for(SCAFFOLD_READY[1])
+    d.js("window.__stateIn = compScaffoldStateIn(%s)" % json.dumps(state))
+    _confirm_ok(d)
+    _wait_js(d, "COMP.undo.length === 1 && !!COMP.path")
+    entry = d.js("(() => { const e = COMP.undo[0] || {}; return {path: COMP.path,"
+                 " plectrum: e.plectrum || null}; })()")
+    fresh = entry["path"] or ""
+    side = fresh[: -len(".comp")] + ".plectrum.md" if fresh.endswith(".comp") else ""
+    pl = entry["plectrum"] or {}
+    if not pl or pl.get("before") is not None or not pl.get("after"):
+        fails.append(f"the bring's undo entry does not carry the plectrum before and after: {pl}")
+    if d.js_await(_RAW_JS % json.dumps(side)) != pl.get("after"):
+        fails.append("the bring did not write its plectrum beside the composure")
+    d.js("compUndo()")
+    if not _wait_status(d, side, 404):
+        fails.append("undo did not take away the plectrum the bring wrote")
+    d.js_await(_COMP_SETTLE)
+    d.js("compRedo()")
+    if not _wait_status(d, side, 200):
+        fails.append("redo did not put the state's plectrum back")
+    elif d.js_await(_RAW_JS % json.dumps(side)) != pl.get("after"):
+        fails.append("redo put back another plectrum than the bring's")
+    d.js_await(_COMP_SETTLE)
     _comp_blank(d)
     _reset(d)
     return fails
@@ -2357,12 +2469,19 @@ def scenario_chat_intro(d: Driver) -> list[str]:
 
 # --- FEED: the dictionary, the WDL, the context menu (0.4.1, U3) -----------
 
+def _feed_ready(d: Driver) -> None:
+    """FEED is built and answers (`window.__feedReady`, 0.9.2). Early in a run the server is still building it, and a
+    lightbox opened then draws "still being built": dict-context-menu found no word in it in every short run."""
+    d.wait_until(FEED_READY[1], "FEED built (window.__feedReady)", timeout=60)
+
+
 def _dict_open(d: Driver, word: str | None = None) -> None:
+    _feed_ready(d)
     d.js(DICT_PLAIN[1])
     d.js(f"enterDictMode({json.dumps({'word': word} if word else {})})")
     d.wait_for("#dict-mode.open")
     d.wait_until(DICT_READY[1], "the dictionary's first page", timeout=30)
-    d.wait_idle()
+    _dict_still(d, "the dictionary's first page")
 
 
 def _dict_page(d: Driver) -> dict:
@@ -2382,10 +2501,21 @@ _DICT_AT = "DICT.start === %d && !!document.querySelector('#dict-flow .dict-e')"
 #: after a resize (the panel's slide, then the page's own measure) changes one of these until it is done.
 _DICT_SIG = ("[DICT.start, DICT.fit, document.querySelectorAll('#dict-flow .dict-e').length,"
              " document.getElementById('dict-flow').getBoundingClientRect().width]")
-#: Frames `_DICT_SIG` must hold still after a resize. The page re-paginates 90 ms after the frame's last resize, on a
-#: timer inside a closure the harness cannot read, so "settled" has to outlast that timer: 10 frames is about 160 ms.
-#: The one place a settle is given a length, and the length is the page's own timer's.
-_DICT_QUIET = 10
+#: The page re-paginates 90 ms after the frame's last resize, on a timer; `DICT.relayoutDue` (0.9.2) is true from
+#: the resize until that re-layout has drawn (and while it waits on a jump). It replaced a 10-frame settle that had to
+#: outlast the timer. In the page: `await` this; it resolves whether the page came to rest within 6 s.
+_DICT_STILL_JS = ("(async () => { const until = Date.now() + 6000; while (Date.now() < until) {"
+                  " await __uicheck.settle(() => " + _DICT_SIG + ", 6000, 2);"
+                  " if (!DICT.relayoutDue) return true;"
+                  " await new Promise((r) => setTimeout(r, 30)); } return false; })()")
+
+
+def _dict_still(d: Driver, what: str) -> None:
+    """The dictionary page has stopped moving: no transition, `_DICT_SIG` the same over two frames, and no re-layout
+    due (`DICT.relayoutDue`). Two frames are enough for the frame's ResizeObserver to have run and set the flag."""
+    _settle(d, what, _DICT_SIG)
+    d.wait_until("!DICT.relayoutDue", f"{what}: the re-layout to draw (DICT.relayoutDue)", timeout=8)
+    _settle(d, what, _DICT_SIG)
 
 
 def _right_click(d: Driver, root_sel: str, word: str, *, shift: bool = False) -> dict | None:
@@ -2419,6 +2549,7 @@ def scenario_dict_open_flip(d: Driver) -> list[str]:
     re-paginates without moving the first entry; esc closes the mode."""
     fails: list[str] = []
     _reset(d)
+    _feed_ready(d)
     d.js(DICT_PLAIN[1])
     d.click("#ui-btn")
     d.wait_for("#ui-modal:not(.hidden)")
@@ -2456,12 +2587,12 @@ def scenario_dict_open_flip(d: Driver) -> list[str]:
         fails.append(f"← did not come back to the first page: {_dict_page(d)}")
     first = _dict_page(d).get("first")
     d.js("rvSetState('open')")
-    _settle(d, "the dictionary page beside the docked panel", _DICT_SIG, frames=_DICT_QUIET)
+    _dict_still(d, "the dictionary page beside the docked panel")
     after = _dict_page(d)
     if after.get("first") != first:
         fails.append(f"docking the panel moved the page: first {first!r} → {after.get('first')!r}")
     d.js("rvSetState('closed')")
-    _settle(d, "the dictionary page with the panel closed", _DICT_SIG, frames=_DICT_QUIET)
+    _dict_still(d, "the dictionary page with the panel closed")
     d.key("Escape")
     d.wait_idle()
     if "dict" in _names(d):
@@ -2554,9 +2685,9 @@ def scenario_dict_paging(d: Driver) -> list[str]:
         fails.append(f"the folio did not count up while paging forward: {seen}")
     for word in ("gloaming", "zymurgy"):
         r = d.js_await("(async () => { DICT.avg = 4; await dictJumpTo(" + json.dumps(word) + ");"
-                       " await __uicheck.settle(() => " + _DICT_SIG + ", 6000, " + str(_DICT_QUIET) + ");"
+                       " await " + _DICT_STILL_JS + ";"
                        " await dictPrev();"
-                       " await __uicheck.settle(() => " + _DICT_SIG + ", 6000, " + str(_DICT_QUIET) + ");"
+                       " await " + _DICT_STILL_JS + ";"
                        " const st = dictStore(), s = DICT.start, f = DICT.fit;"
                        " const roomy = s > 0 && dictFitsAll(st, s - 1, s + f);"
                        " await dictShow(s, {keepBack: true, limit: f});"
@@ -2564,9 +2695,9 @@ def scenario_dict_paging(d: Driver) -> list[str]:
         if r.get("roomy"):
             fails.append(f"← after a jump to {word!r} left room for another entry: {r}")
     r = d.js_await("(async () => { await dictShow(3);"
-                   " await __uicheck.settle(() => " + _DICT_SIG + ", 6000, " + str(_DICT_QUIET) + ");"
+                   " await " + _DICT_STILL_JS + ";"
                    " await dictPrev();"
-                   " await __uicheck.settle(() => " + _DICT_SIG + ", 6000, " + str(_DICT_QUIET) + ");"
+                   " await " + _DICT_STILL_JS + ";"
                    " return {s: DICT.start, f: DICT.fit}; })()", timeout=20) or {}
     if r.get("s") != 0 or (r.get("f") or 0) <= 3:
         fails.append(f"← near the top did not turn to a full first page: {r}")
@@ -2617,12 +2748,29 @@ def scenario_dict_search_jump(d: Driver) -> list[str]:
                    " ? new Promise((res) => setTimeout(res, 700)).then(() => f0(u, ...a)) : f0(u, ...a);"
                    " try { await Promise.all([dictJumpTo('zymurgy'), dictJumpTo('lantern')]); }"
                    " finally { window.fetch = f0; }"
-                   " await __uicheck.settle(() => [DICT.sel, " + _DICT_SIG + "], 6000, " + str(_DICT_QUIET) + ");"
+                   " await " + _DICT_STILL_JS + ";"
+                   " await __uicheck.settle(() => DICT.sel, 6000, 2);"
                    " return {sel: DICT.sel,"
                    " on: !!document.querySelector('#dict-flow .dict-e[data-w=\"lantern\"]')}; })()",
                    timeout=20) or {}
     if r.get("sel") != "lantern" or not r.get("on"):
         fails.append(f"a slow first jump overtook the jump after it: {r}")
+    # A re-layout that comes due while a jump fetches its page waits for the jump (0.9.2). It used to draw the old
+    # page over the jump's, and the jump then selected a word not on the page (dict-context-menu at de@1512x982@2
+    # in the 0.9.0 sweep: "sel candlelight, on False"). The re-layout is fired as the jump's first page fetch leaves.
+    r = d.js_await("(async () => { const f0 = window.fetch; let armed = true;"
+                   " window.fetch = (u, ...a) => { if (armed && String(u).includes('/api/dict/entries')) {"
+                   " armed = false; setTimeout(() => dictRelayout(), 0);"
+                   # The 200 ms is the fault this injects (a slow page under the jump), not a wait.
+                   " return new Promise((res) => setTimeout(res, 200)).then(() => f0(u, ...a)); }"
+                   " return f0(u, ...a); };"
+                   " try { await dictJumpTo('candlelight'); } finally { window.fetch = f0; }"
+                   " const still = await " + _DICT_STILL_JS + ";"
+                   " return {still, sel: DICT.sel,"
+                   " on: !!document.querySelector('#dict-flow .dict-e[data-w=\"candlelight\"]')}; })()",
+                   timeout=20) or {}
+    if not r.get("still") or r.get("sel") != "candlelight" or not r.get("on"):
+        fails.append(f"a re-layout during a jump drew the old page over it: {r}")
     _reset(d)
     return fails
 
@@ -2741,6 +2889,7 @@ def scenario_dict_context_menu(d: Driver) -> list[str]:
     shift, or off any word, leaves the system menu alone."""
     fails: list[str] = []
     _reset(d)
+    _feed_ready(d)
     d.js(f"openReadEdit('{DOC}', {{size:'full', face:'read'}})")
     d.wait_for("#review-mode.open")
     d.wait_idle()
@@ -5782,6 +5931,7 @@ SCENARIOS: dict[str, Scenario] = {
     "composure-search": scenario_composure_search,
     "composure-journal": scenario_composure_journal,
     "composure-scaffolder": scenario_composure_scaffolder,
+    "composure-scaffold-undo-edges": scenario_composure_scaffold_undo_edges,
     "composure-comments": scenario_composure_comments,
     "composure-selection-shape": scenario_composure_selection_shape,
     "composure-council-pins-panel": scenario_composure_council_pins_panel,

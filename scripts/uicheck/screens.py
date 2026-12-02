@@ -271,6 +271,10 @@ SIDEBAR_SETTLED: Step = ("wait_settled", "(() => { const s = document.getElement
 #: background at boot (a few seconds on the real data), so the wait is long
 #: and done inside the page, for the reason COUNCIL_READY gives.
 DICT_READY: Step = ("ready", """document.querySelector('#dict-flow .dict-e')""")
+#: FEED's data is built and answers lookups (0.9.2, `window.__feedReady`). The server builds it in the background at
+#: start; a lightbox opened before then draws "still being built" (a plate WDL_READY accepts), and the dictionary its
+#: progress. Every FEED screen and scenario waits on this first, so a short run measures what a long one does.
+FEED_READY: Step = ("wait_until", "window.__feedReady === true")
 #: The WDL has a plate (not the "looking it up" line).
 WDL_READY: Step = ("ready", """document.querySelector('#wdl-scroll .wdl-mast')""")
 #: The cosm viewer has drawn its volume (cards, a refusal or an error) —
@@ -1629,12 +1633,12 @@ PROJECT_SCREENS: list[Screen] = [
 
     # --- FEED: the dictionary, the word data lightbox (0.4.1) -------------
     Screen("dict-mode", "project",
-           setup=(DICT_PLAIN, ("eval", "enterDictMode({word: 'lantern'})"),
+           setup=(FEED_READY, DICT_PLAIN, ("eval", "enterDictMode({word: 'lantern'})"),
                   ("wait_for", "#dict-mode.open"), DICT_READY, ("wait_idle", "")),
            teardown=EXIT_ALL_MODES),
 
     Screen("dict-sorted-filters", "project",
-           setup=(DICT_PLAIN, ("eval", "enterDictMode()"), ("wait_for", "#dict-mode.open"),
+           setup=(FEED_READY, DICT_PLAIN, ("eval", "enterDictMode()"), ("wait_for", "#dict-mode.open"),
                   DICT_READY,
                   ("eval", "(() => { Object.assign(DICT.view, {sort: 'domain', then: 'era'});"
                            " dictViewChanged(); dictOptsToggle(true); return true; })()"),
@@ -1644,19 +1648,19 @@ PROJECT_SCREENS: list[Screen] = [
                 "presets + filters strip open under the toolbar"),
 
     Screen("dict-search", "project",
-           setup=(DICT_PLAIN, ("eval", "enterDictMode()"), ("wait_for", "#dict-mode.open"),
+           setup=(FEED_READY, DICT_PLAIN, ("eval", "enterDictMode()"), ("wait_for", "#dict-mode.open"),
                   DICT_READY, ("eval", "dictSetQuery('twilight')"),
                   ("wait_for", "#dict-flow mark"), ("wait_idle", "")),
            teardown=EXIT_ALL_MODES),
 
     Screen("wdl-plate", "project",
-           setup=(DICT_PLAIN, ("eval", "enterDictMode()"), ("wait_for", "#dict-mode.open"),
+           setup=(FEED_READY, DICT_PLAIN, ("eval", "enterDictMode()"), ("wait_for", "#dict-mode.open"),
                   DICT_READY, ("eval", "wdlOpen('gloaming', {fromDict: true})"),
                   ("wait_for", "#wdl-modal:not(.hidden)"), WDL_READY, ("wait_idle", "")),
            teardown=(("eval", "wdlClose()"),) + EXIT_ALL_MODES),
 
     Screen("wdl-over-read", "project",
-           setup=(("eval", f"openReadEdit('{DOC}', {{size:'full', face:'read'}})"),
+           setup=(FEED_READY, ("eval", f"openReadEdit('{DOC}', {{size:'full', face:'read'}})"),
                   ("wait_for", "#review-mode.open"),
                   ("eval", "(() => { wdlOpen('serendipity'); WDL.tab = 'languages'; return true; })()"),
                   ("wait_for", "#wdl-modal:not(.hidden)"), WDL_READY, ("wait_idle", "")),
@@ -1664,7 +1668,7 @@ PROJECT_SCREENS: list[Screen] = [
            note="the lightbox over another mode, its languages tab"),
 
     Screen("wdl-not-found", "project",
-           setup=(("eval", "wdlOpen('glomrify')"),
+           setup=(FEED_READY, ("eval", "wdlOpen('glomrify')"),
                   ("wait_for", "#wdl-modal:not(.hidden)"), WDL_READY, ("wait_idle", "")),
            teardown=(("eval", "wdlClose()"), ("wait_idle", ""))),
 

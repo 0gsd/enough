@@ -51887,8 +51887,43 @@
       COMP.redo.push(e);
       compUpdateUndoBtns();
       const flushed = compFlush();
-      // A step the server built (a state brought in) reloads what it holds.
-      if (e.reload) void Promise.resolve(flushed).then(() => compReload());
+      // A step the server built (a state brought in) reloads what it holds,
+      // and puts the plectrum beside the composure back as it was (0.9.2).
+      if (e.reload) void Promise.resolve(flushed).then(() => compPlectrumPut(e, 'before')).then(() => compReload());
+    }
+
+    // 0.9.2: a bring's undo entry carries the plectrum file before and after
+    // (`plectrum: {before, after}`, `before` null when there was none); undo
+    // writes `before` back (null takes the file away), redo writes `after`.
+    async function compPlectrumPut(e, which) {
+      if (!e || !e.plectrum || !COMP.path) return;
+      try {
+        const r = await fetch('/api/composure/scaffold/plectrum', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: COMP.path, text: e.plectrum[which] == null ? null : e.plectrum[which] }),
+        });
+        if (!r.ok) {
+          const d = await r.json().catch(() => ({}));
+          compNotice(t('comp.scaffold.plectrumUndoFailed', 'The plectrum beside this scaffold could not be put back: {why}')
+            .replace('{why}', String(d.detail || r.status)));
+        }
+      } catch (err) {
+        compNotice(t('comp.scaffold.plectrumUndoFailed', 'The plectrum beside this scaffold could not be put back: {why}')
+          .replace('{why}', String((err && err.message) || err)));
+      }
+    }
+
+    // 0.9.2 (the owner: "Clamp on load too"): the server brought boxes that
+    // stood outside their frame inside it when it read the file (`clamped`, a
+    // count). Said once per file in this page; the next change saves it.
+    function compClampedNotice(path, model) {
+      const n = Number((model && model.clamped) || 0);
+      if (!n || !path) return;
+      COMP.clampTold = COMP.clampTold || {};
+      if (COMP.clampTold[path]) return;
+      COMP.clampTold[path] = true;
+      compNotice(t('comp.scaffold.clamped', '{n} box(es) stood outside their page or slide and were moved inside it. They are saved there the next time you change anything.')
+        .replace('{n}', String(n)));
     }
 
     function compRedo() {
@@ -51899,7 +51934,7 @@
       COMP.undo.push(e);
       compUpdateUndoBtns();
       const flushed = compFlush();
-      if (e.reload) void Promise.resolve(flushed).then(() => compReload());
+      if (e.reload) void Promise.resolve(flushed).then(() => compPlectrumPut(e, 'after')).then(() => compReload());
     }
 
     function compUpdateUndoBtns() {
@@ -52279,6 +52314,7 @@
       compApplyView(false);
       compRenderInspector();
       compUpdateUndoBtns();
+      compClampedNotice(path, model);
       // The sidecar, if there is a file for one to sit beside. It paints
       // the marks and the module pins as soon as it lands.
       compLoadComments();
@@ -58007,7 +58043,7 @@
         if (d.undo) {
           // One step: the whole bring. Undo sends its inverse through the one
           // door, then the page reloads the model the server holds.
-          COMP.undo.push({ ops: d.ops, undo: d.undo, reload: true });
+          COMP.undo.push({ ops: d.ops, undo: d.undo, reload: true, plectrum: d.plectrum || null });
           if (COMP.undo.length > COMP_UNDO_CAP) COMP.undo.shift();
           COMP.redo.length = 0;
         } else {
@@ -58790,6 +58826,9 @@
       slipT: 0,
       preSearch: null,         // where the reader was before a search
       lastFit: null,           // {start, fit} of the page on screen
+      jumps: 0,                // dictJumpTo calls in flight; a re-layout waits for them (0.9.2)
+      relayoutDue: false,      // a re-layout is on its timer, waiting on a jump, or drawing (0.9.2)
+      relayouts: 0,            // re-layouts started; the latest one clears relayoutDue (0.9.2)
     };
     const DICT_SORTS = ['alpha', 'length', 'domain', 'era', 'pos', 'frequency',
       'syllables', 'added', 'origin'];
@@ -59562,6 +59601,7 @@
         return false;
       }
       DICT.status = s;
+      if (s.ready && !s.building) window.__feedReady = true;
       if (!s.available) {
         dictStateShow('<span class="big">' + dictEsc(t('dict.unavailable.title', 'no dictionary in this install'))
           + '</span><p>' + dictEsc(t('dict.unavailable.body', 'the free enough enumerated dictionary ships in reflib/dict, and this copy of enough does not have it. a fresh install brings it back.')) + '</p>');
@@ -59698,7 +59738,16 @@
     // token and supersedes the last: two quick jumps (a link, then another
     // before the first position came back) end on the second word, never on
     // whichever answer arrived last.
+    // A re-layout that came due during a jump would draw the old start over
+    // the jump's page, and the jump would then select a word not on it: it
+    // waits, and runs when the last jump ends (0.9.2).
     async function dictJumpTo(word, opts = {}) {
+      DICT.jumps++;
+      try { return await dictJumpTo1(word, opts); } finally {
+        if (!--DICT.jumps && DICT.relayoutDue) dictRelayout();
+      }
+    }
+    async function dictJumpTo1(word, opts = {}) {
       if (!word) return;
       const jump = ++DICT.jump;
       const live = () => jump === DICT.jump;
@@ -60157,6 +60206,7 @@
       let rT = 0;
       new ResizeObserver(() => {
         clearTimeout(rT);
+        DICT.relayoutDue = true;
         rT = setTimeout(() => dictRelayout(), 90);
       }).observe(frame);
       new ResizeObserver(() => dictFitPlaceholder()).observe(q);
@@ -60193,12 +60243,18 @@
     window.dictOnLanguage = dictOnLanguage;
 
     function dictRelayout() {
+      DICT.relayoutDue = true;
+      if (DICT.jumps) return;   // dictJumpTo calls again when it ends
       const root = dictEl('dict-mode');
-      if (!root.classList.contains('open') || DICT.start == null || !dictEl('dict-state').hidden) return;
+      if (!root.classList.contains('open') || DICT.start == null || !dictEl('dict-state').hidden) {
+        DICT.relayoutDue = false;
+        return;
+      }
       // keepBack: a re-layout keeps the way back. Each remembered start is
       // re-rendered forward from itself, so a page that changed size in
       // between can never open a gap — at worst it repeats an entry.
-      dictShow(DICT.start, { keepBack: true });
+      const n = ++DICT.relayouts;
+      dictShow(DICT.start, { keepBack: true }).finally(() => { if (n === DICT.relayouts) DICT.relayoutDue = false; });
     }
 
     // Font or text-scale change (no resize of the frame): re-measure.
@@ -61013,6 +61069,17 @@
       dictEntryFor(word, where);
     });
     window.__dictWired = true;
+    // FEED's data is built and answers lookups (0.9.2). The server builds it
+    // in the background at start; until then the lightbox says "still being
+    // built". The page asks until it is ready, and stops on no dictionary,
+    // a failed build or a failed request. The sweep waits on this flag.
+    window.__feedReady = false;
+    (function feedReadyPoll() {
+      dictGet('/api/dict/status').then((s) => {
+        if (s && s.ready && !s.building) { window.__feedReady = true; return; }
+        if (s && s.available && (s.building || !s.error)) setTimeout(feedReadyPoll, 1000);
+      }).catch(() => {});
+    })();
 
   </script>
 

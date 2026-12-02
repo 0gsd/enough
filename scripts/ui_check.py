@@ -143,6 +143,17 @@ def _is_wedged(err: Exception) -> bool:
             or "was cut loose" in text or "exceeded its" in text)
 
 
+def _before_reload(steps):
+    """A screen's teardown as run just before the page is reloaded: without its trailing `wait_idle` steps (0.9.2).
+    A `wait_idle` never fails, so it checks nothing, and the document it waits on is thrown away by the reload; the
+    one after the reload (`after_load`) is the wait that matters. Since idle waits out transitions (0.9, U1), that
+    trailing wait cost about 0.2 s a screen (a mode's closing slide), some 150 s of a quick sweep."""
+    steps = list(steps)
+    while steps and steps[-1][0] == "wait_idle":
+        steps.pop()
+    return steps
+
+
 class Run:
     def __init__(self, plan: Plan, *, verbose: bool, shots: bool) -> None:
         self.plan = plan
@@ -299,7 +310,7 @@ class Run:
             return False
         finally:
             try:
-                driver.run_steps(screen.teardown, what=f"{screen.name} teardown")
+                driver.run_steps(_before_reload(screen.teardown), what=f"{screen.name} teardown")
             except StepError as e:
                 self.errors.append(str(e))
             # `settle=False`: the reload on the next line throws this
