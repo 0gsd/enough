@@ -165,6 +165,28 @@ def test_a_part_leans_on_another_part_only_where_the_readers_graph_found_the_use
         assert FAB.lint(part).errors == [], part.name
 
 
+def test_a_folders_files_and_the_lean_files_a_head_covers_are_two_counts(tmp_path: Path):
+    """A folder of Lean may carry files that are no Lean: a licence, a notice, the toolchain's file. `source.files`
+    (with `bytes` and `skipped`) counts every file of the folder the survey read, and each is a `C:file`.
+    `counts.files` counts the Lean files the fabulam covers, its components, and is what a pshort's fourth line
+    says. `source.lines` is the Lean files' alone. The two numbers differ and neither is wrong."""
+    proj = _archive(tmp_path)
+    (proj / "Lib" / "LICENSE").write_text("A licence of our own, for this test.\n", encoding="utf-8")
+    (proj / "Lib" / "NOTICE").write_text("A notice of our own, for this test.\n", encoding="utf-8")
+    J.run_archive_build(proj, proj / "Lib", mode="rules", why="no model", runtime=_rules, now=NOW, target=["top"])
+    head = J.fabulam_path(proj / "Lib")
+    hdoc = HD.load(head)
+    files = [n for n in hdoc["nodes"] if n.get("type") == "file"]
+    comps = [n for n in hdoc["nodes"] if n.get("type") == "component"]
+    assert hdoc["source"]["files"] == len(files) == 5 and hdoc["source"]["skipped"] == 0
+    assert hdoc["counts"]["files"] == len(comps) == 3
+    assert sorted(f["path"] for c in comps for f in files if f["id"] in c["files"]) == ["A.lean", "B.lean", "C.lean"]
+    lean_lines = sum(len((proj / "Lib" / f"{x}.lean").read_text(encoding="utf-8").splitlines()) for x in "ABC")
+    assert hdoc["source"]["lines"] == lean_lines
+    assert hdoc["source"]["bytes"] == sum(p.stat().st_size for p in (proj / "Lib").iterdir())
+    assert FAB.lint(head).errors == []
+
+
 def test_up_to_is_refused_of_a_bound_and_not_of_a_total_or_a_sign():
     assert P.UP_TO_AFTER == FM.UP_TO_AFTER
     for text, bounds in (("a bound of up to n primes", True), ("the values add up to nothing", False),

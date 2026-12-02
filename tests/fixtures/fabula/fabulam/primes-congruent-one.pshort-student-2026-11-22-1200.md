@@ -4,6 +4,8 @@
 
 *The file's text holds no `sorry` and declares no axiom of its own. It was read here as text. Nothing was built or run, so whether Lean accepts it is not known here.* [P:claim/checking]
 
+*What was read: 1 of 1 files by a model; 3 of 4 declarations reached from the final theorems, 1 of them spine; 4 of 4 comments set against the source, with 3 agreeing, 0 silent on the mathematics, 1 kept as claims and 0 contradicted.* [P:assumption/read-as-text]
+
 The statement: for every natural number k other than 0, the set of natural numbers p such that p is prime and p is congruent to 1 modulo k is infinite. Here p is congruent to 1 modulo k when p and 1 leave the same remainder on division by k; every number is congruent to 1 modulo 1. [C:statement/Nat.infinite_setOfPred_prime_modEq_one, L:term/congruent-modulo-k]
 
 On checking: the file's text holds no `sorry` and declares no axiom of its own, but it was read here as text. Nothing was built or run, so whether Lean accepts it is not known here. [P:claim/checking, P:assumption/read-as-text]

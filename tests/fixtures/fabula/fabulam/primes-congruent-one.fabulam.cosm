@@ -83,6 +83,17 @@ audit:
   kind: note
   'on': C:statement/Nat.infinite_setOfPred_prime_modEq_one
   verdict: agrees
+counts:
+  files: 1
+  read: 1
+  declarations: 4
+  reached: 3
+  spine: 1
+  comments: 4
+  agrees: 3
+  claim: 1
+  nothing: 0
+  contradicted: 0
 teaching:
 - C:part/one-beyond-every-bound
 - C:part/the-candidate-prime

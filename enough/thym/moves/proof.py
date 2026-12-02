@@ -66,8 +66,6 @@ NEIGHBOUR_LINE = 240
 SUMMARY_CHARS = 1_200
 #: The components one fold request carries. A head with more folds in rounds, then once over the rounds' answers.
 HEAD_PARTS = 24
-#: The crossing items one fold request carries, by `carries`.
-HEAD_CROSSING = 40
 #: The whole user message of any request. A request over it is refused before it is sent.
 CHUNK_TRIES = 3            # how often one chunk of a reading is asked before its failing extras are left out
 REQUEST_CHARS = 48_000
@@ -2608,15 +2606,19 @@ def head_roles(data: dict, items: list[dict]) -> list[dict]:
 
 
 #: What a head's fold is shown less of, by rule, past one request, in this order.
-HEAD_CUTS = ("half of the other crossing items, from the least carries", "the other crossing items",
+HEAD_CUTS = ("the other crossing items from the last shown, as many as it takes", "the other crossing items",
              "the reliances", "the steps", "the later sentences of a says or a gives past 240 characters")
 
 
 def head_shown(items: list[dict]) -> tuple[list[dict], list[dict]]:
     """A head's declarations in the order its fold is shown them, as `(first, rest)`. First: the statements; every
     lemma that is spine in its part (`role-there`), crossing or copied up, by `depth`; the definitions and lemmas
-    those name in `uses`. Then the other crossing items by `carries`, at most `HEAD_CROSSING` of them. So a spine
-    lemma that carries nothing, as a size estimate does, is shown before a bookkeeping lemma that carries much."""
+    those name in `uses`. Then every other crossing item, by `carries`. Among items that carry the same, the one
+    fewer steps of `uses` from a statement or a spine lemma comes first (one that none of them reaches comes
+    last), then the one of lesser `depth`, then the order the head holds them in. No count holds the rest: the
+    fold leaves out from its end only what does not fit in one request (`HEAD_CUTS`). So a spine lemma that
+    carries nothing, as a size estimate does, is shown before a bookkeeping lemma that carries much, and what the
+    spine leans on is shown before what merely stands in an earlier file."""
     decls = _decls(items)
     by_id = {str(it["id"]): it for it in decls}
     first = [it for it in decls if item_kind(it) == "statement"]
@@ -2628,8 +2630,22 @@ def head_shown(items: list[dict]) -> tuple[list[dict], list[dict]]:
             if u in by_id and u not in seen:
                 seen.add(u)
                 first.append(by_id[u])
-    rest = sorted((it for it in decls if str(it["id"]) not in seen), key=lambda it: -int(it.get("carries") or 0))
-    return first, rest[:HEAD_CROSSING]
+    # how many steps of `uses` each item is from the nearest statement or spine lemma
+    roots = [str(it["id"]) for it in decls if item_kind(it) == "statement"
+             or (item_kind(it) == "lemma" and it.get("role-there") == "spine")]
+    steps_from = {r: 0 for r in roots}
+    todo = list(roots)
+    while todo:
+        cur = todo.pop(0)
+        for u in by_id[cur].get("uses") or []:
+            if u in by_id and u not in steps_from:
+                steps_from[u] = steps_from[cur] + 1
+                todo.append(u)
+    far = len(decls) + 1
+    rest = sorted((it for it in decls if str(it["id"]) not in seen),
+                  key=lambda it: (-int(it.get("carries") or 0), steps_from.get(str(it["id"]), far),
+                                  int(it.get("depth") or 0)))
+    return first, rest
 
 
 def fold_head(ctx: Any, repo: Value, **mods: Any) -> Request | Value:
@@ -2652,11 +2668,11 @@ def fold_head(ctx: Any, repo: Value, **mods: Any) -> Request | Value:
     steps = [it for it in items if item_kind(it) == "step"]
     relied = [it for it in items if item_kind(it) == "reliance" and it.get("on") == "dependency"]
 
-    def view(cut: int, alone: bool = False) -> dict:
+    def view(cut: int, alone: bool = False, keep: int = 0) -> dict:
         """What the fold is shown of the head's items, less by rule past one request: the other crossing items
-        from the least `carries` (half, then all), the reliances, the steps, then whole sentences only. A hinge
-        and the items it grounds on are never left out."""
-        n = len(rest) if cut < 1 else (len(rest) // 2 if cut < 2 else 0)
+        from the last shown (the first `keep` stay; then none), the reliances, the steps, then whole sentences
+        only. A hinge and the items it grounds on are never left out."""
+        n = len(rest) if cut < 1 else (keep if cut < 2 else 0)
         rows = _brief(first + [it for k, it in enumerate(rest) if k < n or it["id"] in guard], DECL_KINDS,
                       ("lean", "says", "role-there", "why-there", "depth", "carries", "automation", "followed"))
         st = steps if cut < 4 else [it for it in steps if it["id"] in guard]
@@ -2673,8 +2689,20 @@ def fold_head(ctx: Any, repo: Value, **mods: Any) -> Request | Value:
 
     def fitted(base: dict, what: str, alone: bool = False) -> dict:
         ins: dict = {}
+        def at(cut: int, keep: int = 0) -> dict:
+            return _strings({**base, **view(cut, alone, keep)})
+
         for cut in range(len(HEAD_CUTS) + 1):
-            ins = _strings({**base, **view(cut, alone)})
+            if cut == 1:                                 # the most of the other crossing items that fit
+                lo, hi = 0, len(rest) - 1
+                if hi < 0 or request_chars(at(1, 0)) > REQUEST_CHARS:
+                    continue
+                while lo < hi:
+                    mid = (lo + hi + 1) // 2
+                    lo, hi = (mid, hi) if request_chars(at(1, mid)) <= REQUEST_CHARS else (lo, mid - 1)
+                ins = at(1, lo)
+                break
+            ins = at(cut)
             if request_chars(ins) <= REQUEST_CHARS:
                 break
         return held(ins, what)
@@ -3620,7 +3648,7 @@ def fold_grounded(output: Value, inputs: dict) -> tuple[bool, str]:
 
 
 __all__ = ["BAND_FILES", "BAND_LINES", "CHUNK_LINES", "COUNT_KEYS", "DENSITIES", "FALSE_AS_WRITTEN", "FOLLOWED",
-           "HEAD_CROSSING", "HEAD_CUTS", "HEAD_PARTS", "HINGE_FIELDS", "LINKED", "NEIGHBOUR_CHARS", "PROOF_AXES",
+           "HEAD_CUTS", "HEAD_PARTS", "HINGE_FIELDS", "LINKED", "NEIGHBOUR_CHARS", "PROOF_AXES",
            "PSHORT_CHARS", "READ_LINE", "REQUEST_CHARS", "SIDE_FIELDS", "SUMMARY_CHARS", "WANTS", "RequestTooLarge",
            "blank_comments", "carried_run", "checking_says", "chunks_of", "construe", "covered", "crossing_in",
            "decl_kind", "decl_name", "derive_branch", "ends_cut", "entail_branch", "entail_pshort", "fold_grounded",
