@@ -350,8 +350,8 @@ modules:
       # declaration of its own. open: fields the shared closed lists do not hold for this kind (a lemma's scope is
       # the lines of the variables in scope, not a dependency's scope; open on all three since 0.9.2). followed: whether
       # the reading followed by hand what a proof's search tactics close (a model's word, only with automation).
-      statement: {refs: [uses, leans-on, relates.to], checked: [lean, says, quantifiers, form, slack, scope, reached, depth,
-                  followed, stance],
+      statement: {refs: [uses, leans-on, relates.to], checked: [lean, says, quantifiers, form, slack, automation, followed,
+                  scope, reached, depth, stance],
                   flavours: [fabulam], required: [id, type, name, summary, provenance, stance, lean, says, quantifiers],
                   closed: {followed: ['yes', partial, 'no']},
                   open: [scope]}

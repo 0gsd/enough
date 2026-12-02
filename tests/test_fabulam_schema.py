@@ -76,6 +76,8 @@ def test_the_new_kinds_as_the_design_writes_them(m):
     assert "scope" in st["checked"] and "scope" in df["checked"]
     for kind in (st, lem):
         assert FM.FOLLOWED_FIELD in kind["checked"] and kind["closed"][FM.FOLLOWED_FIELD] == list(FM.FOLLOWED)
+        # followed is held where the proof calls a search tactic, so the row lists the automation the reader writes
+        assert kind["checked"].index("automation") < kind["checked"].index(FM.FOLLOWED_FIELD)
     assert m.kind("C", "definition")["closed"]["form"][-3:] == ["alias", "notation", "other"]
     assert m.kind("C", "constant")["required"][-2:] == ["says", "where"]
     assert m.kind("C", "step")["required"][-3:] == ["inside", "says", "span"]
