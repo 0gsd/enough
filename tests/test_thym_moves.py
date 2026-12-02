@@ -281,6 +281,13 @@ def test_the_sentence_rule_and_claim_bearing_sentences():
     assert [s.text for s in M.segment(md)] == ["One two three."] and M.segment(md)[0].first == 5
 
 
+def test_a_commits_because_is_its_first_sentence_by_thyms_rule():
+    from enough.thym.moves import code
+    assert code._because('He said "Go." Then he left.') == 'He said "Go."'
+    assert code._because("Dr. Okafor asked for it. The rest follows.") == "Dr. Okafor asked for it."
+    assert code._because("  ") is None
+
+
 def test_coverage_is_one_computation_for_the_check_and_the_assert(tmp_path):
     story, twin = read_value(NOTES, "text"), read_value(TWIN, "fabula")
     ok, why = verdict("coverage", story, {"f": twin})          # as `assert f covers story` asks it

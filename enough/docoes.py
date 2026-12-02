@@ -18,7 +18,8 @@ Charter:
 - **The reader wins.** The volume is read and generically checked by `enough/macrocosm.py`; DocOES's own checks
   (`lint_doc`) live here, beside it.
 
-Standalone like the reader: the standard library, PyYAML and `enough.macrocosm`, nothing else from enough.
+Standalone like the reader: the standard library, PyYAML, `enough.macrocosm` and Thym's sentence rule
+(`enough.thym.checks`, itself standalone the same way), nothing else from enough.
 
     python -m enough.docoes build     <doc> [--lang L] [--force]
     python -m enough.docoes lint      <doc> [--lang L] [--json]
@@ -53,6 +54,7 @@ from typing import Any, Iterable
 import yaml
 
 from . import macrocosm as mc
+from .thym.checks import split_sentences
 
 try:                                                    # the package's version; vendored, the caller's
     from . import __version__ as ENOUGH_VERSION
@@ -289,15 +291,16 @@ def _document(doc: str | Document) -> Document:
 _HTML_TAG = re.compile(r"</?(?:strong|em|code|b|i|br|kbd|span|a|sup|sub|small|u|s|mark|abbr|p|div)\b[^>\n]*>",
                        re.I)
 _COMMENT = re.compile(r"<!--.*?-->", re.S)
-_ABBR = {"e.g", "i.e", "etc", "vs", "cf", "fig", "approx", "dr", "mr", "mrs", "st", "no"}
 _ID_RE = re.compile(r"\b[A-Z]:[a-z][a-z0-9-]*/[A-Za-z0-9]|\boes:[a-z]")
 _MARKUP_RE = re.compile(r"\*\*|`|\]\(|<!--|^#|\|")
 
 
 def _plain(md: str) -> str:
     """Markdown and inline HTML to plain words: links to their text, code spans to their content, emphasis and
-    tags dropped, entities decoded, whitespace collapsed."""
+    tags dropped, entities decoded, whitespace collapsed. A placeholder the app fills (`{{convert-formats}}`) is not
+    words: it is dropped, so a sentence that runs on into one does not carry it into a summary or an atem."""
     s = _COMMENT.sub("", md)
+    s = re.sub(r"\{\{[a-z][a-z0-9-]*\}\}", "", s)
     s = re.sub(r"!\[([^\]]*)\]\([^)]*\)", r"\1", s)
     s = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", s)
     s = re.sub(r"(`+)(.+?)\1", r"\2", s)
@@ -313,14 +316,14 @@ def _plain(md: str) -> str:
 
 
 def _sentences(text: str, lang: str = "en") -> list[str]:
-    """Plain text split into sentences: at . ! ? before a space (not after an abbreviation), or at 。！？."""
+    """Plain text split into sentences. Every telling but Japanese and Chinese follows Thym's one sentence rule
+    (`enough.thym.checks.split_sentences`, THYM 7.3), the rule Canon reads too: a stop ends a sentence where space
+    and a capital or a digit follow, a closing quote or bracket stays with the sentence it closes, an abbreviation
+    ends none. Japanese and Chinese keep their own ends, 。！？, which that rule does not hold."""
+    if lang not in CJK:
+        return [" ".join(p.split()) for p in split_sentences(text) if p.strip()]
     out, start = [], 0
-    rx = r"[。！？]" if lang in CJK else r"[.!?](?=\s|$)"
-    for m in re.finditer(rx, text):
-        if lang not in CJK:
-            words = text[start:m.start()].split()
-            if words and words[-1].lower().rstrip(".") in _ABBR:
-                continue
+    for m in re.finditer(r"[。！？]", text):
         piece = text[start:m.end()].strip()
         if piece:
             out.append(piece)
@@ -328,8 +331,10 @@ def _sentences(text: str, lang: str = "en") -> list[str]:
     tail = text[start:].strip()
     if tail:
         out.append(tail)
-    if lang in CJK and len(out) <= 1 and re.search(r"[.!?]\s", text):      # English inside a CJK telling
-        return _sentences(text, "en")
+    if len(out) <= 1:                                                     # English inside a CJK telling
+        en = _sentences(text, "en")
+        if len(en) > 1:
+            return en
     return out
 
 

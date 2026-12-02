@@ -39,6 +39,41 @@ KEPT = [
     ("Plain. Two words. 3 apples fell.", ["Plain.", "Two words.", "3 apples fell."]),
 ]
 
+#: "Improve the one rule for all" (the owner, 2026-12-02): a stop before any word ends a sentence, with these hard
+#: cases decided.
+WIDENED = [
+    ("one switch for the machine. free agent is how it worked.",
+     ["one switch for the machine.", "free agent is how it worked."]),                       # a lower-case start
+    ('Say "check tally". <tool name="fabulac"/> runs.', ['Say "check tally".', '<tool name="fabulac"/> runs.']),
+    ("Hola. ¿Qué tal? ¡Bien! Adiós.", ["Hola.", "¿Qué tal?", "¡Bien!", "Adiós."]),
+    ("Bonjour. « Oui », dit-il. „Ja“, sagte er.", ["Bonjour.", "« Oui », dit-il.", "„Ja“, sagte er."]),
+    ("le visage « est-ce un business ? », et il compose. Fin.",
+     ["le visage « est-ce un business ? », et il compose.", "Fin."]),                       # a French » kept
+    ('the "is this a business?" face. Then more.', ['the "is this a business?" face.', "Then more."]),
+    ("A page you turn. → and ← turn it. {pending} stays. --calls N sets it.",
+     ["A page you turn.", "→ and ← turn it.", "{pending} stays.", "--calls N sets it."]),     # any sign
+    ("Use a tool, e.g. this one. Or i.e. that. See cf. the table, approx. ten rows. etc. and so on.",
+     ["Use a tool, e.g. this one.", "Or i.e. that.", "See cf. the table, approx. ten rows.", "etc. and so on."]),
+    ("Packaged by Anaconda, Inc. on darwin. Done.", ["Packaged by Anaconda, Inc. on darwin.", "Done."]),
+    ("The U.S. army came. Mr. Lee too. St. Paul is a city.", ["The U.S. army came.", "Mr. Lee too.", "St. Paul is a city."]),
+    ("He asked for No. 5 today. I said no. then he left.", ["He asked for No. 5 today.", "I said no.", "then he left."]),
+    ("J. Smith came. Mr. J. Smith too. So did I. Then we left. It is in P. Names are flagged.",
+     ["J. Smith came.", "Mr. J. Smith too.", "So did I.", "Then we left.", "It is in P.", "Names are flagged."]),
+    ("Wait... then it came. Wait... Then it came. Wait… then it went.",
+     ["Wait... then it came.", "Wait...", "Then it came.", "Wait… then it went."]),           # an ellipsis
+    ("Version 3.5 and 0.9.2 are out. Read enough.thym and file.py at www.x.org. then go.",
+     ["Version 3.5 and 0.9.2 are out.", "Read enough.thym and file.py at www.x.org.", "then go."]),
+    ("Run `a. b` now. The (?) bubbles help. Point number 1. padding follows.",
+     ["Run `a. b` now.", "The (?) bubbles help.", "Point number 1.", "padding follows."]),
+]
+
+
+@pytest.mark.parametrize("text,want", WIDENED)
+def test_the_widened_rule_reads_every_hard_case_one_way(text, want):
+    assert [" ".join(x.split()) for x in C.split_sentences(text)] == want
+    if not any(c in text for c in "`<"):                    # segment gives plain words: no code, no tags
+        assert [s.text for s in M.segment(text + "\n")] == want
+
 
 @pytest.mark.parametrize("text,want", KEPT)
 def test_the_moves_keep_a_closing_mark_with_its_sentence(text, want):

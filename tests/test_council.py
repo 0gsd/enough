@@ -317,6 +317,10 @@ def test_first_sentence_is_mechanical():
     assert K.first_sentence("No terminator here") == "No terminator here"
     assert K.first_sentence("  spaced\nout.  more") == "spaced out."
     assert K.first_sentence("") == ""
+    # Thym's one sentence rule: a closing quote stays with its sentence, an abbreviation ends none
+    assert K.first_sentence('He said "Go." Then he left.') == 'He said "Go."'
+    assert K.first_sentence("Dr. Okafor came. She left.") == "Dr. Okafor came."
+    assert K.first_sentence("See e.g. the list. more") == "See e.g. the list."
 
 
 # ---------------------------------------------------------------------------

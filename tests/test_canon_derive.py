@@ -378,6 +378,25 @@ def test_a_scaffold_made_by_the_old_rule_is_stale(tmp_path):
     assert canon.emf_state(text, twin) == "fresh"
 
 
+def test_a_scaffold_that_ran_two_sentences_together_is_stale(tmp_path):
+    """The owner, 2026-12-02 ("Improve the one rule for all"): a stop before a lower-case word now ends a sentence.
+    A rules scaffold whose line ran on past it under the older rule reads as stale; one the rule makes now is fresh."""
+    text = tmp_path / "bubble.md"
+    text.write_text("one switch for the whole machine. free agent is how it worked. It still is.\n", encoding="utf-8")
+    body, stat = CD.read_source(text)
+    assert CD.rules_atem(body)["line"] == "one switch for the whole machine."
+    twin = tmp_path / "bubble.md.fabulan.cosm"
+    made = CD.set_file_atem(None, CD.rules_atem(body), source_name="bubble.md", source_stat=stat, now=NOW)
+    twin.write_text(made, encoding="utf-8")
+    canon._RULE_STATES.clear()
+    assert canon.emf_state(text, twin) == "fresh"
+    old = "one switch for the whole machine. free agent is how it worked."
+    twin.write_text(made.replace("line: one switch for the whole machine.", f"line: {old}"), encoding="utf-8")
+    assert canon.twin_header(twin)["atem"]["line"] == old
+    canon._RULE_STATES.clear()
+    assert canon.emf_state(text, twin) == "stale"
+
+
 def test_the_rule_state_reads_an_opening_once(tmp_path, monkeypatch):
     """A listing asks for every text's state on every refresh: the rule check reads only the text's opening, and
     once, until the text or the twin changes."""

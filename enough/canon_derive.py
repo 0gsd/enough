@@ -1200,7 +1200,9 @@ def atem_opening(path: Path) -> str:
 def scaffold_atem_behind(header: dict, text: str) -> bool:
     """Whether a twin's file atem is a rules scaffold made before Canon read sentences by Thym's rule (the owner,
     2026-11-22): its line or focus differs from what `rules_atem` makes of `text` now only by the closing marks a
-    stop kept (`"Go."` where it said `"Go.`). Such a twin is stale, and deriving its atem again re-makes it by rule.
+    stop kept (`"Go."` where it said `"Go.`), or only by where a sentence ended (the rule widened on 2026-12-02:
+    `one switch. free agent…` where it says `one switch.` now). Such a twin is stale, and deriving its atem again
+    re-makes it by rule.
     A model's atem, or a line a person wrote, differs by more than those marks and is left alone."""
     derived = header.get("derived") if isinstance(header, dict) else None
     atem = header.get("atem") if isinstance(header, dict) else None
@@ -1212,9 +1214,18 @@ def scaffold_atem_behind(header: dict, text: str) -> bool:
         had, want = atem.get(part), now.get(part)
         if isinstance(had, str) and isinstance(want, str):
             had, want = " ".join(had.split()), " ".join(want.split())
-            if had != want and _MARK_AFTER_STOP.sub(r"\1", had) == _MARK_AFTER_STOP.sub(r"\1", want):
+            if had != want and (_MARK_AFTER_STOP.sub(r"\1", had) == _MARK_AFTER_STOP.sub(r"\1", want)
+                                or _ends_elsewhere(had, want)):
                 return True
     return False
+
+
+def _ends_elsewhere(had: str, want: str) -> bool:
+    """Whether two scaffold lines differ only in where an older rule ended a sentence (the owner's "Improve the one
+    rule for all", 2026-12-02): one, its cut `…` taken off, is the other's opening, up to a word boundary."""
+    a, b = had.rstrip("…").rstrip(), want.rstrip("…").rstrip()
+    short, long_ = (a, b) if len(a) <= len(b) else (b, a)
+    return bool(short) and long_.startswith(short) and (len(long_) == len(short) or long_[len(short)] == " ")
 
 
 def _atem_messages(text: str, context: str | None) -> list[dict]:

@@ -108,7 +108,8 @@ _CONTRACTIONS = ("n't", "'re", "'ve", "'ll", "'d", "'m", "'s")
 def words_of(text: str) -> list[tuple[int, str]]:
     """The words to look up, with where each starts. Left out: anything inside a web address or an email, a word in
     capitals (an acronym), and a capitalised word that does not begin a sentence (most likely a name: FEED does not
-    hold names, and flagging every one would bury the real slips)."""
+    hold names, and flagging every one would bury the real slips). A sentence begins after `.`, `!` or `?`, a line
+    break or an opening quote or bracket; a colon is not a sentence end, so a capitalised word after one is a name."""
     skip = [(m.start(), m.end()) for m in _SKIP_RE.finditer(text)]
     out: list[tuple[int, str]] = []
     for m in _WORD_RE.finditer(text):
@@ -120,7 +121,7 @@ def words_of(text: str) -> list[tuple[int, str]]:
             continue
         if w[0].isupper():
             before = text[:at].rstrip()
-            if before and before[-1] not in ".!?:\n\"“(":
+            if before and before[-1] not in ".!?\n\"“(":
                 continue
         out.append((at, w))
     return out
