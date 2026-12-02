@@ -13,10 +13,15 @@ verdicts, a reached lemma's role, the fit) holds it only once the volume says it
 full`) or once that layer has begun (one yield, one stage, one verdict, one role, one fit is there). What is there is
 always held to its shape.
 
-    CHECKS, SEVERITY, run_checks(volume, add)
+    CHECKS, SEVERITY, run_checks(volume, add), counts_of(catalog, items)
 
 `add(check, item, message, field=None, *, severity=None)` is `enough/fabula.py`'s. Standalone: the standard library
 and `enough.macrocosm`; `parts-resolve` reaches `enough.fabulac_head` when it runs.
+
+The 0.9.2 revision (docs/v092-fabulam-design.md) adds the hinge (`P:hinge`), the count of what was read (the catalog's
+`counts`, written by `counts_of`), a stage's `job`, `followed` on a lemma or a statement, `perhaps` for
+`false-as-written` and `linked` on a reliance, with three checks (`hinge-whole`, `fields-whole`, `counts-agree`). Every
+new field is optional, or held only where it stands, so a fabulam built by 0.9.0 still passes.
 """
 
 from __future__ import annotations
@@ -33,7 +38,8 @@ PARTS_SUFFIX = ".fabulam.parts"
 
 CHECKS = ("declared-once", "statement-whole", "yield-stated", "fit-stated", "spine-told", "stages-whole",
           "grounds-given", "audit-whole", "stance-fits", "checking-said", "example-worked", "no-up-to",
-          "statements-agree", "parts-resolve", "regime-named", "no-judgement", "plain-words", "spine-rule-differs")
+          "statements-agree", "parts-resolve", "hinge-whole", "fields-whole", "counts-agree", "regime-named",
+          "no-judgement", "plain-words", "spine-rule-differs")
 WARNINGS = ("regime-named", "no-judgement", "plain-words", "spine-rule-differs")
 SEVERITY = {c: ("warning" if c in WARNINGS else "error") for c in CHECKS}
 
@@ -42,6 +48,30 @@ CHECKING_ID = "P:claim/checking"
 READ_AS_TEXT_ID = "P:assumption/read-as-text"
 WORDING_ID = "E:work/wording"
 
+# The 0.9.2 revision's names (docs/v092-fabulam-design.md, section 1, with the owner's word list: `followed`, not
+# `traced`). Each is written once, here, so that a renamed word is one edit in this file. A move may import only
+# enough.thym and enough.macrocosm, so `enough/thym/moves/proof.py` writes the closed lists again, as it does
+# UP_TO_AFTER, and tests/test_fabulam_checks.py holds each pair equal.
+HINGE = "hinge"                                          # the kind, P:hinge/<slug>: a trade on one quantity
+HINGE_FIELDS = ("of", "quantity", "where", "says", "plain", "sides", "meets", "grounds", "regime", "confidence")
+SIDE_FIELDS = ("what", "wants", "gives", "grounds")      # one entry of a hinge's sides
+WANTS = ("more", "less")                                 # which way a side pulls
+JOB = "job"                                              # a stage's field: what the stage is for
+COUNTS = "counts"                                        # the catalog key: the count of what was read
+COUNT_KEYS = ("files", "read", "declarations", "reached", "spine", "comments", "agrees", "claim", "nothing",
+              "contradicted")
+FOLLOWED_FIELD = "followed"                              # on a lemma or a statement a search tactic closes
+FOLLOWED = ("yes", "partial", "no")
+FALSE_AS_WRITTEN = ("yes", "no", "perhaps")              # perhaps: the lines shown cannot settle it
+LINKED_FIELD = "linked"                                  # on a C:reliance with on: part, by rule at the survey
+LINKED = ("full", "last", "several")                     # held by the manifest's closed list; no own check
+_H_OF, _H_QUANTITY, _H_WHERE, _H_SAYS, _H_PLAIN, _H_SIDES, _H_MEETS, _H_GROUNDS, _H_REGIME, _H_CONFIDENCE = \
+    HINGE_FIELDS
+_S_WHAT, _S_WANTS, _S_GIVES, _S_GROUNDS = SIDE_FIELDS
+(_C_FILES, _C_READ, _C_DECLARATIONS, _C_REACHED, _C_SPINE, _C_COMMENTS, _C_AGREES, _C_CLAIM, _C_NOTHING,
+ _C_CONTRADICTED) = COUNT_KEYS
+HINGE_KEY = f"P:{HINGE}"
+
 DECLARED = ("statement", "definition", "lemma")          # C kinds that are one Lean declaration each
 STAGE_ORDER = ("reduction", "main", "tool", "side", "close")
 QUANTIFIER_KINDS = ("for-all", "exists", "infinitely-many", "eventually")
@@ -49,11 +79,13 @@ RELATES_HOW = ("implies", "special-case-of", "equivalent", "independent")
 CHOOSES_FIELDS = ("what", "where", "value", "gives", "best", "confidence")
 TRIVIAL_FIELDS = ("case", "known", "delivered", "compares")
 CONFIDENCE = ("high", "medium", "low")
-CONFIDENCE_KINDS = ("C:step", "C:constant", "C:part", "P:yield", "P:fit", "P:reading", "P:case")
+CONFIDENCE_KINDS = ("C:step", "C:constant", "C:part", "P:yield", "P:fit", "P:reading", "P:case", HINGE_KEY)
 AUDIT_KINDS = ("header", "module-note", "note", "inline")
 AUDIT_VERDICTS = ("agrees", "claim", "nothing")
 CLAIM_CHECKED = {"yes": ("by",), "partial": ("by", "short-of", "mismatch", "false-as-written"),
                  "contradicted": ("by", "mismatch"), "not-checkable": ()}
+# fields-whole: what it does not read (a name, an id, lines, where an item came from, an item's own open question).
+FIELDS_UNREAD = ("lean", "id", "span", "provenance", "pending")
 MISMATCH = ("formula", "hypothesis", "name", "numbering", "inference")
 CHECKING_WORDS = ("machine-checked", "verified", "certified", "proved correct")
 JUDGEMENT_WORDS = ("trivial", "easy", "intended", "obvious", "famous")
@@ -73,7 +105,7 @@ STANCES: dict[str, set[str]] = {
     "C:file": _OBSERVED, "C:statement": _OBSERVED, "C:definition": _OBSERVED, "C:lemma": _OBSERVED,
     "C:dependency": _OBSERVED, "P:assumption": _OBSERVED, "N:decision": {"observed", "opinion", "deduced"},
     "C:step": _OPINION, "C:constant": _OPINION, "C:part": _OPINION, "P:yield": _OPINION, "P:fit": _OPINION,
-    "P:reading": _OPINION, "P:case": _OPINION,
+    "P:reading": _OPINION, "P:case": _OPINION, HINGE_KEY: _OPINION,
     "P:claim": _HEARSAY, "N:aim": _HEARSAY,
     "L:term": {"assumed", "deduced"}, "K:concept": {"assumed", "deduced"},
 }
@@ -85,6 +117,8 @@ _COMMENT_SOURCE_RE = re.compile(r"#L[0-9]+(?:-L?[0-9]+)?$")
 UP_TO_AFTER = ("add", "adds", "added", "adding", "sum", "sums", "summed", "summing")
 _UP_TO_RE = re.compile("".join(rf"(?<!\b{w} )" for w in UP_TO_AFTER) + r"\bup to\b(?!\s+(?:an?\s+|the\s+)?(?:" +
                        "|".join(UP_TO_ALLOWED) + r")\b)", re.IGNORECASE)
+#: a string that ends in an ellipsis, any closing quote or bracket after it aside (fields-whole)
+_ELLIPSIS_END_RE = re.compile(r"(?:…|\.\.\.)[\s\"'’”»›)\]}]*\Z")
 _DIGIT_RE = re.compile(r"[0-9]")
 _ONE_LETTER_RE = re.compile(r"(?<![A-Za-z'’])([B-HJ-Zb-z])(?![A-Za-z'’])")
 
@@ -457,7 +491,8 @@ class _Fabulam:
         if mc.is_pending(g):
             return
         if not isinstance(g, list) or not g:
-            self.add("grounds-given", it, f"{it.id} has grounds: at least one {{of, lines}}", fld)
+            what = "has grounds" if fld == "grounds" else f"has {fld}"
+            self.add("grounds-given", it, f"{it.id} {what}: at least one {{of, lines}}", fld)
             return
         for i, e in enumerate(g):
             if not (isinstance(e, dict) and isinstance(e.get("of"), str) and _lines(e.get("lines")) is not None):
@@ -466,8 +501,27 @@ class _Fabulam:
                 self.add("grounds-given", it, f"{fld}[{i}].of -> {e['of']} does not exist", f"{fld}[{i}].of")
 
     def grounds_given(self) -> None:
-        for it in self.of("P", "yield") + self.of("P", "reading"):
+        for it in self.of("P", "yield") + self.of("P", "reading") + self.of("P", HINGE):
             self._grounds(it, it.data.get("grounds"), "grounds")
+        for it in self.of("P", HINGE):                  # each side's grounds, held as a yield's are
+            sides = it.data.get(_H_SIDES)
+            for i, s in enumerate(sides if isinstance(sides, list) else []):
+                if isinstance(s, dict):
+                    self._grounds(it, s.get(_S_GROUNDS), f"{_H_SIDES}[{i}].{_S_GROUNDS}")
+        # followed: said only of a proof a search tactic closes; "yes" or partial only with a step written down
+        inside = {s.data.get("inside") for s in self.of("C", "step")}
+        for it in self.items:
+            if it.module != "C" or it.kind not in DECLARED or FOLLOWED_FIELD not in it.data:
+                continue
+            f = it.data[FOLLOWED_FIELD]
+            if f is None or mc.is_pending(f):
+                continue
+            if not _automated(it.data):
+                self.add("grounds-given", it, f"{it.id} says {FOLLOWED_FIELD} only when a search tactic closes its "
+                                              "proof: it carries no automation", FOLLOWED_FIELD)
+            elif f in FOLLOWED[:2] and it.id not in inside:
+                self.add("grounds-given", it, f"{it.id} is {FOLLOWED_FIELD} {f!r}, so a C:step inside it writes the "
+                                              "step down with its lines", FOLLOWED_FIELD)
         for it in self.statements + self.lemmas:
             sl = it.data.get("slack")
             if sl is None or mc.is_pending(sl):
@@ -552,9 +606,10 @@ class _Fabulam:
             if "mismatch" in CLAIM_CHECKED[checked] and _given(d.get("mismatch")) \
                     and d.get("mismatch") not in MISMATCH and not mc.is_pending(d.get("mismatch")):
                 self.add("audit-whole", it, f"{cid}'s mismatch is one of {', '.join(MISMATCH)}", "mismatch")
-            if checked == "partial" and d.get("false-as-written") not in ("yes", "no", None) \
+            if checked == "partial" and d.get("false-as-written") not in FALSE_AS_WRITTEN + (None,) \
                     and not mc.is_pending(d.get("false-as-written")):
-                self.add("audit-whole", it, f"{cid}'s false-as-written is \"yes\" or \"no\"", "false-as-written")
+                self.add("audit-whole", it, f"{cid}'s false-as-written is one of "
+                                            f"{', '.join(repr(w) for w in FALSE_AS_WRITTEN)}", "false-as-written")
             if checked == "yes" and _given(d.get("by")) and not mc.is_pending(d.get("by")) \
                     and not all(r in self.by_id for r in _ids(d.get("by"))):
                 self.add("audit-whole", it, f"{cid}'s by names items of this fabulam", "by")
@@ -645,10 +700,115 @@ class _Fabulam:
                 if _UP_TO_RE.search(s):
                     self.add("no-up-to", it, f"{it.id}'s {fld} says \"up to\": a delivered bound is at least, at "
                                              "most, exactly or between", fld)
-        for it in self.stages:
-            for fld, s in _strings(it.data.get("plain"), "plain"):
+        for it in self.of("P", HINGE):                  # a hinge tells bounds, as a yield does
+            for fld, s in _strings({k: v for k, v in it.data.items() if k not in ("provenance", "span")}):
                 if _UP_TO_RE.search(s):
-                    self.add("no-up-to", it, f"{it.id}'s plain says \"up to\"", fld)
+                    self.add("no-up-to", it, f"{it.id}'s {fld} says \"up to\": a hinge tells a bound as at least, "
+                                             "at most, exactly or between", fld)
+        for it in self.stages:
+            for f in ("plain", JOB):
+                for fld, s in _strings(it.data.get(f), f):
+                    if _UP_TO_RE.search(s):
+                        self.add("no-up-to", it, f"{it.id}'s {f} says \"up to\"", fld)
+
+    def hinge_whole(self) -> None:
+        def is_(ref: str, *kinds: tuple[str, str]) -> bool:
+            hit = self.by_id.get(ref)
+            return hit is not None and (hit.module, hit.kind) in kinds
+
+        for it in self.of("P", HINGE):
+            d = it.data
+            for f in (_H_QUANTITY, _H_SAYS, _H_PLAIN, _H_MEETS):
+                if not _given(d.get(f)):
+                    self.add("hinge-whole", it, f"{it.id} has {f}", f)
+            where = d.get(_H_WHERE)
+            if not mc.is_pending(where) and not any(r in self.by_id for r in _ids(where)):
+                self.add("hinge-whole", it, f"{it.id}'s {_H_WHERE} names at least one item of this fabulam: what "
+                                            f"fixes the {_H_QUANTITY}", _H_WHERE)
+            of = d.get(_H_OF)
+            if not mc.is_pending(of):
+                refs = _ids(of)
+                if not refs or not all(is_(r, ("C", "statement"), ("C", "part")) for r in refs):
+                    self.add("hinge-whole", it, f"{it.id}'s {_H_OF} names the C:statement it bears on, or the C:part "
+                                                "stages it joins, of this fabulam", _H_OF)
+            sides = d.get(_H_SIDES)
+            if mc.is_pending(sides):
+                sides = []
+            elif not isinstance(sides, list) or len(sides) < 2:
+                self.add("hinge-whole", it, f"{it.id} has two or more {_H_SIDES}, each "
+                                            f"{{{', '.join(SIDE_FIELDS)}}}", _H_SIDES)
+                sides = sides if isinstance(sides, list) else []
+            wants: list[str] = []
+            named: set[str] = set()
+            for i, s in enumerate(sides):
+                fld = f"{_H_SIDES}[{i}]"
+                if not isinstance(s, dict):
+                    self.add("hinge-whole", it, f"{fld} is {{{', '.join(SIDE_FIELDS)}}}", fld)
+                    continue
+                missing = [k for k in (_S_WHAT, _S_GIVES, _S_GROUNDS) if not _given(s.get(k))]
+                if missing:
+                    self.add("hinge-whole", it, f"{fld} is whole: no {', no '.join(missing)}", fld)
+                w = s.get(_S_WANTS)
+                if w in WANTS:
+                    wants.append(w)
+                elif not mc.is_pending(w):
+                    self.add("hinge-whole", it, f"{fld}.{_S_WANTS} is {' or '.join(WANTS)}: whether this side does "
+                                                f"better with {WANTS[0]} of the {_H_QUANTITY} or with {WANTS[1]}",
+                             f"{fld}.{_S_WANTS}")
+                g = s.get(_S_GROUNDS)
+                named |= {e["of"] for e in (g if isinstance(g, list) else [])
+                          if isinstance(e, dict) and isinstance(e.get("of"), str)}
+            if len(sides) >= 2 and len(wants) == len(sides) and len(set(wants)) == 1:
+                self.add("hinge-whole", it, f"{it.id}'s {_H_SIDES} all want {wants[0]}: a hinge is a trade, so one "
+                                            "side pulls the other way", _H_SIDES)
+            if len(named) == 1:
+                self.add("hinge-whole", it, f"{it.id}'s {_H_SIDES} all rest on {next(iter(named))}: each side is "
+                                            "grounded on items of its own", _H_SIDES)
+            if d.get(_H_CONFIDENCE) == CONFIDENCE[0]:
+                grounds = [d.get(_H_GROUNDS)] + [s.get(_S_GROUNDS) for s in sides if isinstance(s, dict)]
+                refs = dict.fromkeys(e["of"] for g in grounds for e in (g if isinstance(g, list) else [])
+                                     if isinstance(e, dict) and isinstance(e.get("of"), str))
+                loose = [r for r in refs if r in self.by_id and _automated(self.by_id[r].data)
+                         and self.by_id[r].data.get(FOLLOWED_FIELD) != FOLLOWED[0]]
+                if loose:
+                    self.add("hinge-whole", it, f"{it.id} is {CONFIDENCE[0]} while {', '.join(loose)} "
+                                                f"{'carries' if len(loose) == 1 else 'carry'} automation not "
+                                                f"{FOLLOWED_FIELD} {FOLLOWED[0]!r}", _H_CONFIDENCE)
+
+    def fields_whole(self) -> None:
+        for it in self.items:
+            if it.module == mc.DIALECTIC_MODULE:        # a person's answers stand as they were given
+                continue
+            for fld, s in _strings({k: v for k, v in it.data.items() if k not in FIELDS_UNREAD}):
+                if _ELLIPSIS_END_RE.search(s):
+                    self.add("fields-whole", it, f"{it.id}'s {fld} ends in an ellipsis: a stored field is written "
+                                                 "whole", fld)
+        for fld, s in _strings(self.cat.get("atem"), "atem"):
+            if _ELLIPSIS_END_RE.search(s):
+                self.add("fields-whole", None, f"{fld} ends in an ellipsis: a stored field is written whole", fld)
+
+    def counts_agree(self) -> None:
+        have = self.cat.get(COUNTS)
+        if have is None or mc.is_pending(have):
+            return                                      # a fabulam of 0.9.0: nothing is asked
+        if not isinstance(have, dict):
+            self.add("counts-agree", None, f"{COUNTS} is a mapping of {', '.join(COUNT_KEYS)}", COUNTS)
+            return
+        keys = [str(k) for k in have]
+        missing = [k for k in COUNT_KEYS if k not in keys]
+        extra = [k for k in keys if k not in COUNT_KEYS]
+        if missing or extra:
+            self.add("counts-agree", None, f"{COUNTS} holds exactly {', '.join(COUNT_KEYS)}"
+                                           + (f"; it lacks {', '.join(missing)}" if missing else "")
+                                           + (f"; it adds {', '.join(extra)}" if extra else ""), COUNTS)
+        want = counts_of(self.cat, [it.data for it in self.items])
+        for k in COUNT_KEYS:
+            if k not in have:
+                continue
+            v = have[k]
+            if not (isinstance(v, int) and not isinstance(v, bool)) or v != want[k]:
+                self.add("counts-agree", None, f"{COUNTS}.{k} is {v!r}; the count by rule gives {want[k]}",
+                         f"{COUNTS}.{k}")
 
     def statements_agree(self) -> None:
         crossing = [it for it in self.items if it.module == "C" and it.kind in DECLARED
@@ -688,11 +848,15 @@ class _Fabulam:
             self.add(check, item, msg, fld, severity=sev if sev == "note" else None)
 
     def regime_named(self) -> None:
-        for it in self.of("P", "yield") + self.of("P", "reading") + self.stages:
+        for it in self.of("P", "yield") + self.of("P", "reading") + self.of("P", HINGE) + self.stages:
             d = it.data
             if "regime" in d:
                 continue
-            text = _text({k: v for k, v in d.items() if k not in ("provenance", "span", "grounds", "steps")}).lower()
+            d = {k: v for k, v in d.items() if k not in ("provenance", "span", "grounds", "steps")}
+            if isinstance(d.get(_H_SIDES), list) and it.kind == HINGE:     # a side's grounds are ids and lines
+                d[_H_SIDES] = [{k: v for k, v in s.items() if k != _S_GROUNDS} if isinstance(s, dict) else s
+                               for s in d[_H_SIDES]]
+            text = _text(d).lower()
             hit = next((w for w in SIZE_WORDS if (w in text if not w[0].isalpha() else _has(text, w))), None)
             if hit:
                 self.add("regime-named", it, f"{it.id} speaks of size ({hit!r}) and names its regime: {{as, "
@@ -706,14 +870,15 @@ class _Fabulam:
                     self.add("no-judgement", it, f"{it.id}'s {fld} holds a word of judgement: {', '.join(bad)}", fld)
 
     def plain_words(self) -> None:
-        for it in self.stages:
-            for fld, s in _strings(it.data.get("plain"), "plain"):
+        held = [(it, f) for it in self.stages for f in ("plain", JOB)] + [(it, _H_PLAIN) for it in self.of("P", HINGE)]
+        for it, f in held:
+            for fld, s in _strings(it.data.get(f), f):
                 sym = sorted({ch for ch in s if ch in PLAIN_SYMBOLS})
                 one = _ONE_LETTER_RE.findall(s)
                 if sym or one:
                     what = ([f"the symbols {' '.join(sym)}"] if sym else []) + \
                            ([f"the one-letter names {', '.join(dict.fromkeys(one))}"] if one else [])
-                    self.add("plain-words", it, f"{it.id}'s plain holds {' and '.join(what)}", fld)
+                    self.add("plain-words", it, f"{it.id}'s {f} holds {' and '.join(what)}", fld)
 
     def spine_rule_differs(self) -> None:
         reached = [it for it in self.items if it.module == "C" and it.kind in DECLARED
@@ -738,6 +903,65 @@ class _Fabulam:
 
 def _a(word: str) -> str:
     return ("an " if word.split(":")[-1][:1].lower() in "aeiou" else "a ") + word
+
+
+def _automated(d: dict) -> bool:
+    """The item carries `automation`: the search tactics its proof calls (an empty list carries none)."""
+    a = d.get("automation")
+    return bool(a) and not mc.is_pending(a)
+
+
+def _key(d: dict) -> tuple[str, str] | None:
+    """(module, kind) from an item's id, `<module>:<kind>/<slug>`."""
+    iid = d.get("id")
+    if not isinstance(iid, str) or ":" not in iid or "/" not in iid:
+        return None
+    module, _, rest = iid.partition(":")
+    return module, rest.split("/", 1)[0]
+
+
+def _whole(v: Any) -> int:
+    return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else 0
+
+
+def counts_of(catalog: dict, items: list[dict]) -> dict:
+    """The count of what was read (design 2.3), by rule: the ten keys of COUNT_KEYS, in that order, each a whole
+    number. The host writes it as the catalog's `counts` at every landing; `counts-agree` holds it to this.
+
+    For a file (a catalog with no `parts`), from its items and its `audit`: files 1; read 1 when a declaration is
+    reached and no reached declaration's `says` is still open, else 0; the statements, definitions and lemmas that
+    are its own (no `told-in`), those reached, and the lemmas among them with role spine; the audit's rows, by
+    verdict (a row with no verdict yet is in none); the P:claim items a row names whose `checked` is contradicted.
+    For a head (a catalog that holds `parts`): files, its components; read, those whose `completeness` is full; every
+    other key, its components' `counts` summed (a key a component lacks counts 0)."""
+    cat = catalog if isinstance(catalog, dict) else {}
+    nodes = [d for d in items if isinstance(d, dict)] if isinstance(items, list) else []
+    out = dict.fromkeys(COUNT_KEYS, 0)
+    if "parts" in cat:
+        comps = [d for d in nodes if _key(d) == ("C", "component")]
+        out[_C_FILES] = len(comps)
+        out[_C_READ] = sum(1 for d in comps if d.get("completeness") == "full")
+        for d in comps:
+            c = d.get(COUNTS)
+            if isinstance(c, dict) and not mc.is_pending(c):
+                for k in COUNT_KEYS[2:]:
+                    out[k] += _whole(c.get(k))
+        return out
+    own = [d for d in nodes if _key(d) in {("C", k) for k in DECLARED} and d.get("told-in") is None]
+    reached = [d for d in own if d.get("reached") == "yes"]
+    out[_C_FILES] = 1
+    out[_C_READ] = int(bool(reached) and not any(mc.is_pending(d.get("says")) for d in reached))
+    out[_C_DECLARATIONS] = len(own)
+    out[_C_REACHED] = len(reached)
+    out[_C_SPINE] = sum(1 for d in own if _key(d) == ("C", "lemma") and d.get("role") == "spine")
+    audit = cat.get("audit")
+    rows = audit if isinstance(audit, list) else []
+    out[_C_COMMENTS] = len(rows)
+    for k, verdict in zip((_C_AGREES, _C_CLAIM, _C_NOTHING), AUDIT_VERDICTS):
+        out[k] = sum(1 for r in rows if isinstance(r, dict) and r.get("verdict") == verdict)
+    contradicted = {d.get("id") for d in nodes if _key(d) == ("P", "claim") and d.get("checked") == "contradicted"}
+    out[_C_CONTRADICTED] = len({r.get("claim") for r in rows if isinstance(r, dict) and r.get("claim") in contradicted})
+    return out
 
 
 def known_fabulams(vol: mc.Volume):
@@ -779,4 +1003,6 @@ def run_checks(volume: mc.Volume, add: Add) -> dict[str, str]:
 
 
 __all__ = ["CHECKS", "SEVERITY", "WARNINGS", "CHECKING_ID", "READ_AS_TEXT_ID", "WORDING_ID", "FLAVOUR", "SUFFIX",
-           "PARTS_SUFFIX", "known_fabulams", "run_checks"]
+           "PARTS_SUFFIX", "HINGE", "HINGE_FIELDS", "SIDE_FIELDS", "WANTS", "JOB", "COUNTS", "COUNT_KEYS",
+           "FOLLOWED_FIELD", "FOLLOWED", "FALSE_AS_WRITTEN", "LINKED_FIELD", "LINKED", "counts_of", "known_fabulams",
+           "run_checks"]

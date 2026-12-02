@@ -59,7 +59,8 @@ volume:
 
 catalog:
   keys: [oes, macrocosm, flavour, purpose, written-for, ruled-by, cases, id, name, source, derived, program, head, parts,
-         atem, teaching, audit, shorts, catems, entailed, nodes]       # teaching, audit: a fabulam's only (18.4.10)
+         atem, teaching, audit, counts, shorts, catems, entailed, nodes]   # teaching, audit, counts: a fabulam's only
+                                                                           # (18.4.10)
   purpose: [transconception]                           # absent: kept for its own sake; transconception turns on the
                                                        # checks and gates of transconception (MacroCOSM OES 18.4.9),
                                                        # written after flavour; enough/transconception.py runs them
@@ -137,6 +138,9 @@ catalog:
   audit-fields: [lines, kind, 'on', verdict, claim]    # one row per comment of the file, made at the survey
   audit-kind: [header, module-note, note, inline]
   audit-verdict: [agrees, claim, nothing]              # claim: see the P:claim the row names in claim
+  counts-keys: [files, read, declarations, reached, spine, comments, agrees, claim, nothing, contradicted]
+                                                       # counts: what was read, whole numbers by rule, written at
+                                                       # every landing (enough/fabulam.py counts_of; counts-agree)
   atem-fields-fabulam: [line, of, focus, push, pull]   # of: the C:statement the line restates
   shorts-density: [expert, student, everyone]
   shorts-path-fabulam: '<name>.pshort-<density>-<YYYY-MM-DD-HHMM>.md'   # a pshort, beside the fabulam, entailed: apart
@@ -297,11 +301,12 @@ modules:
     name: Construction
     subtitle: How the work is built
     kinds:
-      part: {refs: [of, steps], checked: [division, number, heading, stage, says, plain, plain-if, obvious, steps, regime,
-             confidence, stance], flavours: [fabulan, fabulap, fabulam],
+      part: {refs: [of, steps], checked: [division, number, heading, stage, says, plain, plain-if, job, obvious, steps,
+             regime, confidence, stance], flavours: [fabulan, fabulap, fabulam],
              required: [id, type, name, summary, provenance, stance, division],
              closed: {stage: [reduction, main, tool, side, close]}}       # stage and the fields after it: a
-                                                                           # fabulam's stage (division: stage)
+                                                                           # fabulam's stage (division: stage);
+                                                                           # job: what the stage is for, optional
       device: {refs: [where], checked: [figure, effect, cue, senses, intended, stance], flavours: [fabulan, fabulap],
                required: [id, type, name, summary, provenance, stance, figure]}
       voice: {refs: [roles.*], checked: [perspective, tone, stance], flavours: [fabulan, fabulap],
@@ -333,27 +338,33 @@ modules:
       setting: {refs: [read-by, ruling.made-for, ruling.by], checked: [key, set-in, default, means, ruling, stance],
                 flavours: [fabulac], required: [id, type, name, summary, provenance, stance, set-in]}
       reliance: {refs: [of, used-by, shown-by, ruling.made-for, ruling.by], checked: [on, of, gives, example, shown-by, used-by,
-                 entry, stated, contradicted-by, ruling, lean, known-as, field, case, stated-in, digest, stance],
+                 entry, stated, contradicted-by, ruling, lean, known-as, field, case, stated-in, digest, linked, stance],
                  flavours: [fabulac, fabulam],
                  required: [id, type, name, summary, provenance, stance, 'on', gives],
-                 closed: {'on': [language, runtime, platform, dependency, part]}}   # part, lean, known-as, field,
-                                                                                    # case, digest: a fabulam's; lean
-                                                                                    # is required there (declared-once)
+                 closed: {'on': [language, runtime, platform, dependency, part],
+                          linked: [full, last, several]}}       # part, lean, known-as, field, case, digest, linked: a
+                                                                # fabulam's; lean is required there (declared-once);
+                                                                # linked: how a reliance on a part was linked, by rule
       # A fabulam's own kinds (MacroCOSM OES 18.4.10): a final theorem, a definition, any other theorem or lemma
       # (each one Lean declaration, its id the kind and the full name), a constant the proof fixes, a step with no
       # declaration of its own. open: fields the shared closed lists do not hold for this kind (a lemma's scope is
-      # the lines of the variables in scope, not a dependency's scope).
-      statement: {refs: [uses, leans-on, relates.to], checked: [lean, says, quantifiers, form, slack, reached, depth, stance],
-                  flavours: [fabulam], required: [id, type, name, summary, provenance, stance, lean, says, quantifiers]}
-      definition: {refs: [uses, used-by], checked: [lean, says, form, fields, reached, depth, carries, private, stance],
+      # the lines of the variables in scope, not a dependency's scope; open on all three since 0.9.2). followed: whether
+      # the reading followed by hand what a proof's search tactics close (a model's word, only with automation).
+      statement: {refs: [uses, leans-on, relates.to], checked: [lean, says, quantifiers, form, slack, automation, followed,
+                  scope, reached, depth, stance],
+                  flavours: [fabulam], required: [id, type, name, summary, provenance, stance, lean, says, quantifiers],
+                  closed: {followed: ['yes', partial, 'no']},
+                  open: [scope]}
+      definition: {refs: [uses, used-by], checked: [lean, says, form, fields, scope, reached, depth, carries, private, stance],
                    flavours: [fabulam], required: [id, type, name, summary, provenance, stance, lean, form],
                    closed: {form: [def, abbrev, structure, class, inductive, instance, opaque, axiom, alias, notation, other],
-                            reached: ['yes', 'no', perhaps]}}
-      lemma: {refs: [uses, used-by, leans-on], checked: [lean, says, form, role, method, why, slack, automation, scope,
-              reached, depth, carries, private, proof, sorry, stance], flavours: [fabulam],
+                            reached: ['yes', 'no', perhaps]},
+                   open: [scope]}
+      lemma: {refs: [uses, used-by, leans-on], checked: [lean, says, form, role, method, why, slack, automation, followed,
+              scope, reached, depth, carries, private, proof, sorry, stance], flavours: [fabulam],
               required: [id, type, name, summary, provenance, stance, lean],
               closed: {form: [theorem, lemma, instance, example], role: [spine, support, bookkeeping],
-                       proof: [tactic, term, none], reached: ['yes', 'no', perhaps]},
+                       proof: [tactic, term, none], reached: ['yes', 'no', perhaps], followed: ['yes', partial, 'no']},
               open: [scope]}
       constant: {refs: [where], checked: [says, value, why, stance], flavours: [fabulam],
                  required: [id, type, name, summary, provenance, stance, says, where],
@@ -383,7 +394,8 @@ modules:
     subtitle: What the work claims, how it can be read, and what it must do
     kinds:
       claim: {refs: [roles.*], checked: [stance, salience, span, about, checked, mismatch, by, short-of, false-as-written],
-              flavours: [fabulan, fabulap, fabulac, fabulam]}     # about to false-as-written: a fabulam's (audit-whole)
+              flavours: [fabulan, fabulap, fabulac, fabulam],     # about to false-as-written: a fabulam's (audit-whole)
+              closed: {false-as-written: ['yes', 'no', perhaps]}} # perhaps: the lines shown cannot settle it
       reading: {refs: [of, grounds.of], checked: [whose, grounds, intended, regime, confidence, stance, span],
                 flavours: [fabulan, fabulap, fabulam],
                 required: [id, type, name, summary, provenance, stance, of, whose]}
@@ -407,6 +419,15 @@ modules:
       fit: {refs: [of, against], checked: [how, form-differences, differences, confidence, stance], flavours: [fabulam],
             required: [id, type, name, summary, provenance, stance, of, against, how, differences, confidence],
             closed: {how: [same, stronger, weaker, a-particular-reading, different], confidence: [high, medium, low]}}
+      # A hinge (0.9.2): a trade the proof makes on one quantity. One side does better with more of it, another with
+      # less, and the proof fixes it where the two meet. sides: [{what, wants, gives, grounds}], each side's grounds
+      # [{of, lines}] like the hinge's own; hinge-whole resolves them. No check asks for a hinge: a fabulam with none
+      # is whole.
+      hinge: {refs: [of, where, grounds.of], checked: [quantity, where, says, plain, sides, meets, grounds, regime,
+              confidence, stance], flavours: [fabulam],
+              required: [id, type, name, summary, provenance, stance, of, quantity, where, says, plain, sides, meets,
+                         grounds, confidence],
+              closed: {confidence: [high, medium, low], sides.wants: [more, less]}}
   T:
     name: Transitions
     subtitle: What happens, in order
@@ -432,9 +453,9 @@ checks:
                                                           # the thirteen above: enough/transconception.py, run only on
                                                           # a fabulac whose catalog says purpose: transconception
         declared-once, statement-whole, yield-stated, fit-stated, spine-told, stages-whole, grounds-given, audit-whole,
-        stance-fits, checking-said, example-worked, no-up-to, statements-agree, regime-named, no-judgement,
-        plain-words, spine-rule-differs]
-                                                          # the last seventeen: enough/fabulam.py, run only on a
+        stance-fits, checking-said, example-worked, no-up-to, statements-agree, hinge-whole, fields-whole,
+        counts-agree, regime-named, no-judgement, plain-words, spine-rule-differs]
+                                                          # the last twenty: enough/fabulam.py, run only on a
                                                           # fabulam (18.4.10), with parts-resolve over fabulams
   contract: 'fabula-checks: the generic checks above and the own checks, with no error; its old name emf-checks is read
              wherever a manifest, a program or a trace says it'

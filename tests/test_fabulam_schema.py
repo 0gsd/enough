@@ -40,12 +40,15 @@ def test_the_flavour_and_the_catalog(m):
     assert cat["atem-fields-fabulam"] == ["line", "of", "focus", "push", "pull"]
     assert m.matches_catalog("primes-congruent-one.fabulam.cosm")
     assert "stage" in m.closed_lists()["division"]
+    # 0.9.2: what was read, a catalog key after audit, its keys the module's one constant
+    assert cat["keys"].index(FM.COUNTS) == cat["keys"].index("audit") + 1
+    assert cat["counts-keys"] == list(FM.COUNT_KEYS)
 
 
 REUSED = ["C:file", "C:dependency", "C:reliance", "C:part", "C:component", "P:claim", "P:reading", "P:case",
           "P:assumption", "L:term", "K:concept", "E:work", "E:person", "E:org", "N:aim", "N:decision", "R:maker",
           "R:licence", "R:means", "X:atem"]
-NEW = ["C:statement", "C:definition", "C:lemma", "C:constant", "C:step", "P:yield", "P:fit"]
+NEW = ["C:statement", "C:definition", "C:lemma", "C:constant", "C:step", "P:yield", "P:fit", f"P:{FM.HINGE}"]
 
 
 @pytest.mark.parametrize("key", REUSED + NEW)
@@ -67,6 +70,14 @@ def test_the_new_kinds_as_the_design_writes_them(m):
     lem = m.kind("C", "lemma")
     assert lem["closed"]["role"] == ["spine", "support", "bookkeeping"]
     assert lem["closed"]["reached"] == ["yes", "no", "perhaps"] and lem["open"] == ["scope"]
+    # 0.9.2: scope is open on all three declarations (fault 3); followed on a lemma and a statement
+    df = m.kind("C", "definition")
+    assert st["open"] == ["scope"] and df["open"] == ["scope"]
+    assert "scope" in st["checked"] and "scope" in df["checked"]
+    for kind in (st, lem):
+        assert FM.FOLLOWED_FIELD in kind["checked"] and kind["closed"][FM.FOLLOWED_FIELD] == list(FM.FOLLOWED)
+        # followed is held where the proof calls a search tactic, so the row lists the automation the reader writes
+        assert kind["checked"].index("automation") < kind["checked"].index(FM.FOLLOWED_FIELD)
     assert m.kind("C", "definition")["closed"]["form"][-3:] == ["alias", "notation", "other"]
     assert m.kind("C", "constant")["required"][-2:] == ["says", "where"]
     assert m.kind("C", "step")["required"][-3:] == ["inside", "says", "span"]
@@ -78,12 +89,29 @@ def test_the_new_kinds_as_the_design_writes_them(m):
     assert f["closed"]["how"] == ["same", "stronger", "weaker", "a-particular-reading", "different"]
 
 
+def test_the_hinge_kind_as_the_revision_writes_it(m):
+    """docs/v092-fabulam-design.md 2.1: its fields are the module's HINGE_FIELDS, its sides' SIDE_FIELDS."""
+    h = m.kind("P", FM.HINGE)
+    assert h["flavours"] == ["fabulam"]
+    assert h["refs"] == ["of", "where", "grounds.of"]
+    assert set(FM.HINGE_FIELDS) - {"of"} <= set(h["checked"]) and "stance" in h["checked"]
+    assert h["required"] == ["id", "type", "name", "summary", "provenance", "stance"] + [
+        f for f in FM.HINGE_FIELDS if f != "regime"]
+    side_list = f"{FM.HINGE_FIELDS[5]}.{FM.SIDE_FIELDS[1]}"            # sides.wants
+    assert h["closed"] == {"confidence": ["high", "medium", "low"], side_list: list(FM.WANTS)}
+
+
 def test_the_added_words_of_reused_kinds(m):
     assert "part" in m.kind("C", "reliance")["closed"]["on"]
     assert "worked" in m.kind("P", "case")["closed"]["from"]
     assert m.kind("C", "part")["closed"]["stage"] == ["reduction", "main", "tool", "side", "close"]
     assert {"opens", "limits"} <= set(m.kind("C", "file")["checked"])
     assert {"lean", "known-as", "field", "case", "stated-in", "digest"} <= set(m.kind("C", "reliance")["checked"])
+    # 0.9.2: a stage's job; how a reliance on a part was linked; false-as-written of three words
+    assert FM.JOB in m.kind("C", "part")["checked"]
+    rel = m.kind("C", "reliance")
+    assert FM.LINKED_FIELD in rel["checked"] and rel["closed"][FM.LINKED_FIELD] == list(FM.LINKED)
+    assert m.kind("P", "claim")["closed"] == {"false-as-written": list(FM.FALSE_AS_WRITTEN)}
 
 
 def test_the_earlier_flavours_read_their_kinds_as_before(m):
@@ -100,6 +128,10 @@ def test_the_checks_join_checks_own(m):
     assert set(FM.CHECKS) <= set(own)
     sev = m._block("checks")["severity"]
     assert all(sev[c] == "warning" for c in FM.WARNINGS)
+    # 0.9.2: three errors, before the four warnings
+    new = ["hinge-whole", "fields-whole", "counts-agree"]
+    assert own[own.index("statements-agree") + 1:own.index("regime-named")] == new
+    assert all(c not in sev and FM.SEVERITY[c] == "error" for c in new)
 
 
 def _move(m, name):
@@ -145,6 +177,11 @@ def test_a_lemma_scope_is_not_a_dependency_scope(tmp_path):
     doc = yaml.safe_load(FIXTURE.read_text(encoding="utf-8"))
     next(n for n in doc["nodes"] if n["id"] == "C:lemma/Nat.exists_prime_gt_modEq_one")["scope"] = ["12-14"]
     p = tmp_path / "x.fabulam.cosm"
+    p.write_text(yaml.safe_dump(doc, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    assert fabula.lint(p).errors == []
+    # 0.9.2 (fault 3): a final theorem and a definition under a `variable` carry its lines too
+    next(n for n in doc["nodes"] if n["id"] == "C:statement/Nat.infinite_setOfPred_prime_modEq_one")["scope"] = ["9"]
+    next(n for n in doc["nodes"] if n["id"] == "C:definition/Nat.infinite_setOf_prime_modEq_one")["scope"] = []
     p.write_text(yaml.safe_dump(doc, allow_unicode=True, sort_keys=False), encoding="utf-8")
     assert fabula.lint(p).errors == []
     next(n for n in doc["nodes"] if n["id"] == "C:dependency/mathlib")["scope"] = "lines"
