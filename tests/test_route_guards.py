@@ -291,6 +291,327 @@ def test_a_linked_skill_is_still_refused(app):
         assert got.status_code == 403 and "skill files" in got.json()["detail"]
 
 
+# ---------------------------------------------------------------- 3b. a save inside a linked shared folder (0.9.2)
+# The owner's ruling on linked-folder-save-ruling: "Make the project's own copy".
+
+def _shared_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, proj: Path, name: str = "primers"):
+    """A fake install `defaults/knowledge/<name>` with two files, linked at `rness/knowledge/<name>`."""
+    defaults = tmp_path / "install" / "defaults"
+    shared = defaults / "knowledge" / name
+    shared.mkdir(parents=True)
+    (shared / "README.md").write_text("shared readme\n", encoding="utf-8")
+    (shared / "fr.md").write_text("shared french\n", encoding="utf-8")
+    monkeypatch.setattr(skeleton, "_install_defaults_root", lambda: defaults)
+    link = proj / "rness" / "knowledge" / name
+    link.symlink_to(shared)
+    return defaults, shared, link
+
+
+def _no_leftovers(folder: Path) -> None:
+    left = [p.name for p in folder.iterdir() if ".own-" in p.name or ".link-" in p.name]
+    assert not left, left
+
+
+def test_a_save_inside_a_linked_shared_folder_makes_the_folder_the_projects_own(tmp_path: Path,
+                                                                                monkeypatch: pytest.MonkeyPatch):
+    a, proj = _make(tmp_path, monkeypatch)
+    _defaults, shared, link = _shared_folder(tmp_path, monkeypatch, proj)
+    with TestClient(a) as c:
+        got = _save(c, "rness/knowledge/primers/fr.md", "our french\n")
+        assert got.status_code == 200, got.text
+        assert got.headers.get(RF.UNLINKED_HEADER) == "1" and 'class="file-unlinked"' in got.text
+        # The shared files are untouched; the project holds a real folder with copies and the new text.
+        assert (shared / "fr.md").read_text(encoding="utf-8") == "shared french\n"
+        assert sorted(p.name for p in shared.iterdir()) == ["README.md", "fr.md"]  # no stash left there
+        assert link.is_dir() and not link.is_symlink()
+        assert (link / "README.md").read_text(encoding="utf-8") == "shared readme\n"
+        assert (link / "fr.md").read_text(encoding="utf-8") == "our french\n"
+        # A second save is ordinary; undo goes back to the shared text, in the project's own file.
+        again = _save(c, "rness/knowledge/primers/fr.md", "and again\n")
+        assert again.status_code == 200 and RF.UNLINKED_HEADER not in again.headers
+        assert c.post("/api/file/undo", data={"path": "rness/knowledge/primers/fr.md"}).status_code == 200
+    assert (shared / "fr.md").read_text(encoding="utf-8") == "shared french\n"
+    _no_leftovers(link.parent)
+    FT.configure()
+
+
+def test_a_new_file_highlight_and_old_stash_inside_a_linked_folder_follow_the_same_rule(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    a, proj = _make(tmp_path, monkeypatch)
+    _d, shared, link = _shared_folder(tmp_path, monkeypatch, proj)
+    with TestClient(a) as c:
+        got = c.post("/api/file/new-file", json={"parent": "rness/knowledge/primers", "name": "mine"})
+        assert got.status_code == 200 and got.headers.get(RF.UNLINKED_HEADER) == "1"
+    assert (link / "mine.md").is_file() and not (shared / "mine.md").exists() and not link.is_symlink()
+
+    (tmp_path / "second").mkdir()
+    a2, proj2 = _make(tmp_path / "second", monkeypatch)
+    link2 = proj2 / "rness" / "knowledge" / "primers"
+    link2.symlink_to(shared)
+    with TestClient(a2) as c:
+        hl = c.post("/api/highlights", data={"path": "rness/knowledge/primers/README.md", "color": "yellow",
+                                              "snippet": "shared"})
+        assert hl.status_code == 200, hl.text
+        assert hl.headers.get(RF.UNLINKED_HEADER) == "1"
+    assert not link2.is_symlink() and (link2 / ".README.md.highlights.json").is_file()
+    assert not (shared / ".README.md.highlights.json").exists()
+
+    # A stash a save before 0.9.2 left in the shared folder is restored into the project's own copy.
+    (tmp_path / "third").mkdir()
+    a3, proj3 = _make(tmp_path / "third", monkeypatch)
+    (shared / ".fr.md.undo").write_text("older french\n", encoding="utf-8")
+    link3 = proj3 / "rness" / "knowledge" / "primers"
+    link3.symlink_to(shared)
+    with TestClient(a3) as c:
+        undo = c.post("/api/file/undo", data={"path": "rness/knowledge/primers/fr.md"})
+        assert undo.status_code == 200 and undo.headers.get(RF.UNLINKED_HEADER) == "1"
+    assert (link3 / "fr.md").read_text(encoding="utf-8") == "older french\n"
+    assert (shared / "fr.md").read_text(encoding="utf-8") == "shared french\n"
+    FT.configure()
+
+
+def test_nested_links_and_links_inside_the_shared_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    a, proj = _make(tmp_path, monkeypatch)
+    defaults, shared, link = _shared_folder(tmp_path, monkeypatch, proj)
+    other = defaults / "knowledge" / "other"
+    other.mkdir()
+    (other / "deep.md").write_text("deep shared\n", encoding="utf-8")
+    (shared / "inner").symlink_to(other)                       # a nested linked folder, absolute
+    (shared / "readme-again.md").symlink_to("README.md")       # a relative link inside the folder
+    outside = tmp_path / "persons-own.md"
+    outside.write_text("mine\n", encoding="utf-8")
+    import os
+    (shared / "away.md").symlink_to(os.path.relpath(outside, shared))  # a relative link out of the folder
+    with TestClient(a) as c:
+        assert _save(c, "rness/knowledge/primers/fr.md", "x\n").status_code == 200
+        # The nested link stayed a link (to the same shared folder) until a save goes through it.
+        assert (link / "inner").is_symlink() and (link / "inner").resolve() == other.resolve()
+        assert os.readlink(link / "readme-again.md") == "README.md"
+        assert Path(os.readlink(link / "away.md")).is_absolute()
+        assert (link / "away.md").read_text(encoding="utf-8") == "mine\n"
+        got = _save(c, "rness/knowledge/primers/inner/deep.md", "deep ours\n")
+        assert got.status_code == 200 and got.headers.get(RF.UNLINKED_HEADER) == "1"
+    assert not (link / "inner").is_symlink()
+    assert (link / "inner" / "deep.md").read_text(encoding="utf-8") == "deep ours\n"
+    assert (other / "deep.md").read_text(encoding="utf-8") == "deep shared\n"
+    FT.configure()
+
+
+def test_both_folders_of_a_nested_pair_are_made_own_by_one_save(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    a, proj = _make(tmp_path, monkeypatch)
+    defaults, shared, link = _shared_folder(tmp_path, monkeypatch, proj)
+    other = defaults / "knowledge" / "other"
+    other.mkdir()
+    (shared / "inner").symlink_to(other)
+    from enough import tools as T
+    owned = T.own_linked_folders(proj, "rness/knowledge/primers/inner/new.md")
+    assert owned == ["rness/knowledge/primers", "rness/knowledge/primers/inner"]
+    assert not link.is_symlink() and not (link / "inner").is_symlink() and list(other.iterdir()) == []
+    FT.configure()
+
+
+def test_a_folder_link_outside_the_shared_roots_writes_through_as_before(tmp_path: Path,
+                                                                         monkeypatch: pytest.MonkeyPatch):
+    a, proj = _make(tmp_path, monkeypatch)
+    defaults = tmp_path / "install" / "defaults"
+    defaults.mkdir(parents=True)
+    monkeypatch.setattr(skeleton, "_install_defaults_root", lambda: defaults)
+    mine = tmp_path / "my-notes"
+    mine.mkdir()
+    (mine / "a.md").write_text("old\n", encoding="utf-8")
+    link = proj / "notes"
+    link.symlink_to(mine)
+    with TestClient(a) as c:
+        got = _save(c, "notes/a.md", "new\n")
+        assert got.status_code == 200 and RF.UNLINKED_HEADER not in got.headers
+    assert link.is_symlink() and (mine / "a.md").read_text(encoding="utf-8") == "new\n"
+    FT.configure()
+
+
+def test_a_link_chain_is_judged_by_where_it_ends(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    a, proj = _make(tmp_path, monkeypatch)
+    defaults, shared, _link = _shared_folder(tmp_path, monkeypatch, proj)
+    hop = tmp_path / "hop"
+    hop.symlink_to(shared)                    # project -> hop (outside) -> defaults: shared
+    via = proj / "via"
+    via.symlink_to(hop)
+    mine = tmp_path / "mine"
+    mine.mkdir()
+    (defaults / "knowledge" / "gate").symlink_to(mine)   # project -> defaults/gate -> the person's own: not shared
+    out = proj / "out"
+    out.symlink_to(defaults / "knowledge" / "gate")
+    with TestClient(a) as c:
+        got = _save(c, "via/fr.md", "ours\n")
+        assert got.status_code == 200 and got.headers.get(RF.UNLINKED_HEADER) == "1"
+        got = _save(c, "out/x.md", "through\n")
+        assert got.status_code == 200 and RF.UNLINKED_HEADER not in got.headers
+    assert not via.is_symlink() and (via / "fr.md").read_text(encoding="utf-8") == "ours\n"
+    assert (shared / "fr.md").read_text(encoding="utf-8") == "shared french\n" and hop.is_symlink()
+    assert out.is_symlink() and (mine / "x.md").read_text(encoding="utf-8") == "through\n"
+    FT.configure()
+
+
+@pytest.mark.parametrize("where", ["copy", "swap", "limit"])
+def test_a_failure_half_way_leaves_the_link_and_writes_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                               where: str):
+    a, proj = _make(tmp_path, monkeypatch)
+    _d, shared, link = _shared_folder(tmp_path, monkeypatch, proj)
+    from enough import tools as T
+    if where == "copy":
+        def broken(src, dst):
+            dst.mkdir()
+            (dst / "half").write_text("", encoding="utf-8")
+            raise OSError("disk full")
+        monkeypatch.setattr(T, "_copy_shared_folder", broken)
+    elif where == "swap":
+        real = T.os.rename
+        def rename(src, dst):
+            if ".own-" in str(src):
+                raise OSError("busy")
+            return real(src, dst)
+        monkeypatch.setattr(T.os, "rename", rename)
+    else:
+        monkeypatch.setattr(T, "OWN_FOLDER_LIMIT_BYTES", 4)
+    with TestClient(a) as c:
+        got = _save(c, "rness/knowledge/primers/fr.md", "ours\n")
+        assert got.status_code == 409, got.text
+        assert "nothing was written" in got.json()["detail"]
+    assert link.is_symlink() and link.resolve() == shared.resolve()
+    assert (shared / "fr.md").read_text(encoding="utf-8") == "shared french\n"
+    assert sorted(p.name for p in shared.iterdir()) == ["README.md", "fr.md"]
+    _no_leftovers(link.parent)
+    FT.configure()
+
+
+def test_the_readvisors_write_file_makes_the_linked_folder_its_own(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    a, proj = _make(tmp_path, monkeypatch)
+    _d, shared, link = _shared_folder(tmp_path, monkeypatch, proj)
+    from enough import tools as T
+    call = T.ToolCall(name="write_file", path="rness/knowledge/primers/fr.md", content="agent french\n",
+                      command=None, url=None, extra={}, raw="", span=(0, 0))
+    res = T.run_write_file(proj, call)
+    assert res.ok, res.body
+    assert "now this project's own copy" in res.body
+    assert (link / "fr.md").read_text(encoding="utf-8") == "agent french\n" and not link.is_symlink()
+    assert (shared / "fr.md").read_text(encoding="utf-8") == "shared french\n"
+    FT.configure()
+
+
+def test_skills_stay_links_whatever_is_written(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    a, proj = _make(tmp_path, monkeypatch)
+    defaults, _shared, _link = _shared_folder(tmp_path, monkeypatch, proj)
+    skill = defaults / "skills" / "tidy"
+    skill.mkdir(parents=True)
+    (proj / "rness" / "skills" / "tidy").symlink_to(skill)
+    from enough import tools as T
+    assert T.own_linked_folders(proj, "rness/skills/tidy/SKILL.md") == []
+    assert (proj / "rness" / "skills" / "tidy").is_symlink()
+    FT.configure()
+
+
+@pytest.mark.parametrize("door", ["girraph", "composure"])
+def test_a_girraph_or_composure_write_inside_a_linked_folder_makes_it_own(tmp_path: Path,
+                                                                          monkeypatch: pytest.MonkeyPatch, door: str):
+    a, proj = _make(tmp_path, monkeypatch)
+    _d, shared, link = _shared_folder(tmp_path, monkeypatch, proj)
+    with TestClient(a) as c:
+        if door == "girraph":
+            name = "map.girraph"
+            r = c.post("/api/girraph/node", data={"path": f"rness/knowledge/primers/{name}", "label": "Why", "type": "issue"})
+            assert r.status_code in (200, 201), r.text
+        else:
+            name = "plane.comp"
+            _seed(c, rel=f"rness/knowledge/primers/{name}")
+    assert not link.is_symlink() and (link / name).is_file() and not (shared / name).exists()
+    FT.configure()
+
+
+def _linked_shared_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, proj: Path, rel: str, text: str):
+    defaults = tmp_path / "install" / "defaults"
+    shared = defaults / "policies" / Path(rel).name
+    shared.parent.mkdir(parents=True, exist_ok=True)
+    shared.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(skeleton, "_install_defaults_root", lambda: defaults)
+    link = proj / rel
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(shared)
+    return defaults, shared, link
+
+
+def test_a_highlight_on_a_linked_shared_file_keeps_its_sidecar_in_the_project(tmp_path: Path,
+                                                                             monkeypatch: pytest.MonkeyPatch):
+    a, proj = _make(tmp_path, monkeypatch)
+    rel = "rness/policies/house-rules.md"
+    defaults, shared, link = _linked_shared_file(tmp_path, monkeypatch, proj, rel, "keep the house tidy\n")
+    with TestClient(a) as c:
+        hl = c.post("/api/highlights", data={"path": rel, "color": "yellow", "snippet": "tidy"})
+        assert hl.status_code == 200, hl.text
+        hid = hl.json()["highlight"]["id"]
+        # Nothing lands in defaults/; the sidecar sits beside the project's path; the file stays linked.
+        assert [p for p in defaults.rglob("*") if p.name.startswith(".")] == []
+        assert (link.parent / ".house-rules.md.highlights.json").is_file() and link.is_symlink()
+        assert [h["id"] for h in c.get("/api/highlights", params={"path": rel}).json()["highlights"]] == [hid]
+        assert c.patch("/api/highlights", data={"path": rel, "id": hid, "color": "green"}).status_code == 200
+        # A later save makes the file the project's own copy at the same path: the highlight is still there.
+        assert _save(c, rel, "keep the house tidy, please\n").headers.get(RF.UNLINKED_HEADER) == "1"
+        got = c.get("/api/highlights", params={"path": rel}).json()["highlights"]
+        assert [(h["id"], h["color"]) for h in got] == [(hid, "green")]
+        assert c.delete("/api/highlights", params={"path": rel, "id": hid}).status_code == 200
+    assert shared.read_text(encoding="utf-8") == "keep the house tidy\n"
+    assert [p for p in defaults.rglob("*") if p.name.startswith(".")] == []
+    FT.configure()
+
+
+@pytest.mark.parametrize("door", ["girraph", "composure", "undo"])
+def test_a_route_writing_a_linked_shared_files_content_makes_the_projects_copy(tmp_path: Path,
+                                                                              monkeypatch: pytest.MonkeyPatch,
+                                                                              door: str):
+    a, proj = _make(tmp_path, monkeypatch)
+    with TestClient(a) as c:
+        if door == "composure":
+            # Made once in the project, then moved into defaults and linked back: a shared composure.
+            _seed(c, rel="rness/io/composure/shared.comp")
+            text = (proj / "rness/io/composure/shared.comp").read_text(encoding="utf-8")
+            (proj / "rness/io/composure/shared.comp").unlink()
+            rel = "rness/io/composure/shared.comp"
+        elif door == "girraph":
+            rel = "maps/shared.girraph"
+            c.post("/api/girraph/node", data={"path": "maps/seed.girraph", "label": "Why", "type": "issue"})
+            text = (proj / "maps/seed.girraph").read_text(encoding="utf-8")
+        else:
+            rel = "rness/policies/undoable.md"
+            text = "shared\n"
+        defaults, shared, link = _linked_shared_file(tmp_path, monkeypatch, proj, rel, text)
+        if door == "girraph":
+            g = c.get("/api/girraph", params={"path": "maps/seed.girraph"})
+            assert g.status_code == 200, g.text
+            root = g.json()["nodes"][0]["id"]
+            r = c.post("/api/girraph/node", data={"path": rel, "label": "And", "type": "note", "parent": root})
+            assert r.status_code in (200, 201), r.text
+        elif door == "composure":
+            r = c.post("/api/composure/ops", json={"path": rel, "base_rev": 1,
+                                                   "ops": [{"op": "set_meta", "title": "Ours"}]})
+            assert r.status_code in (200, 409), r.text
+        else:
+            (link.parent / ".undoable.md.undo").write_text("older\n", encoding="utf-8")
+            assert c.post("/api/file/undo", data={"path": rel}).status_code == 200
+    assert shared.read_text(encoding="utf-8") == text
+    assert not link.is_symlink() and link.is_file()
+    FT.configure()
+
+
+def test_a_council_in_a_linked_shared_folder_becomes_the_projects_own(tmp_path: Path,
+                                                                     monkeypatch: pytest.MonkeyPatch):
+    a, proj = _make(tmp_path, monkeypatch)
+    _d, shared, link = _shared_folder(tmp_path, monkeypatch, proj)
+    with TestClient(a) as c:
+        r = c.post("/api/council/setup", json={"path": "rness/knowledge/primers/ask.comp", "input": "x"},
+                   headers={P.HEADER: "1"})
+        assert r.status_code == 200, r.text
+    assert not link.is_symlink() and (link / "ask.comp").is_file() and not (shared / "ask.comp").exists()
+    FT.configure()
+
+
 def test_the_page_says_so_in_one_line_in_six_languages():
     root = Path(__file__).resolve().parents[1] / "enough" / "static"
     page = (root / "index.html").read_text(encoding="utf-8")

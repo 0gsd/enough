@@ -114,6 +114,9 @@ def build_router(ctx: AppContext) -> APIRouter:
         target = _resolve_project_path(path)
         if not target.is_file():
             raise HTTPException(404, "not found")
+        # 0.9.2: a move out of a linked shared folder would take the file away from every project; the folder
+        # becomes the project's own copy first, and the move happens there.
+        ctx._own_linked_folders(path)
         done_dir = project_dir / "rness" / "requests" / "done"
         done_dir.mkdir(parents=True, exist_ok=True)
         dest = done_dir / target.name

@@ -39,7 +39,7 @@ def build_router(ctx: AppContext) -> APIRouter:
     def _convert_http(e: _convert.ConvertError) -> HTTPException:
         return HTTPException(e.status, str(e))
 
-    def _convert_pair(path: str) -> tuple[Path | None, Path, str, str]:
+    def _convert_pair(path: str, *, write: bool = False) -> tuple[Path | None, Path, str, str]:
         """`(original, twin, rel_original, rel_twin)` for a convert request.
 
         Every convert endpoint takes either end of the pair: the tree holds
@@ -52,6 +52,10 @@ def build_router(ctx: AppContext) -> APIRouter:
         store's catalog/sidecar write-guards have no opinion about twins."""
         if _store_prefix(path):
             raise HTTPException(400, "conversion works on project files only")
+        if write:
+            # 0.9.2: the twin, its manifest and an export land beside the original; a linked shared folder on the
+            # way becomes the project's own copy first, so other projects keep the shared files.
+            ctx._own_linked_folders(path)
         target = _resolve_project_path(path)
         try:
             original, twin = _convert.pair_for(target)
@@ -61,6 +65,10 @@ def build_router(ctx: AppContext) -> APIRouter:
             rel_original = path[: -len(".md")]
         else:
             rel_original = path
+        if write:
+            # The original (an export over it) and the twin may each be a link to a shared file: the project's copy.
+            ctx._own_linked_folders(rel_original, file=True)
+            ctx._own_linked_folders(f"{rel_original}.md", file=True)
         return original, twin, rel_original, f"{rel_original}.md"
 
     @router.get("/api/convert/formats")
@@ -98,7 +106,7 @@ def build_router(ctx: AppContext) -> APIRouter:
         path = (body.get("path") or "").strip()
         if not path:
             raise HTTPException(400, "missing path")
-        original, _twin, rel_original, _rel_twin = _convert_pair(path)
+        original, _twin, rel_original, _rel_twin = _convert_pair(path, write=True)
         if original is None:
             raise HTTPException(400, f"{path} is not a convertible document")
         try:
@@ -136,7 +144,7 @@ def build_router(ctx: AppContext) -> APIRouter:
         mode = (body.get("mode") or "copy").strip().lower()
         if not path or not target:
             raise HTTPException(400, "missing path or target")
-        original, twin, rel_original, rel_twin = _convert_pair(path)
+        original, twin, rel_original, rel_twin = _convert_pair(path, write=True)
         try:
             out = await asyncio.to_thread(
                 _convert.export, twin=twin, original=original,
@@ -157,7 +165,7 @@ def build_router(ctx: AppContext) -> APIRouter:
         path = (body.get("path") or "").strip()
         if not path:
             raise HTTPException(400, "missing path")
-        original, _twin, rel_original, _rel_twin = _convert_pair(path)
+        original, _twin, rel_original, _rel_twin = _convert_pair(path, write=True)
         if original is None:
             raise HTTPException(400, f"{path} is not a converted document")
         try:
@@ -182,7 +190,7 @@ def build_router(ctx: AppContext) -> APIRouter:
         choice = (body.get("choice") or "").strip().lower()
         if not path:
             raise HTTPException(400, "missing path")
-        original, twin, rel_original, _rel_twin = _convert_pair(path)
+        original, twin, rel_original, _rel_twin = _convert_pair(path, write=True)
         if original is None:
             raise HTTPException(400, f"{path} is not a converted document")
         try:
@@ -269,6 +277,7 @@ def build_router(ctx: AppContext) -> APIRouter:
         if _store_prefix(path):
             raise HTTPException(400, "pagination works on project files only")
         _resolve_project_path(path)
+        ctx._own_linked_folders(path)  # 0.9.2: the PDF lands beside the document
         try:
             out = await asyncio.to_thread(_paginate.run_paginate, project_dir, body)
         except _paginate.PaginateError as e:

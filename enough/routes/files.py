@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse, PlainTextResponse
 
 from .. import canon as _canon
@@ -21,7 +21,8 @@ from .common import AppContext
 from ..server import _escape_html, _store_prefix
 
 #: 0.9: the save's answer carries this header (value `1`) when it replaced a link to a shared file with the project's
-#: own copy (`_replace_shared_link`); the page says so in one line.
+#: own copy (`_replace_shared_link`); the page says so in one line. 0.9.2: also when a folder on the way was a link
+#: to a shared folder and is now the project's own copy (`tools.own_linked_folders`).
 UNLINKED_HEADER = "X-Enough-Unlinked"
 
 
@@ -32,6 +33,7 @@ def build_router(ctx: AppContext) -> APIRouter:
     _is_role_file = ctx._is_role_file
     _is_skill_file = ctx._is_skill_file
     _resolve_project_path = ctx._resolve_project_path
+    _own_linked_folders = ctx._own_linked_folders
     project_dir = ctx.project_dir
     session = ctx.session
 
@@ -283,7 +285,7 @@ def build_router(ctx: AppContext) -> APIRouter:
         return name
 
     @router.post("/api/file/new-folder")
-    async def api_file_new_folder(request: Request) -> dict[str, Any]:
+    async def api_file_new_folder(request: Request, response: Response) -> dict[str, Any]:
         """Create a new directory at `<parent>/<name>`. Body JSON:
         {"parent": "rness/io/output", "name": "drafts"}. Parent must be
         an existing directory inside the project. Returns the new
@@ -301,6 +303,8 @@ def build_router(ctx: AppContext) -> APIRouter:
         target = parent / name
         if target.exists():
             raise HTTPException(409, f"already exists: {name}")
+        if _own_linked_folders(f"{parent_rel.rstrip('/')}/{name}" if parent_rel else name):
+            response.headers[UNLINKED_HEADER] = "1"
         try:
             target.mkdir()
         except OSError as e:
@@ -308,7 +312,7 @@ def build_router(ctx: AppContext) -> APIRouter:
         return {"ok": True, "path": f"{parent_rel.rstrip('/')}/{name}" if parent_rel else name}
 
     @router.post("/api/file/new-file")
-    async def api_file_new_file(request: Request) -> dict[str, Any]:
+    async def api_file_new_file(request: Request, response: Response) -> dict[str, Any]:
         """Create a new empty file at `<parent>/<name>`. Same shape as
         new-folder. The client may pass a bare name (e.g. `notes`); we
         append `.md` if no `.md`/`.markdown` extension is present, since
@@ -328,6 +332,8 @@ def build_router(ctx: AppContext) -> APIRouter:
         target = parent / name
         if target.exists():
             raise HTTPException(409, f"already exists: {name}")
+        if _own_linked_folders(f"{parent_rel.rstrip('/')}/{name}" if parent_rel else name):
+            response.headers[UNLINKED_HEADER] = "1"
         try:
             target.write_text("", encoding="utf-8")
         except OSError as e:
@@ -362,11 +368,14 @@ def build_router(ctx: AppContext) -> APIRouter:
         return {"path": path, "highlights": items}
 
     @router.post("/api/highlights")
-    async def api_highlights_post(request: Request) -> dict[str, Any]:
+    async def api_highlights_post(request: Request, response: Response) -> dict[str, Any]:
         form = await request.form()
         path = (form.get("path") or "").strip()
         if not path:
             raise HTTPException(400, "missing path")
+        # The sidecar sits beside the document: in a linked shared folder it would be written there (0.9.2).
+        if _own_linked_folders(path):
+            response.headers[UNLINKED_HEADER] = "1"
         doc = _highlight_doc(path)
         color = (form.get("color") or "").strip()
         snippet = form.get("snippet") or ""
@@ -399,16 +408,19 @@ def build_router(ctx: AppContext) -> APIRouter:
 
     @router.delete("/api/highlights")
     async def api_highlights_delete(
+        response: Response,
         path: str = Query(...),
         id: str = Query(...),
     ) -> dict[str, Any]:
+        if _own_linked_folders(path):
+            response.headers[UNLINKED_HEADER] = "1"
         ok = _highlights.delete_highlight(project_dir, _highlight_doc(path), id)
         if not ok:
             raise HTTPException(404, "no such highlight id")
         return {"path": path, "id": id, "removed": True}
 
     @router.patch("/api/highlights")
-    async def api_highlights_patch(request: Request) -> dict[str, Any]:
+    async def api_highlights_patch(request: Request, response: Response) -> dict[str, Any]:
         """Mutate fields on an existing highlight — primarily the
         color, used by the per-highlight handle popup (Phase 5c) when
         the user clicks a different circle. Whitelist of safe fields
@@ -431,6 +443,9 @@ def build_router(ctx: AppContext) -> APIRouter:
             changes["color"] = color
         if not changes:
             raise HTTPException(400, "no updatable fields supplied")
+        if _own_linked_folders(path):
+            response.headers[UNLINKED_HEADER] = "1"
+        doc = _highlight_doc(path)
         updated = _highlights.update_highlight(project_dir, doc, hl_id, **changes)
         if updated is None:
             raise HTTPException(404, "no such highlight id")
@@ -527,6 +542,10 @@ def build_router(ctx: AppContext) -> APIRouter:
             raise HTTPException(403, why)
         if target.is_dir():
             raise HTTPException(400, "is a directory")
+        # 0.9.2 (the owner: "Make the project's own copy"): a folder on the way that links to a shared folder
+        # (`rness/knowledge/rosetta-primers`) becomes the project's own copy first, so the stash and the write below
+        # land in the project and other projects keep the shared files. A folder that cannot be copied refuses.
+        owned = _own_linked_folders(path)
         target.parent.mkdir(parents=True, exist_ok=True)
         # Stash the previous contents so the user-side "undo last
         # edit" affordance (Phase 4b) can revert. Cheap; no-op when
@@ -538,7 +557,7 @@ def build_router(ctx: AppContext) -> APIRouter:
         # a metaparadigm, a policy: every project links the same one) makes
         # the project's own copy in place of the link, as the readvisor's
         # write_file does, and says so. Other links keep writing through.
-        unlinked = _replace_shared_link(path, target)
+        unlinked = _replace_shared_link(path, target) or owned
         from .. import prompt as _prompt
         content, _stamp_warning = _prompt.stamp_metaparadigm_on_save(target, str(content))
         target.write_text(str(content), encoding="utf-8")
@@ -603,6 +622,8 @@ def build_router(ctx: AppContext) -> APIRouter:
         undo = _tools._undo_path(target)
         if not undo.is_file():
             raise HTTPException(404, "no undo stash for this path")
+        # A stash left in a linked shared folder (by a save before 0.9.2) is restored into the project's own copy.
+        owned = _own_linked_folders(path, file=True)
         try:
             prior = undo.read_bytes()
         except OSError as e:
@@ -615,7 +636,10 @@ def build_router(ctx: AppContext) -> APIRouter:
             undo.unlink()
         except OSError:
             pass    # leaving a stale stash is harmless; just log via the warning above if needed
-        return await api_file(path=path)  # type: ignore[return-value]
+        resp = await api_file(path=path)
+        if owned:
+            resp.headers[UNLINKED_HEADER] = "1"
+        return resp  # type: ignore[return-value]
 
     @router.post("/api/file/dismiss-undo")
     async def api_file_dismiss_undo(request: Request) -> dict[str, Any]:

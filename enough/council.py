@@ -1587,6 +1587,9 @@ class Council:
         stamp = dt.date.today().isoformat()
         slug = comp_core.slugify(comp.title or "council", 48)
         folder = self.project_dir / "rness" / "knowledge" / "councils"
+        # 0.9.2: if `rness/knowledge` or `councils` links to a shared folder, it becomes the project's own first.
+        from . import tools as _tools
+        _tools.own_linked_folders(self.project_dir, "rness/knowledge/councils/transcript.md")
         folder.mkdir(parents=True, exist_ok=True)
         dest = folder / f"{stamp}-{slug}.md"
         n = 2
@@ -1713,6 +1716,8 @@ def _write_composure(project_dir: Path, rel: str,
     against, no base rev and no other writer, and `from_outline` has already
     validated every op it is made of."""
     comp.rev = 1
+    from . import tools as _tools  # 0.9.2: a linked shared folder on the way becomes the project's own first
+    _tools.own_linked_folders(project_dir, rel)
     comp_core.save(project_dir / rel, comp)
 
 

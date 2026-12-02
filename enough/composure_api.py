@@ -49,16 +49,20 @@ def build_router(
     project_dir: Path,
     resolve_path: Resolve,
     emit: Emit,
+    own_path: Callable[[str], Any] | None = None,
 ) -> APIRouter:
     """Build the composure router. One call in `create_app` wires it all."""
     router = APIRouter()
 
     # ---------------------------------------------------------------- paths
 
-    def _target(path: str) -> Path:
+    def _target(path: str, *, write: bool = False) -> Path:
         """Resolve a project-relative `.comp` path. The suffix is required
         at the door — every route below can then assume it, and a typo gets
-        a 400 that names the rule instead of a confusing 404."""
+        a 400 that names the rule instead of a confusing 404. `write`
+        (0.9.2): a linked shared folder on the way becomes the project's own
+        copy first (`own_path`), so a save never changes what other projects
+        share."""
         rel = (path or "").strip()
         if not rel:
             raise HTTPException(400, "missing path")
@@ -66,10 +70,12 @@ def build_router(
             raise HTTPException(
                 400, f"not a composure path: {rel!r} must end in "
                      f"{comp_core.SUFFIX}")
+        if write and own_path is not None:
+            own_path(rel)
         return resolve_path(rel)
 
-    def _load(path: str) -> tuple[Path, comp_core.Composure]:
-        target = _target(path)
+    def _load(path: str, *, write: bool = False) -> tuple[Path, comp_core.Composure]:
+        target = _target(path, write=write)
         try:
             return target, comp_core.load(target)
         except ComposureError as e:
@@ -306,7 +312,7 @@ def build_router(
         reply carries `stale: true` and the ids that changed underneath, so
         the client refreshes exactly those modules."""
         body = await _body(request)
-        target = _target(body.get("path") or "")
+        target = _target(body.get("path") or "", write=True)
         rel = _rel(target)
         # 0.9 (route guards): the server sets the source. A batch over HTTP is the page's, `ui`; the readvisor writes
         # through its tools, the council and enough itself through the core, never this door. A body that names
@@ -380,7 +386,7 @@ def build_router(
         comments sidecar. Refuses to overwrite an existing file — a rename
         that silently ate another composure would be unrecoverable."""
         body = await _body(request)
-        target, comp = _load(body.get("path") or "")
+        target, comp = _load(body.get("path") or "", write=True)
         title = str(body.get("title") or "").strip()
         if not title:
             raise HTTPException(400, "a composure needs a title")
@@ -444,7 +450,7 @@ def build_router(
         so the canvas can show the user exactly what a readvisor would see.
         """
         body = await _body(request)
-        target, comp = _load(body.get("path") or "")
+        target, comp = _load(body.get("path") or "", write=True)
         rel = _rel(target)
         module_id = str(body.get("module") or "")
         m = comp.module(module_id)
@@ -506,7 +512,7 @@ def build_router(
     @router.post("/api/composure/comments")
     async def api_composure_comments_post(request: Request) -> dict[str, Any]:
         body = await _body(request)
-        target = _target(body.get("path") or "")
+        target = _target(body.get("path") or "", write=True)
         text = str(body.get("body") or "").strip()
         if not text:
             raise HTTPException(400, "a comment needs a body")
@@ -524,7 +530,7 @@ def build_router(
     @router.patch("/api/composure/comments")
     async def api_composure_comments_patch(request: Request) -> dict[str, Any]:
         body = await _body(request)
-        target = _target(body.get("path") or "")
+        target = _target(body.get("path") or "", write=True)
         comment_id = str(body.get("id") or "")
         state = body.get("state")
         if state is not None and state not in comp_core.COMMENT_STATES:
@@ -546,7 +552,7 @@ def build_router(
     async def api_composure_comments_delete(
         path: str = Query(...), id: str = Query(...),
     ) -> dict[str, Any]:
-        target = _target(path)
+        target = _target(path, write=True)
         try:
             comp_core.delete_comment(target, id, _rel(target))
         except KeyError:
@@ -567,6 +573,7 @@ def build_scaffold_router(
     project_dir: Path,
     resolve_path: Resolve,
     emit: Emit,
+    own_path: Callable[[str], Any] | None = None,
     jobs: Any = None,
     canon_mode: Callable[..., Awaitable[tuple[str, str]]] | None = None,
     start_job: Callable[..., dict] | None = None,
@@ -586,10 +593,12 @@ def build_scaffold_router(
 
     router = APIRouter()
 
-    def _target(path: str) -> Path:
+    def _target(path: str, *, write: bool = False) -> Path:
         rel = (path or "").strip()
         if not rel or not rel.endswith(comp_core.SUFFIX):
             raise HTTPException(400, f"not a composure path: {rel!r} must end in {comp_core.SUFFIX}")
+        if write and own_path is not None:
+            own_path(rel)  # 0.9.2: a linked shared folder on the way becomes the project's own copy first
         target = resolve_path(rel)
         if not target.is_file():
             raise HTTPException(404, f"no composure at {rel}")
@@ -644,7 +653,7 @@ def build_scaffold_router(
         """`{path, empty?: [box ids the person was shown], base_rev?}` → the state, locked. Refused (400) while an
         empty box is not in `empty`, naming it."""
         body = await _body(request)
-        target = _target(str(body.get("path") or ""))
+        target = _target(str(body.get("path") or ""), write=True)
         rel = _rel(target)
         base_rev = body.get("base_rev")
         try:
@@ -661,7 +670,7 @@ def build_scaffold_router(
     async def api_scaffold_unlock(request: Request) -> dict[str, Any]:
         """`{path}` → `{path: the new version's path, parent, version, state}`. The locked file stays as it is."""
         body = await _body(request)
-        target = _target(str(body.get("path") or ""))
+        target = _target(str(body.get("path") or ""), write=True)
         if _job_for(target):
             raise HTTPException(409, "the check is running on this scaffold; wait for it, or cancel it")
         try:
@@ -688,7 +697,7 @@ def build_scaffold_router(
         if jobs is None or start_job is None or canon_mode is None:
             raise HTTPException(503, "the check needs the job runner, which this server was built without")
         body = await _body(request)
-        target = _target(str(body.get("path") or ""))
+        target = _target(str(body.get("path") or ""), write=True)
         rel = _rel(target)
         try:
             await asyncio.to_thread(_check.target_of, target)
@@ -737,7 +746,7 @@ def build_scaffold_router(
 
     async def _answer(request: Request, answer: str) -> dict[str, Any]:
         body = await _body(request)
-        target = _target(str(body.get("path") or ""))
+        target = _target(str(body.get("path") or ""), write=True)
         rel = _rel(target)
         fid = str(body.get("finding") or "").strip()
         if not fid:
@@ -774,7 +783,7 @@ def build_scaffold_router(
         bytes, pages?, left_out, locked, open_findings}`: a new file beside the composure, never one written over.
         `as` must be one of the thing's formats (a page: html, pdf; a deck: pptx, pdf; a document: md, pdf)."""
         body = await _body(request)
-        target = _target(str(body.get("path") or ""))
+        target = _target(str(body.get("path") or ""), write=True)
         reference = None
         if body.get("reference"):
             reference = resolve_path(str(body["reference"]))
@@ -814,7 +823,7 @@ def build_scaffold_router(
         """`{path}` → `{written, path, bytes}`: the state file written beside the composure as a new file
         (`<name>.scaffold.md`, then `<name>-2.scaffold.md` …), never one written over. Locked or open."""
         body = await _body(request)
-        target = _target(str(body.get("path") or ""))
+        target = _target(str(body.get("path") or ""), write=True)
         rel = _rel(target)
 
         def work() -> Path:

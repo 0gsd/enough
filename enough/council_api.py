@@ -38,7 +38,7 @@ Resolve = Callable[[str], Path]
 
 
 def build_router(*, project_dir: Path, resolve_path: Resolve, emit: Emit,
-                 session: Any) -> APIRouter:
+                 session: Any, own_path: Callable[[str], Any] | None = None) -> APIRouter:
     """Build the council router. One call in `create_app` wires it all."""
     router = APIRouter()
 
@@ -53,7 +53,7 @@ def build_router(*, project_dir: Path, resolve_path: Resolve, emit: Emit,
 
     # ---------------------------------------------------------------- paths
 
-    def _target(path: str) -> Path:
+    def _target(path: str, *, write: bool = False) -> Path:
         rel = (path or "").strip()
         if not rel:
             raise HTTPException(400, "missing path")
@@ -61,6 +61,10 @@ def build_router(*, project_dir: Path, resolve_path: Resolve, emit: Emit,
             raise HTTPException(
                 400, f"not a composure path: {rel!r} must end in "
                      f"{comp_core.SUFFIX}")
+        if write and own_path is not None:
+            # 0.9.2: a council that lives in a linked shared folder, or is a link to a shared file, becomes the
+            # project's own copy before a turn writes to it.
+            own_path(rel)
         return resolve_path(rel)
 
     def _rel(target: Path) -> str:
@@ -70,8 +74,8 @@ def build_router(*, project_dir: Path, resolve_path: Resolve, emit: Emit,
         except ValueError:
             return target.name
 
-    def _council(path: str) -> engine.Council:
-        target = _target(path)
+    def _council(path: str, *, write: bool = False) -> engine.Council:
+        target = _target(path, write=write)
         return engine.Council(
             target, project_dir=project_dir, rel_path=_rel(target),
             emit=emit, llm_url=getattr(session, "llm_url", ""), session=session)
@@ -130,7 +134,7 @@ def build_router(*, project_dir: Path, resolve_path: Resolve, emit: Emit,
         the round cap. `setup` → `ready`. Creates the composure from the
         `council` form when the path does not exist yet."""
         body = await _body(request)
-        c = _council(str(body.get("path") or ""))
+        c = _council(str(body.get("path") or ""), write=True)
         existing: dict[str, Any] | None = None
         title = str(body.get("title") or "").strip()
         create = not c.path.exists()
@@ -198,7 +202,7 @@ def build_router(*, project_dir: Path, resolve_path: Resolve, emit: Emit,
     @router.post("/api/council/convene")
     async def api_council_convene(request: Request) -> dict[str, Any]:
         body = await _body(request)
-        c = _council(str(body.get("path") or ""))
+        c = _council(str(body.get("path") or ""), write=True)
         return await _set_status(c, "running", from_=("ready", "paused",
                                                       "running", "setup"))
 
@@ -209,7 +213,7 @@ def build_router(*, project_dir: Path, resolve_path: Resolve, emit: Emit,
         canvas and the turn counter always agree (`council._land_whole`); a
         turn still being generated is dropped, nothing of it written."""
         body = await _body(request)
-        c = _council(str(body.get("path") or ""))
+        c = _council(str(body.get("path") or ""), write=True)
         task = _running_task(c)
         if task is not None:
             task.cancel()
@@ -223,7 +227,7 @@ def build_router(*, project_dir: Path, resolve_path: Resolve, emit: Emit,
     @router.post("/api/council/next")
     async def api_council_next(request: Request) -> dict[str, Any]:
         body = await _body(request)
-        c = _council(str(body.get("path") or ""))
+        c = _council(str(body.get("path") or ""), write=True)
         _guard_chat()
         _guard_council()
         await _require_runnable(c)
@@ -241,7 +245,7 @@ def build_router(*, project_dir: Path, resolve_path: Resolve, emit: Emit,
         """One full round: every speaking participant once, plus whatever the
         user has queued."""
         body = await _body(request)
-        c = _council(str(body.get("path") or ""))
+        c = _council(str(body.get("path") or ""), write=True)
         _guard_chat()
         _guard_council()
         await _require_runnable(c)
@@ -255,7 +259,7 @@ def build_router(*, project_dir: Path, resolve_path: Resolve, emit: Emit,
         """Run to `max_rounds` in the background. Returns at once; progress
         arrives on the `council` SSE channel and `/pause` cancels it."""
         body = await _body(request)
-        c = _council(str(body.get("path") or ""))
+        c = _council(str(body.get("path") or ""), write=True)
         _guard_chat()
         if _running_task(c) is not None:
             raise HTTPException(409, "this council is already running.")
@@ -273,7 +277,7 @@ def build_router(*, project_dir: Path, resolve_path: Resolve, emit: Emit,
         no turn is streaming, so the common case is "it appears now" and the
         racy one is "it appears next" rather than "it is lost"."""
         body = await _body(request)
-        c = _council(str(body.get("path") or ""))
+        c = _council(str(body.get("path") or ""), write=True)
         text = str(body.get("text") or "").strip()
         if not text:
             raise HTTPException(400, "a statement needs some text.")
@@ -310,7 +314,7 @@ def build_router(*, project_dir: Path, resolve_path: Resolve, emit: Emit,
         window's worth of work and a paragraph the user did not ask for."""
         from . import cloud as _cloud
         body = await _body(request)
-        c = _council(str(body.get("path") or ""))
+        c = _council(str(body.get("path") or ""), write=True)
         ask = str(body.get("ask") or "").strip()
         if not ask:
             raise HTTPException(400, (
@@ -350,7 +354,7 @@ def build_router(*, project_dir: Path, resolve_path: Resolve, emit: Emit,
         this one and linked from it; an outline that will not parse twice
         falls back to `answer` and says so in `output_fallback`."""
         body = await _body(request)
-        c = _council(str(body.get("path") or ""))
+        c = _council(str(body.get("path") or ""), write=True)
         _guard_chat()
         _guard_council()
         _comp, meta = await asyncio.to_thread(_load, c)
@@ -425,7 +429,7 @@ def build_router(*, project_dir: Path, resolve_path: Resolve, emit: Emit,
         a second run writing into it would destroy exactly the thing a
         reconvene exists to build on."""
         body = await _body(request)
-        c = _council(str(body.get("path") or ""))
+        c = _council(str(body.get("path") or ""), write=True)
         _guard_chat()
         prior_comp, prior = await asyncio.to_thread(_load, c)
         if prior["status"] != "concluded":
@@ -439,6 +443,8 @@ def build_router(*, project_dir: Path, resolve_path: Resolve, emit: Emit,
                 str(body.get("title") or ""))
         except (CouncilError, ComposureError) as e:
             raise _err(e) from None
+        if own_path is not None:
+            own_path(rel)  # 0.9.2: the new council's folder is the project's own
         target = resolve_path(rel)
         nxt = engine.Council(target, project_dir=project_dir, rel_path=rel,
                              emit=emit, llm_url=getattr(session, "llm_url", ""),

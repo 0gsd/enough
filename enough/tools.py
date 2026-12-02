@@ -823,6 +823,198 @@ def _replace_global_link(project_dir: Path, rel: str) -> bool:
     return True
 
 
+#: 0.9.2 (the owner: "Make the project's own copy"): a folder bigger than this is not copied on a save; the save is
+#: refused with a sentence instead, so one click never copies gigabytes or holds the server for minutes.
+OWN_FOLDER_LIMIT_BYTES = 256 * 1024 * 1024
+
+#: Folders whose links stay links whatever is written under them: skills and readvisors are global by design and
+#: their own doors refuse or govern writes (the route answers 403; the populator relinks them on every launch).
+_NEVER_OWNED = (("rness", "skills"), ("rness", "readvisors"), ("rness", "roles"))
+
+
+class LinkedFolderError(OSError):
+    """A linked folder could not be made the project's own. The write that asked for it must not happen: writing
+    through would change what other projects share. The message is a sentence for the person."""
+
+
+def _shared_roots() -> list[Path]:
+    """The roots whose folders every project links to the same copy: this install's `defaults/`."""
+    from . import skeleton as _skeleton  # late import: skeleton imports tools' neighbours
+    return [_skeleton._install_defaults_root().resolve()]
+
+
+def _folder_bytes(folder: Path, limit: int) -> int:
+    """Bytes in `folder`'s regular files, links not followed; stops counting once past `limit`."""
+    total = 0
+    for dirpath, _dirs, files in os.walk(folder, followlinks=False):
+        for name in files:
+            p = Path(dirpath) / name
+            try:
+                if not p.is_symlink():
+                    total += p.stat().st_size
+            except OSError:
+                continue
+            if total > limit:
+                return total
+    return total
+
+
+def _copy_shared_folder(src: Path, dst: Path) -> None:
+    """Copy `src` (a real folder) to `dst` (absent). Links inside are copied as links, never followed: a relative
+    link that stays inside `src` stays relative (it now points into the copy); any other link points where the
+    original pointed, by an absolute path. A nested linked folder therefore stays a link until a save goes
+    through it, and then the same rule makes it the project's own."""
+    import shutil
+    shutil.copytree(src, dst, symlinks=True)
+    src_real = src.resolve()
+    for dirpath, dirs, files in os.walk(dst, followlinks=False):
+        for name in [*dirs, *files]:
+            link = Path(dirpath) / name
+            if not link.is_symlink():
+                continue
+            orig = src / link.relative_to(dst)
+            raw = os.readlink(orig)
+            if os.path.isabs(raw):
+                continue
+            aim = Path(os.path.normpath(os.path.join(orig.parent, raw)))
+            try:
+                aim.resolve(strict=False).relative_to(src_real)
+                continue  # an inner link: keep it relative, it now names the copy's own file
+            except ValueError:
+                pass
+            link.unlink()
+            link.symlink_to(aim)
+
+
+def own_linked_folders(project_dir: Path, rel: str) -> list[str]:
+    """Before a write to `rel`, make every folder on its way that is a link into a shared root (this install's
+    `defaults/`, as `rness/knowledge/rosetta-primers` is) the project's own: a real folder holding copies of what
+    the link held. The file rule's twin for folders (`routes.files._replace_shared_link`,
+    `_replace_global_link`). Returns the project-relative folders made own, outermost first; empty when nothing
+    changed.
+
+    - Only the folders above `rel` are looked at; `rel` itself is the file rule's.
+    - A link whose final target is outside the shared roots (a folder of the person's own, a link chain that ends
+      elsewhere) is not ours: the walk stops there and the write goes where it went before.
+    - A link chain is judged by where it ends (`resolve`).
+    - Skills and readvisors are never made own (`_NEVER_OWNED`).
+    - Copy beside, then swap: the copy is made under a hidden name beside the link, the link is renamed aside, the
+      copy takes its name, and only then is the old link removed. A failure at any step puts the link back and
+      raises `LinkedFolderError`, so the project is never left with neither link nor folder.
+    - A folder over `OWN_FOLDER_LIMIT_BYTES` is refused with `LinkedFolderError`."""
+    p = Path(rel).expanduser()
+    if ".." in p.parts:
+        return []
+    root = project_dir.resolve(strict=False)
+    if p.is_absolute():
+        try:
+            p = p.relative_to(root)
+        except ValueError:
+            try:
+                p = p.relative_to(project_dir)
+            except ValueError:
+                return []
+    parts = p.parts
+    if any(parts[:len(n)] == n for n in _NEVER_OWNED):
+        return []
+    shared = _shared_roots()
+    owned: list[str] = []
+    cur = root
+    for i, name in enumerate(parts[:-1]):
+        cur = cur / name
+        if not cur.is_symlink():
+            if cur.is_dir() or not cur.exists():
+                continue
+            return owned  # a file in the way: the write will fail on its own
+        dest = cur.resolve(strict=False)
+        if not dest.is_dir():
+            return owned
+        if not any(dest == s or dest.is_relative_to(s) for s in shared):
+            try:
+                dest.relative_to(root)
+                continue  # a link inside the project: walk on through it
+            except ValueError:
+                return owned  # the person's own folder elsewhere: not ours to replace
+        rel_here = "/".join(parts[:i + 1])
+        if _folder_bytes(dest, OWN_FOLDER_LIMIT_BYTES) > OWN_FOLDER_LIMIT_BYTES:
+            raise LinkedFolderError(
+                f"{rel_here} is a link to a shared folder of more than "
+                f"{OWN_FOLDER_LIMIT_BYTES // (1024 * 1024)} MB; it was not copied and nothing was written. "
+                f"Copy the folder into the project yourself, then save again.")
+        tag = f"{os.getpid()}-{threading.get_ident()}"
+        fresh = cur.parent / f".{name}.own-{tag}"
+        aside = cur.parent / f".{name}.link-{tag}"
+        import shutil
+        try:
+            _copy_shared_folder(dest, fresh)
+        except OSError as e:
+            shutil.rmtree(fresh, ignore_errors=True)
+            raise LinkedFolderError(
+                f"could not copy the shared folder {rel_here} into the project ({e}); nothing was written") from e
+        try:
+            os.rename(cur, aside)
+        except OSError as e:
+            shutil.rmtree(fresh, ignore_errors=True)
+            raise LinkedFolderError(
+                f"could not make {rel_here} the project's own ({e}); nothing was written") from e
+        try:
+            os.rename(fresh, cur)
+        except OSError as e:
+            try:
+                os.rename(aside, cur)
+            finally:
+                shutil.rmtree(fresh, ignore_errors=True)
+            raise LinkedFolderError(
+                f"could not make {rel_here} the project's own ({e}); nothing was written") from e
+        try:
+            os.unlink(aside)
+        except OSError:
+            log.warning("left the old link to %s beside the project's copy at %s", dest, aside)
+        owned.append(rel_here)
+    return owned
+
+
+def own_linked_file(project_dir: Path, rel: str) -> bool:
+    """The file rule for the routes that write a file's own content outside the page save (girraph node ops,
+    composure and council writes, convert's export over an original, undo): when `rel` is a link to a file under a
+    shared root (this install's `defaults/`), in a folder that is the project's own, replace the link with a copy
+    of the shared file, so the write that follows lands in the project. True when it did. The copy is written
+    beside the link under a hidden name and moved over it in one step (`os.replace`), so a failure leaves the link.
+    Links elsewhere are left alone (they write through, as the save's file rule does); call
+    `own_linked_folders` first."""
+    p = Path(rel).expanduser()
+    if ".." in p.parts or p.is_absolute() or not p.parts:
+        return False
+    if any(p.parts[:len(n)] == n for n in _NEVER_OWNED):
+        return False
+    root = project_dir.resolve(strict=False)
+    link = root / p
+    if not link.is_symlink() or link.parent.resolve(strict=False) != root / p.parent:
+        return False
+    dest = link.resolve(strict=False)
+    if not dest.is_file() or not any(dest.is_relative_to(s) for s in _shared_roots()):
+        return False
+    import shutil
+    fresh = link.parent / f".{link.name}.own-{os.getpid()}-{threading.get_ident()}"
+    try:
+        shutil.copy2(dest, fresh)
+        os.replace(fresh, link)
+    except OSError as e:
+        try:
+            fresh.unlink()
+        except OSError:
+            pass
+        raise LinkedFolderError(f"could not make {p.as_posix()} the project's own ({e}); nothing was written") from e
+    return True
+
+
+def in_shared_root(path: Path) -> bool:
+    """Is `path` (resolved) under a shared root, this install's `defaults/`? A write from a project never lands
+    there (0.9.2)."""
+    real = path.resolve(strict=False)
+    return any(real == s or real.is_relative_to(s) for s in _shared_roots())
+
+
 def run_write_file(project_dir: Path, call: ToolCall) -> ToolResult:
     if not call.path:
         return ToolResult("write_file", "", False, "error: missing <path>")
@@ -840,6 +1032,12 @@ def run_write_file(project_dir: Path, call: ToolCall) -> ToolResult:
     if (why := _canon.catalog_write_denial(_cand, project_dir)):
         return ToolResult("write_file", call.path, False, why)
     unlinked = _replace_global_link(project_dir, call.path)
+    # 0.9.2: a folder on the way that links into this install's defaults/ becomes the project's own first, so the
+    # write lands in the project (before, `_safe_join` refused it as an escape). Other links are left as they are.
+    try:
+        owned = own_linked_folders(project_dir, call.path) if _raw.suffix != ".girraph" else []
+    except LinkedFolderError as e:
+        return ToolResult("write_file", call.path, False, f"error: {e}")
     try:
         # Absolute paths require the stricter file-rw allowlist; relative
         # paths are always project-contained as before.
@@ -901,6 +1099,9 @@ def run_write_file(project_dir: Path, call: ToolCall) -> ToolResult:
     if unlinked:
         note += (" — the global link there is replaced by this project's own "
                  "copy, holding your text")
+    if owned:
+        note += (" — the shared folder " + ", ".join(owned) + " is now this project's own copy; other projects "
+                 "keep the shared one")
     if stamp_warning:
         note += " — " + stamp_warning
     return ToolResult(

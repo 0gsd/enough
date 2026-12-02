@@ -29,10 +29,13 @@ def build_router(ctx: AppContext) -> APIRouter:
     # panel edits show up alongside tool calls in the session log.
     from .. import girraph as _girraph
 
-    def _girraph_path(path: str) -> Path:
+    def _girraph_path(path: str, *, write: bool = False) -> Path:
         target = _resolve_project_path(path)
         if not path.endswith(".girraph"):
             raise HTTPException(400, "not a .girraph path")
+        if write:
+            # 0.9.2: a linked shared folder on the way becomes the project's own copy before a node op writes.
+            ctx._own_linked_folders(path, file=True)
         return target
 
     def _merirmaid_echo(path: str) -> str:
@@ -95,7 +98,7 @@ def build_router(ctx: AppContext) -> APIRouter:
     async def api_girraph_add_node(request: Request) -> dict[str, Any]:
         form = await request.form()
         path = (form.get("path") or "").strip()
-        target = _girraph_path(path)
+        target = _girraph_path(path, write=True)
         label = (form.get("label") or "").strip()
         parent = (form.get("parent") or "").strip() or None
         with _girraph.path_lock(target):
@@ -132,7 +135,7 @@ def build_router(ctx: AppContext) -> APIRouter:
         node_id = (form.get("id") or "").strip()
         if not node_id:
             raise HTTPException(400, "missing id")
-        target = _girraph_path(path)
+        target = _girraph_path(path, write=True)
         # Field absent from the form ⇒ untouched; present-but-empty ⇒ clear.
         patch = {
             f: form.get(f)
@@ -164,7 +167,7 @@ def build_router(ctx: AppContext) -> APIRouter:
         # The panel's delete button shows its own are-you-sure dialog —
         # a user-initiated DELETE is the confirmation, mirroring how
         # "mark done" works for requests.
-        target = _girraph_path(path)
+        target = _girraph_path(path, write=True)
         with _girraph.path_lock(target):
             try:
                 g = _girraph.load(target)
@@ -188,7 +191,7 @@ def build_router(ctx: AppContext) -> APIRouter:
         remove = (form.get("remove") or "").strip().lower() in ("true", "1", "yes")
         if not from_id or not to_id:
             raise HTTPException(400, "missing from/to")
-        target = _girraph_path(path)
+        target = _girraph_path(path, write=True)
         with _girraph.path_lock(target):
             try:
                 g = _girraph.load(target)
@@ -217,7 +220,7 @@ def build_router(ctx: AppContext) -> APIRouter:
         Returns ``{"merirmaid": "<sibling path in the request's scheme>"}``."""
         body = await request.json()
         path = (body.get("path") or "").strip() if isinstance(body, dict) else ""
-        target = _girraph_path(path)
+        target = _girraph_path(path, write=True)
         with _girraph.path_lock(target):
             try:
                 _girraph.load(target)
