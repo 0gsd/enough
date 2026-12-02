@@ -16,7 +16,7 @@ licence.
 **Attribution.** A copy, or anything made from one, carries the attribution the licence asks for:
 
 - the author, Graham Smith;
-- the dictionary's name and edition: FEED, the free enough enumerated dictionary, edition 1.9;
+- the dictionary's name and edition: FEED, the free enough enumerated dictionary, edition 1.9.2;
 - a link to its home: https://github.com/0gsd/enough (the edition is in `reflib/dict/`);
 - the licence's name and link, and a note if you changed the data.
 
@@ -37,7 +37,8 @@ dictionaries read as evidence and not copied. Some columns draw on other works, 
 - **Synonyms** (the `synonyms` column and table, and the synonyms in `forms`) come from WordNet 3.1, by Princeton
   University, under the WordNet licence, which asks that its notice below appear on all copies.
 - **Pronunciations**: many of the first edition's were drafted from suggestions converted from the Carnegie Mellon
-  University Pronouncing Dictionary (CMUdict), © Carnegie Mellon University, under its own BSD-style licence, and
+  University Pronouncing Dictionary (CMUdict), © Carnegie Mellon University, under its own two-clause BSD licence,
+  whose notice below must be kept in redistributions, and
   from Wiktionary's pronunciations (through the Kaikki.org extract), under CC BY-SA, then checked and corrected.
 - **Frequency bands** (`frequency_rank`) are computed with wordfreq 3.1, by Robyn Speer, whose word data is
   licensed under CC BY-SA 4.0 and draws on SUBTLEX (Marc Brysbaert et al.), Wikipedia, OpenSubtitles, Google Books
@@ -75,6 +76,44 @@ advertising or publicity pertaining to distribution of the software
 and/or database.  Title to copyright in this software, database and
 any associated documentation shall at all times remain with
 Princeton University and LICENSEE agrees to preserve same.
+```
+
+The CMUdict notice, as CMUdict's own LICENSE file gives it (github.com/cmusphinx/cmudict):
+
+```
+Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+   The contents of this file are deemed to be source code.
+
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in
+   the documentation and/or other materials provided with the
+   distribution.
+
+This work was supported in part by funding from the Defense Advanced
+Research Projects Agency, the Office of Naval Research and the National
+Science Foundation of the United States of America, and by member
+companies of the Carnegie Mellon Sphinx Speech Consortium. We acknowledge
+the contributions of many volunteers to the expansion and improvement of
+this dictionary.
+
+THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND
+ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY
+NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 This is a report of the terms the author has published, not legal advice.

@@ -1,8 +1,8 @@
 {
-  "dictionary_version": "1.9",
+  "dictionary_version": "1.9.2",
   "schema_version": "2",
-  "headwords": 116990,
-  "words": 209925,
+  "headwords": 116991,
+  "words": 209927,
   "files": {
     "forms/a.jsonl": "382c0a9b26427a2e7e54b7f60546c173031ccab3500d7ec872c7c4ae6bf49261",
     "forms/b.jsonl": "13549d09665b5854a112b71af60a99da5ca97f7d3ae0ab4b1eca4b066b85c685",
@@ -23,7 +23,7 @@
     "forms/q.jsonl": "b6a4f2dd49abb60cf710836274ebcf8b498f60b117fa97e6260ff7ab2e45ad8b",
     "forms/r.jsonl": "0b04daaa1b02e51be4935fae8e9897dff5ed78448f73e6b8bfce26673a6b2a23",
     "forms/s.jsonl": "8eeb45c9214f603bc665fe396aba22bb28e680a01d99b53324b1cda3b629c500",
-    "forms/t.jsonl": "5ab4f1c326b67726db53e54155a49edcd2334735e481cc18d63e0fadd147dc8b",
+    "forms/t.jsonl": "aa0047c3544726defee7443a3c8658804a18f7d0deebd3c5bb31cca72506bc86",
     "forms/u.jsonl": "579cfb403e814c0ecfbb4755a42d29076a1da1183eefe19dca27061b11d69264",
     "forms/v.jsonl": "c684ec1aa2d0ac2b2b5f0432dc80026164ddb0805fe60098963648818fcde367",
     "forms/w.jsonl": "36c33565c91f7868c9c8982d2939dae7f31cc17fd00880dbddbe1431f8d83d01",
@@ -32,7 +32,7 @@
     "forms/z.jsonl": "dd3cf1205a64d16cc7d8fc40c8cd5b296971e4bb23f8272d4feb29935f45fe25",
     "frequency_bands.jsonl": "1f274de5bab6321575aa48ddfe8bdcc675831719c79ecc54367154ca373b94ed",
     "labels.jsonl": "99ab6053f1d16c78197de78124bcb3b65a3ad297412c7be82bd452ce30da6ddd",
-    "meta.jsonl": "01297cc46d7f5ce5da3e72b6ff7e8aeff1fafffe31a100f284cbad09e4e75dd9",
+    "meta.jsonl": "b51dd31ce371ae95fc3c753acee709fecd36aa6fa2269b59885d0e13040814b0",
     "schema.sql": "19c62f2a05d67cccdaf220c75a20266f88fb1aacd727c6c9aa5833089776a80a",
     "synonyms/a.jsonl": "a2bd3b222d0e1f7a476a76bb486bd00c4223541d0c5ba6211e06b236853d36e3",
     "synonyms/b.jsonl": "7849604fadcae3462d51d2f7eea84908c98c84a5750865d57d5e483f105e0ce7",
@@ -67,7 +67,7 @@
     "words/e.jsonl": "d8a942e4bacec0bff297f8e970a1d46f550978a360a5556865abd68eee81b10e",
     "words/f.jsonl": "39483e9a578bfca1de67deeaafdf95d8944966ccf8195f7b766ae3fb0b4e152d",
     "words/g.jsonl": "1731cdf485c7319dbbbf4698e41f17707701a2073bfc3af6b7762494126c3e3f",
-    "words/h.jsonl": "a8dbdbf82afa425dc49f46dae257401634988b81db9b8877f17ca570c13aab2e",
+    "words/h.jsonl": "361428987aea092fa69adea5f5daf89c7074e6557fdc7959dacd3615ccab179d",
     "words/i.jsonl": "f3af7caf95603aa04cb38c0b46e116993b7eb2a9354afc6747c1e9a2b61383b0",
     "words/j.jsonl": "b6e80f2a85accd8ec10568580953eb25cd72a88cf58dce3132020c24b151b735",
     "words/k.jsonl": "093c94e0df2fbeabbe9126b4ffbb8b96a04bffd808d6fd69111225052aaf43ca",
@@ -79,7 +79,7 @@
     "words/q.jsonl": "80cd35b7079b807548c1f5938e66cb8b15d05d0d8618a7db8d653becee627e04",
     "words/r.jsonl": "2a987e8c2426c99c71573ad6017e6817d263bec940b8f0823ab7b48a2116369a",
     "words/s.jsonl": "66275404da208783e650e6b8bfddefbe72a994ceceba19079a27f9d348e735a3",
-    "words/t.jsonl": "e9c5a04332a74da3f98da52095bfce52eb33e70571d35c1f17ef72aad29818d7",
+    "words/t.jsonl": "365582eaf79f69f7b273537086b6d3a707f4747a24d5dce7dd25280ec5198ac2",
     "words/u.jsonl": "9116bc248911f282d2ae5a47ff3c093585b284fde7c66287e9d0456a38b10375",
     "words/v.jsonl": "f5a3eaaea7689a3e5217ef3a435b6e3844939a30dea48944d3a4a883595bc776",
     "words/w.jsonl": "716f5604e39f812cd3ac858213effd8330d8f6a2c8e103e56105b1f6b5e1f9f2",
@@ -87,5 +87,5 @@
     "words/y.jsonl": "8a891c97bd8bc365c1a0899006233b10ccbf8abe61e674049917412d26d82de1",
     "words/z.jsonl": "537be1be9e8de84d59c1f89cee6ae0283b427fc82f4195f07c86cfc41b524f61"
   },
-  "digest": "d4609a111627146aee9488a75e48845cebd3a289607b92faae12f626fc8b6aa8"
+  "digest": "0fefa4cc7d87af09a5700ce7d6f26a1dd7faeea38369d8ee60879f86d1259381"
 }
