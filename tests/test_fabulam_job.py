@@ -107,6 +107,9 @@ def test_with_no_model_the_survey_lands_the_outline_and_the_read_waits(project: 
     st = out["state"]
     assert (st["state"], st["landed"], st["next"]) == ("outline", 1, "read-the-proof")
     assert st["line"] == "an outline: the survey landed by rules; reading waits for a model"
+    # the survey's landing counts too: nothing read by a model yet, no comment set against the source
+    assert fabulam(project)["counts"] == {"files": 1, "read": 0, "declarations": 4, "reached": 3, "spine": 0,
+                                          "comments": 4, "agrees": 0, "claim": 0, "nothing": 0, "contradicted": 0}
     assert st["checking"] == DEFAULT_CHECKING              # the card shows the sentence of P:claim/checking, in full
     assert fabulam(project)["derived"]["completeness"] == "outline"
 
@@ -148,6 +151,10 @@ def test_the_six_stage_job_lands_a_whole_fabulam_that_passes_its_own_checks(proj
     assert [(r["lines"], r["verdict"]) for r in doc["audit"]] == [("1-5", "nothing"), ("10-15", "agrees"),
                                                                  ("26-27", "agrees"), ("67", "agrees")]
     assert it["N:aim/primes-congruent-to-one"]["stance"] == "hearsay"
+    # what was read, by rule, at every landing: the catalog's counts, after audit (0.9.2)
+    assert doc["counts"] == {"files": 1, "read": 1, "declarations": 4, "reached": 3, "spine": 1, "comments": 4,
+                             "agrees": 3, "claim": 0, "nothing": 1, "contradicted": 0}
+    assert list(doc).index("counts") == list(doc).index("audit") + 1
     # completeness is written by the job, once, after the last program: the stages' move leaves it alone
     assert it["P:claim/checking"]["says"] == DEFAULT_CHECKING
     with pytest.raises(J.BuildError) as e:
@@ -395,6 +402,7 @@ def test_a_head_over_three_files_is_built_part_by_part_and_folded(archive: Path)
     assert (rel["on"], rel["stance"], rel["lean"], rel["digest"]) == ("part", "deduced", ["Parity.double_add"],
                                                                       dbl["digest"])
     assert rel["stated-in"] == "oes:fabula/parity/C/lemma/Parity.double_add" and rel["gives"] == dbl["says"]
+    assert rel["linked"] == "last"        # the file writes `double_add`; its namespace supplies the rest (0.9.2)
     assert items_of(summ)["C:statement/Parity.isEven_add"]["leans-on"] == ["C:reliance/Parity.IsEven",
                                                                          "C:reliance/Parity.double_add"]
     assert summ["head"] == basic["head"] == "oes:fabula/parity"
@@ -410,8 +418,23 @@ def test_a_head_over_three_files_is_built_part_by_part_and_folded(archive: Path)
     # summaries upward: each component, and the target's yield with its worked example
     comp = it["C:component/Parity.Sum"]
     assert comp["does"] == summ["atem"]["line"] and comp["stages"] == ["What must be shown", "Adding the halves"]
-    assert comp["counts"] == {"declarations": 1, "reached": 1, "spine": 0} and comp["completeness"] == "full"
+    assert comp["counts"] == {"declarations": 1, "reached": 1, "spine": 0, "comments": 3, "agrees": 2, "claim": 0,
+                              "nothing": 1, "contradicted": 0} and comp["completeness"] == "full"
     assert comp["told-in"] == "oes:fabula/parity--Parity-Sum" and comp["offers"] == ["C:statement/Parity.isEven_add"]
+    # the head's own count: its files, those a model read, and its components' counts summed (0.9.2)
+    comps = [n for n in head["nodes"] if n["type"] == "component"]
+    assert list(head["counts"]) == ["files", "read", "declarations", "reached", "spine", "comments", "agrees",
+                                    "claim", "nothing", "contradicted"]
+    assert (head["counts"]["files"], head["counts"]["read"]) == (3, 3)
+    for k in list(head["counts"])[2:]:
+        assert head["counts"][k] == sum(c["counts"][k] for c in comps), k
+    # the part that holds the target gives the head the step inside its final theorem; it has no spine lemma of
+    # its own, no library reliance, no hinge and no contradicted claim, so nothing else goes up
+    step = it["C:step/the-witness"]
+    assert (step["inside"], step["span"]) == ("C:statement/Parity.isEven_add", {"file": "Sum.lean", "lines": "15-17"})
+    assert step["told-in"] == "oes:fabula/parity--Parity-Sum/C/step/the-witness"
+    assert step["says"] == items_of(summ)["C:step/the-witness"]["says"]
+    assert not [n for n in head["nodes"] if n["type"] in ("hinge", "reliance")]
     y = it["P:yield/what-the-proof-delivers"]
     assert y["told-in"] == "oes:fabula/parity--Parity-Sum/P/yield/what-the-proof-delivers"
     assert y["says"] == items_of(summ)["P:yield/what-the-proof-delivers"]["says"]
@@ -423,7 +446,8 @@ def test_a_head_over_three_files_is_built_part_by_part_and_folded(archive: Path)
     assert head["atem"]["line"].startswith("For all natural numbers m and n") and head["derived"]["completeness"] == \
         "full"
     sent = cp.asked("head")[0]
-    assert set(sent) == {"fabulam", "name", "components", "crossing", "yields"}
+    assert set(sent) == {"fabulam", "name", "components", "crossing", "yields", "steps", "signals"}
+    assert "C:step/the-witness" in sent["steps"] and sent["signals"].startswith("none: the proof chooses nothing")
     assert "rw [" not in "".join(sent.values()) and "obtain" not in "".join(sent.values())
     assert "Parity.double_add" in sent["crossing"] and "role-there: support" in sent["crossing"]
     # no request held more than one file: each reading named its own file and saw its neighbours by statement only
@@ -468,7 +492,11 @@ def test_a_file_the_target_does_not_reach_is_outlined_by_rule_and_never_read(arc
     head = load(archive / "parity.fabulam.cosm")
     comp = items_of(head)["C:component/Parity.Many"]
     assert comp["does"].startswith("No declaration of it is reached from the targets")
-    assert comp["counts"] == {"declarations": 4, "reached": 0, "spine": 0} and comp["completeness"] == "outline"
+    assert {k: comp["counts"][k] for k in ("declarations", "reached", "spine")} == {
+        "declarations": 4, "reached": 0, "spine": 0} and comp["completeness"] == "outline"
+    assert comp["counts"]["comments"] > 0 and {comp["counts"][k] for k in ("agrees", "claim", "nothing",
+                                                                           "contradicted")} == {0}
+    assert (head["counts"]["files"], head["counts"]["read"]) == (4, 3)
     assert comp["told-in"] == "oes:fabula/parity--Parity-Many"
     path = archive / "parity.fabulam.parts" / "Many.fabulam.cosm"
     part = load(path)
@@ -624,3 +652,166 @@ def test_two_parts_of_one_name_in_two_folders_keep_their_answers_apart(tmp_path:
     plan = {"inputs": [{"name": "f", "path": str(tmp_path / "primes-congruent-one.fabulam.cosm")}]}
     assert make("read-the-proof", plan, None, "model", False, None)["coprocessor"].folder == (
         tmp_path / "answers" / "primes-congruent-one" / "read-the-proof")
+
+
+# ---------------------------------------------------------------------------
+# 0.9.2: the head tells the proof
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def balance_archive(tmp_path: Path):
+    """A head over one file of our own, `own/Balance.lean`, which holds the target, two spine lemmas, a hinge and a
+    comment its Lean contradicts. Every answer is hand-recorded."""
+    proj = tmp_path / "project"
+    (proj / "Balance").mkdir(parents=True)
+    shutil.copy(OWN / "Balance.lean", proj / "Balance" / "Balance.lean")
+    cp = Recorded(REC / "balance")
+    out = J.run_archive_build(proj, proj / "Balance", mode="model", runtime=runtime(cp), now=NOW)
+    assert out["complete"] and "refusal" not in out, out
+    head = proj / "balance.fabulam.cosm"
+    doc = load(head)
+    return proj, cp, head, doc, proj / doc["parts"][0]["path"]
+
+
+def test_the_part_that_holds_the_target_gives_its_head_the_proof(balance_archive):
+    proj, cp, head_path, head, part_path = balance_archive
+    for p in (head_path, part_path):
+        rep = FAB.lint(p)
+        assert rep.errors == [], (p.name, [str(e) for e in rep.errors])
+    part = load(part_path)
+    uri = head["parts"][0]["uri"]
+    it, theirs = items_of(head), items_of(part)
+    st = "C:statement/Balance.err_le"
+    saving, cost = it["C:lemma/Balance.saving_le"], it["C:lemma/Balance.cost_le"]
+    # the spine lemmas, in the shape a crossing item has, each told in its part
+    for lemma in (saving, cost):
+        mine = theirs[lemma["id"]]
+        assert (lemma["lean"], lemma["says"], lemma["digest"], lemma["depth"]) == (
+            mine["lean"], mine["says"], mine["digest"], mine["depth"])
+        assert lemma["told-in"] == f"{uri}/C/lemma/{lemma['lean']}" and lemma["span"]["file"] == "Balance.lean"
+        assert (lemma["role-there"], lemma["why-there"]) == ("spine", mine["why"])
+        assert (lemma["role"], lemma["why"]) == ("spine", mine["why"])     # the head's fold took the part's role
+    assert (saving["automation"], saving["followed"]) == (["nlinarith"], "yes") and "followed" not in cost
+    # the component's offers stay the crossing items: the part's reach starts from them
+    comp = next(n for n in head["nodes"] if n["type"] == "component")
+    assert comp["offers"] == [st]
+    # uses, by rule: the statement names the copied lemmas it reaches in the part, so the spine's chain holds
+    assert it[st]["uses"] == ["C:lemma/Balance.saving_le", "C:lemma/Balance.cost_le"]
+    # the steps inside what the head now holds
+    assert it["C:step/the-product"]["inside"] == "C:lemma/Balance.saving_le"
+    assert it["C:step/adding-the-two"]["inside"] == st
+    assert it["C:step/the-product"]["span"] == {"file": "Balance.lean", "lines": "21-22"}
+    # the library result a held lemma leans on
+    rel = it["C:reliance/dividing-by-a-positive-number"]
+    assert (rel["stance"], rel["on"], rel["lean"], rel["used-by"]) == ("assumed", "dependency", ["div_le_iff"],
+                                                                      ["C:lemma/Balance.saving_le"])
+    assert rel["gives"] == theirs[rel["id"]]["gives"] and saving["leans-on"] == [rel["id"]]
+    # the hinge: every ground of it names an item the head holds; its `of` is the head's statement
+    h, ph = it["P:hinge/how-many-rounds"], theirs["P:hinge/how-many-rounds"]
+    assert h["of"] == [st] and h["where"] == [st]            # the definition that fixes the rounds does not cross
+    assert (h["quantity"], h["sides"], h["meets"], h["grounds"], h["confidence"]) == (
+        ph["quantity"], ph["sides"], ph["meets"], ph["grounds"], ph["confidence"])
+    assert h["told-in"] == f"{uri}/P/hinge/how-many-rounds"
+    # the claim the source contradicts goes up; the one the lines cannot settle stays in its part
+    claim = it["P:claim/the-cost-is-at-most-the-root"]
+    assert (claim["checked"], claim["by"], claim["mismatch"]) == ("contradicted", ["C:lemma/Balance.cost_le"],
+                                                                 "formula")
+    assert claim["about"] == "C:lemma/Balance.cost_le" and "P:claim/the-saving-shrinks" not in it
+    # the counts: the component gains its part's comment verdicts, and the head sums its components
+    want = {"declarations": 4, "reached": 4, "spine": 2, "comments": 6, "agrees": 3, "claim": 2, "nothing": 1,
+            "contradicted": 1}
+    assert comp["counts"] == want and head["counts"] == {"files": 1, "read": 1, **want}
+    # the fold was shown the spine first, the steps, the reliance, the hinge and the signals, and no Lean
+    sent = cp.asked("head")[0]
+    assert set(sent) == {"fabulam", "name", "components", "crossing", "yields", "steps", "reliances", "hinges",
+                         "signals"}
+    order = [sent["crossing"].index(x) for x in (st, "C:lemma/Balance.saving_le", "C:lemma/Balance.cost_le")]
+    assert order == sorted(order) and "role-there: spine" in sent["crossing"]
+    assert "how-many-rounds" in sent["hinges"] and "div_le_iff" in sent["reliances"]
+    assert "the proof chooses the number of rounds n" in sent["signals"]
+    assert "nlinarith [" not in "".join(sent.values()) and ":= by" not in "".join(sent.values())
+    # what the prompt adds to any request of the build, the head's fold with its asks too, is within the room kept
+    from enough import fabulam_prompts as FP
+    from enough.thym.moves import proof as P
+    from enough.thym.values import Value
+    for key, ins in cp.sent:
+        if ins:
+            vals = {k: Value("string", v) for k, v in ins.items()}
+            assert FP.user_chars(vals) <= P.request_chars(vals), key
+    # a head's stage may name a copied step, and a close stage says its job
+    assert it["C:part/adding-the-ceilings"]["steps"] == ["C:step/adding-the-two"]
+    assert it["C:part/adding-the-ceilings"]["job"].startswith("It puts the two ceilings together")
+    assert J.archive_state(proj, proj / "Balance")["state"] == "complete"
+
+
+def test_a_part_copied_again_replaces_its_own_copies_and_changes_nothing_else(balance_archive):
+    _proj, _cp, head_path, head, part_path = balance_archive
+    before = head_path.read_bytes()
+    up = HD.copy_upward(head_path, part_path)
+    assert head_path.read_bytes() == before                 # found again by told-in: the same copies, no byte moved
+    assert sorted(up["proof"]) == ["C:lemma/Balance.cost_le", "C:lemma/Balance.saving_le",
+                                   "C:reliance/dividing-by-a-positive-number", "C:step/adding-the-two",
+                                   "C:step/the-product", "P:claim/the-cost-is-at-most-the-root",
+                                   "P:hinge/how-many-rounds"]
+    assert (HD.HEAD_SPINE_FROM, HD.HEAD_SPINE) == ("target", 40)
+    # a part that no longer calls a lemma spine takes its copy back, with the step inside it and the hinge on it
+    doc = load(part_path)
+    for n in doc["nodes"]:
+        if n["id"] == "C:lemma/Balance.cost_le":
+            n["role"] = "support"
+            n.pop("why")
+    part_path.write_text(mc.dump(doc), encoding="utf-8")
+    up = HD.copy_upward(head_path, part_path)
+    it = items_of(load(head_path))
+    assert "C:lemma/Balance.cost_le" not in it and "P:hinge/how-many-rounds" not in it
+    assert it["C:statement/Balance.err_le"]["uses"] == ["C:lemma/Balance.saving_le"]
+    assert it["P:claim/the-cost-is-at-most-the-root"]["by"] == [
+        next(n["id"] for n in head["nodes"] if n["type"] == "component")]      # the part, where it is told
+
+
+def test_a_heads_fold_is_shown_the_spine_before_what_carries_most():
+    from enough.thym.moves import proof as P
+
+    def decl(kind: str, name: str, carries: int, **more) -> dict:
+        return {"id": f"C:{kind}/{name}", "type": kind, "lean": name, "reached": "yes", "depth": 1,
+                "carries": carries, "span": {"file": "X.lean", "lines": "1-2"}, **more}
+    items = [decl("lemma", f"book{k}", 100 - k) for k in range(60)]
+    items += [decl("lemma", "size_estimate", 0, **{"role-there": "spine", "depth": 3, "uses": ["C:definition/Data"]}),
+              decl("lemma", "star", 2, **{"role-there": "spine", "depth": 1}),
+              decl("definition", "Data", 1), decl("statement", "target", 9, depth=0)]
+    first, rest = P.head_shown(items)
+    assert [it["lean"] for it in first] == ["target", "star", "size_estimate", "Data"]
+    assert len(rest) == P.HEAD_CROSSING and [it["lean"] for it in rest[:2]] == ["book0", "book1"]
+    assert "the steps" in P.HEAD_CUTS and P.HEAD_CUTS[-1].startswith("the later sentences")
+
+
+def test_which_parts_give_their_spine_is_one_constant(monkeypatch):
+    """`HEAD_SPINE_FROM = "target"`: a part with no final theorem gives the head no spine. `"reached"`: every reached
+    part does, at most `HEAD_SPINE` lemmas in all."""
+    def lemma(name: str, carries: int) -> dict:
+        return {"id": f"C:lemma/{name}", "type": "lemma", "lean": name, "form": "lemma", "reached": "yes",
+                "depth": 2, "carries": carries, "role": "spine", "why": "Without it the bound has no size.",
+                "says": f"{name} holds.", "digest": name, "span": {"file": "Size.lean", "lines": "3-9"}}
+    crossing = {"id": "C:definition/Data", "type": "definition", "lean": "Data", "reached": "yes",
+                "span": {"file": "Size.lean", "lines": "1-2"}}
+    comp = {"id": "C:component/Size", "file": "Lib/Size.lean", "offers": ["C:definition/Data"]}
+    pdoc = {"id": "fabula/x--Size", "nodes": [dict(crossing), lemma("size_le", 3), lemma("loss_le", 5),
+                                              {"id": "C:step/s", "type": "step", "name": "S", "summary": "S.",
+                                               "stance": "opinion", "inside": "C:lemma/loss_le", "says": "It adds.",
+                                               "span": {"file": "Size.lean", "lines": "4-5"}, "confidence": "high"}]}
+
+    def copied() -> list[dict]:
+        doc = {"nodes": [{"id": "C:component/Size", "type": "component", "files": ["C:file/f"],
+                          "offers": ["C:definition/Data"]}, {"id": "C:file/f", "type": "file", "path": "Lib/Size.lean"},
+                         dict(crossing)]}
+        ids = HD._copy_proof(doc, pdoc, comp, "oes:fabula/x--Size")
+        assert ids == [n["id"] for n in doc["nodes"][3:]]
+        return doc["nodes"][3:]
+    assert copied() == []                                   # the part holds no target
+    monkeypatch.setattr(HD, "HEAD_SPINE_FROM", "reached")
+    got = copied()
+    assert [n["id"] for n in got] == ["C:lemma/loss_le", "C:lemma/size_le", "C:step/s"]          # by carries
+    assert got[0]["role-there"] == "spine" and got[0]["span"] == {"file": "Lib/Size.lean", "lines": "3-9"}
+    assert got[0]["told-in"] == "oes:fabula/x--Size/C/lemma/loss_le" and got[2]["inside"] == "C:lemma/loss_le"
+    monkeypatch.setattr(HD, "HEAD_SPINE", 1)
+    assert [n["id"] for n in copied()] == ["C:lemma/loss_le", "C:step/s"]

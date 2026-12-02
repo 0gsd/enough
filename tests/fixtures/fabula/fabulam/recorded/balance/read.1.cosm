@@ -1,0 +1,41 @@
+# HAND-RECORDED. A person wrote this answer for the tests on 2026-12-02, in the shape of a recorded candidate
+# (Thym 12.4). No model gave it. It stands in for the model's answer to the job `read` over own/Balance.lean.
+engine: model:hand-recorded
+recorded: by hand
+job: read
+tokens: 0
+seconds: 0
+output: |
+  declarations:
+    - lean: "Balance.Rounds"
+      says: 'For a real number x, a choice of rounds is a real number n with the square root of x at most n and n at most twice the square root of x.'
+      fields:
+        - {name: n, says: 'The number of rounds.'}
+        - {name: n_ge, says: 'The rounds are at least the square root of x.'}
+        - {name: n_le, says: 'The rounds are at most twice the square root of x.'}
+    - lean: "Balance.saving_le"
+      says: 'For every positive real number x and every choice of rounds n for x, x divided by n is at most the square root of x.'
+      role: spine
+      method: 'It moves n across the inequality, since n is positive, and a search tactic closes the product that is left.'
+      why: 'Without it nothing bounds the part that shrinks as the rounds grow. It is the side of the balance that does better with more rounds.'
+      followed: "yes"
+    - lean: "Balance.cost_le"
+      says: 'For every real number x and every choice of rounds n for x, n is at most twice the square root of x.'
+      role: spine
+      method: 'It is the upper end of the range that a choice of rounds carries.'
+      why: 'Without it nothing bounds the part that grows with the rounds. It is the side of the balance that does better with fewer rounds.'
+      followed: "yes"
+    - lean: "Balance.err_le"
+      says: 'For every positive real number x and every choice of rounds n for x, x divided by n plus n is at most 3 times the square root of x.'
+      quantifiers:
+        - {kind: for-all, what: 'positive real numbers x'}
+        - {kind: for-all, what: 'choices of rounds n for x'}
+      method: 'It adds the bound on the saving and the bound on the cost.'
+  steps:
+    - {slug: the-product, name: 'The product the search closes', inside: "Balance.saving_le", says: 'It is enough that x is at most the root of x times n. That holds because x is the root times the root, and n is at least the root.', lines: "21-22", confidence: high}
+    - {slug: adding-the-two, name: 'Adding the two bounds', inside: "Balance.err_le", says: 'The root of x and twice the root of x add to 3 times the root of x.', lines: "30-32", confidence: high}
+  reliances:
+    - {slug: dividing-by-a-positive-number, name: 'dividing by a positive number', lean: [div_le_iff], known-as: 'division and multiplication in an ordered field', field: 'ordered fields', case: 'a positive divisor', gives: 'For b positive, a divided by b is at most c exactly when a is at most c times b.'}
+  terms:
+    - {name: rounds, summary: 'How many times a procedure is repeated.'}
+  concepts: []

@@ -1,0 +1,37 @@
+# HAND-RECORDED. A person wrote this answer for the tests on 2026-12-02, in the shape of a recorded candidate
+# (Thym 12.4). No model gave it. It stands in for the model's answer to the job `pshort` over own/Balance.lean's fabulam, at expert.
+engine: model:hand-recorded
+recorded: by hand
+job: pshort
+tokens: 0
+seconds: 0
+output: |
+  body: |
+    The file proves one bound. For every positive real number x and every choice of rounds n for x, x divided by n plus n is at most 3 times the square root of x. A choice of rounds is a real number n with the square root of x at most n and n at most twice the square root of x. [C:statement/Balance.err_le, C:definition/Balance.Rounds]
+
+    ## The stages
+
+    The argument has four stages. The first is the reduction: the error is a sum of two parts, so it is enough to bound each part by a multiple of the root of x. The file's way is the obvious one. [C:part/what-must-be-bounded] The second stage bounds the saving: the part x over n is at most the root of x, because n is at least the root. [C:part/the-saving] The third stage bounds the cost: the part n is at most twice the root of x, the upper end of the range the rounds are held to. [C:part/the-cost] The fourth stage adds the two bounds, and the root of x and twice the root of x add to 3 times the root of x. [C:part/adding-the-ceilings, C:step/adding-the-two]
+
+    The spine has two lemmas, and the argument turns on both:
+
+    - Balance.saving_le says that x divided by n is at most the square root of x. Without it nothing bounds the part that shrinks as the rounds grow. It moves n across the inequality, since n is positive, and a search tactic closes the product that is left. [C:lemma/Balance.saving_le]
+    - Balance.cost_le says that n is at most twice the square root of x. Without it nothing bounds the part that grows with the rounds. [C:lemma/Balance.cost_le]
+
+    The search tactic in Balance.saving_le closes one step, and the reading followed that step by hand. It is enough that x is at most the root of x times n. That holds because x is the root times the root, and n is at least the root. Nothing was run to confirm it. [C:lemma/Balance.saving_le, C:step/the-product]
+
+    ## The hinge
+
+    The proof makes one trade, on the number of rounds n. The saving, x over n, falls as n grows, so the saving does better with many rounds, and it rests on Balance.saving_le. The cost is n itself, so the cost does better with few rounds, and it rests on Balance.cost_le. The file holds n between the root of x and twice the root of x, where each part is at most a fixed multiple of the root. At n equal to the root of x the saving and the cost are equal, and that is where the root of x in the bound comes from. We read this with medium confidence. [P:hinge/how-many-rounds, C:lemma/Balance.saving_le, C:lemma/Balance.cost_le]
+
+    ## What the proof delivers
+
+    The proof delivers the bound as stated, and no more: the sum is at most 3 times the root of x. The proof chooses the number of rounds n, any n from the root of x to twice the root of x. The best choice is n equal to the root of x, where the sum is 2 times the root of x, so the factor 3 is not the least the method could give. That factor is the sum of the two bounds: 1 from the saving and 2 from the cost. No hypothesis is known to be stronger than needed. [P:yield/what-the-proof-delivers, C:constant/the-factor-three]
+
+    A small case shows the sizes. Take x = 4, so the root of x is 2, and n = 2. Then 4 over 2 plus 2 is 4, and 3 times 2 is 6. [P:case/x-four-n-two]
+
+    The proof leans on one library result, division and multiplication in an ordered field, in the case of a positive divisor: for b positive, a divided by b is at most c exactly when a is at most c times b. [C:reliance/dividing-by-a-positive-number]
+
+    ## The comments
+
+    One comment is contradicted by the source. The note over Balance.cost_le says the part n is at most the square root of x, and the lemma gives twice the root. [P:claim/the-cost-is-at-most-the-root] A second note says that with more rounds the part x over n is smaller. The lemma under it bounds the part by the root of x and does not set two numbers of rounds against each other, so the lines shown cannot settle whether the note is false as written. [P:claim/the-saving-shrinks]

@@ -26,6 +26,12 @@ as an outline, never read by a model), copies the part's summary upward and ties
 lands beside the fabulam as `<name>.pshort-<density>-<YYYY-MM-DD-HHMM>.md` and is recorded in the fabulam's
 `shorts:` with its density and `entailed: apart`. The Lean is never read there.
 
+**What was read.** At every landing, before the fabulam's own checks are read, the job writes the catalog's
+`counts` by rule (0.9.2; `enough.fabulam.counts_of` does the count, `with_counts` writes it after `audit`): a
+file's at each program and when it is made whole, a head's after each part's summary has gone up and at its own two
+programs. A pshort's fourth fixed line is written from it, so `run_entail` counts first where a fabulam built by
+0.9.0 holds none.
+
 enough installs, builds and runs nothing of Lean, and no state, message or pshort written here says a proof is
 machine-checked: `checking` in every state is the sentence of `P:claim/checking`, as rules wrote it.
 
@@ -51,6 +57,11 @@ from .canon_derive import DeriveCancelled
 from .fabulac_job import BuildError, Runtime
 from .thym import Refusal
 from .thym.moves import proof as _proof
+
+try:                                                    # one function does the count (MacroCOSM OES 18.4.10)
+    from .fabulam import counts_of as _counts_of
+except ImportError:                                     # a tree whose own checks do not hold the count yet
+    _counts_of = None
 
 log = logging.getLogger("enough.fabulam_job")
 
@@ -317,11 +328,61 @@ def own_errors(text: str, dest: Path) -> list[str]:
     return [str(p) for p in _fabula.lint(vol).errors]
 
 
+def with_counts(text: str, *, filename: str) -> str:
+    """A fabulam's text with its catalog's `counts` as the rule gives them now: what was read, by rule, the ten
+    keys of `COUNT_KEYS` in their order. Written where it stands when the catalog holds one; else as a block after
+    `audit` (a head has none: after `atem`). Every other byte is kept. The same text when the count has not moved,
+    or when this tree has no `counts_of`."""
+    if _counts_of is None:
+        return text
+    doc = _macrocosm.yaml_load(text)
+    if not isinstance(doc, dict) or doc.get("flavour") != "fabulam":
+        return text
+    got = _counts_of({k: v for k, v in doc.items() if k != "nodes"},
+                     [n for n in doc.get("nodes") or [] if isinstance(n, dict)])
+    counts = {k: int(got[k]) for k in _proof.COUNT_KEYS}
+    if doc.get("counts") == counts and list(doc["counts"]) == list(counts):
+        return text
+    if "counts" in doc:
+        from . import dialectic as _dl
+        twin = _dl.twin_from_text(text, filename=filename)
+        twin.doc["counts"] = counts
+        return twin.render()
+    nl = "\r\n" if "\r\n" in text else "\n"
+    lines = text.splitlines(keepends=True)
+    if lines and not lines[-1].endswith(("\n", "\r")):
+        lines[-1] += nl
+    tops = [(i, m.group(1)) for i, line in enumerate(lines) if (m := _fj._TOP_KEY.match(line.lstrip("\ufeff")))]
+    names = [k for _i, k in tops]
+    after = next((k for k in ("audit", "atem") if k in names), None)
+    if after is not None:
+        k = names.index(after)
+        at = tops[k + 1][0] if k + 1 < len(tops) else len(lines)
+    else:
+        at = next((i for i, k in tops if k == "nodes"), len(lines))
+    block = [f"counts:{nl}"] + [f"  {k}: {v}{nl}" for k, v in counts.items()]
+    out = "".join(lines[:at] + block + lines[at:])
+    if _macrocosm.yaml_load(out) != {**doc, "counts": counts}:
+        raise RuntimeError(f"{filename}: counts could not be written without changing what it did not touch")
+    return out
+
+
+def recount(fab: Path) -> bool:
+    """A fabulam's file with its `counts` written again by rule (`with_counts`). True when the file changed."""
+    before = fab.read_bytes().decode("utf-8")
+    text = with_counts(before, filename=fab.name)
+    if text == before:
+        return False
+    _fj.write_atomic(fab, text)
+    return True
+
+
 def _land(t: Any, stage: str, dest: Path, word: str) -> None:
-    """A program's output written to the fabulam's file, its run in `derived.runs`; refused, and nothing written,
-    when the fabulam's own checks do not hold of it."""
+    """A program's output written to the fabulam's file, its run in `derived.runs` and its `counts` by rule;
+    refused, and nothing written, when the fabulam's own checks do not hold of it."""
     out = Path(t.outputs[OUTPUT.get(stage, "g")])
     text = _fj.with_run(out.read_text(encoding="utf-8"), _fj._run_entry(t, stage), filename=dest.name)
+    text = with_counts(text, filename=dest.name)
     errs = own_errors(text, dest)
     if errs:
         said = "; ".join(errs[:3]) + (f" (and {len(errs) - 3} more)" if len(errs) > 3 else "")
@@ -340,7 +401,7 @@ def _make_whole(fab: Path) -> list[str]:
     if d.get("completeness") == "full":
         return []
     d["completeness"] = "full"
-    text = twin.render()
+    text = with_counts(twin.render(), filename=fab.name)
     errs = own_errors(text, fab)
     if not errs:                                        # else not whole: the fabulam stays as the programs left it
         _fj.write_atomic(fab, text)
@@ -613,6 +674,7 @@ def run_archive_build(project_dir: Path, folder: Path, *, mode: str, why: str = 
             if part.is_file():
                 up = _head.copy_upward(head, part)
                 _head.tie_part(head, part)
+                recount(head)                           # the head's count follows what its part gave it
                 if up["moved"]:
                     raise RuntimeError(f"{c['file']} changed since the folder was surveyed ({up['moved'][0]} is not "
                                        "the declaration the head recorded); survey the folder again")
@@ -629,6 +691,7 @@ def run_archive_build(project_dir: Path, folder: Path, *, mode: str, why: str = 
             part = _head.part_path(head, c["file"])
             if part.is_file() and _head.refresh_neighbours(head, part):
                 _head.tie_part(head, part)
+                recount(head)
     final = archive_state(project_dir, folder, head=head)
     if refusal is None and not final["complete"] and final["exists"] and final["next"] == HEAD_STAGES[1]:
         rows = [_row("repo", "folder", folder), _row("h", "fabula", head)]
@@ -779,6 +842,14 @@ def run_entail(project_dir: Path, fab: Path, *, density: str | None = None, mode
         raise BuildError(f"{fab.name} is not a fabulam; a pshort is entailed from a fabulam", 404 if not doc else 400)
     if not doc.get("teaching"):
         raise BuildError(f"{fab.name} is an outline; a pshort is entailed once its stages have landed", 409)
+    if not isinstance(doc.get("counts"), dict) and recount(fab):
+        # a fabulam built by 0.9.0 holds no count of what was read, and a pshort's fourth line is written from
+        # it: the rule counts first. A part's head names the part's sha256, so the head is stamped again.
+        k = next((i for i in range(len(fab.parts) - 1, -1, -1) if fab.parts[i].endswith(_head.PARTS_SUFFIX)), None)
+        if k is not None:
+            above = Path(*fab.parts[:k]) / (fab.parts[k][: -len(_head.PARTS_SUFFIX)] + SUFFIX)
+            if above.is_file():
+                _head.stamp_parts(above)
     if density is None:
         prog: Any = program_path(PSHORT_FILE)
         checked, source, names = _fj._checked(prog), prog, list(DENSITIES)
@@ -849,5 +920,6 @@ def run_entail(project_dir: Path, fab: Path, *, density: str | None = None, mode
 
 
 __all__ = ["ARCHIVE_FILE", "AnswerFolder", "DENSITIES", "HEAD_LINE", "HEAD_STAGES", "PROGRAM_FILE", "PSHORT_FILE",
-           "STAGES", "STAGE_WORDS", "STATE_LINES", "agent_runtime", "archive_state", "own_errors", "fabulam_path", "file_state", "program_path", "pshort_program",
-           "pshorts", "run_archive_build", "run_entail", "run_file_build", "stages_for", "targets_by_rule"]
+           "STAGES", "STAGE_WORDS", "STATE_LINES", "agent_runtime", "archive_state", "own_errors", "fabulam_path",
+           "file_state", "program_path", "pshort_program", "pshorts", "recount", "run_archive_build", "run_entail",
+           "run_file_build", "stages_for", "targets_by_rule", "with_counts"]

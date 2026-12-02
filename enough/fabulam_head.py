@@ -16,6 +16,10 @@ Nothing here asks a model, and nothing here runs Lean. Four things:
   declarations in words (`says`, `quantifiers`, a structure's `fields`, the part's `role-there` and `why-there`),
   the part's component (`does`, `stages`, `counts`, `completeness`) and, from the part that holds a target, its
   yield and its worked example, each with `told-in`.
+- **The head tells the proof** (`copy_upward`, 0.9.2): from a part that holds a target the head also gains, by
+  rule, the part's spine lemmas, the steps inside what the head then holds, the library results those lean on, the
+  hinges grounded on them, and the claims the source contradicts, each with `told-in`. Which parts give their
+  spine is `HEAD_SPINE_FROM`.
 - **Tying a part in** (`tie_part`, `stamp_parts`): once a part's file is there, the head names it in `parts`
   (`{uri, path, sha256}`) and says `told-in` on its component and its crossing items. A head's survey names no part,
   because `parts-resolve` reads a part from disk.
@@ -43,6 +47,14 @@ LEVELS_UP = 12
 ENTRIES = ("target", "wording", "obtained", "licence")
 SAID = ("said", "said-by", "said-at")
 DECL_KINDS = _proof.DECL_KINDS
+#: Which parts give the head their spine: `"target"`, a part whose own file declares a final theorem; or
+#: `"reached"`, every reached part, at most `HEAD_SPINE` lemmas in all, by `carries`.
+HEAD_SPINE_FROM = "target"
+HEAD_SPINE = 40
+#: The kinds a part's proof goes up as, beside its crossing declarations, its yield and its worked example.
+COPIED = ("lemma", "step", "reliance", "hinge", "claim")
+#: A component's `counts` beyond the three its survey wrote first: its part's comment verdicts.
+VERDICT_KEYS = ("comments", "agrees", "claim", "nothing", "contradicted")
 
 
 def _sha(p: Path) -> str:
@@ -233,10 +245,209 @@ def _place(doc: dict, part_doc: dict) -> dict | None:
     return next((c for c in components(doc) if c["sha256"] == sha), None)
 
 
+def _verdicts(pdoc: dict) -> dict:
+    """A part's comment verdicts for its component: the part's own `counts` where it holds them, else counted here
+    from its `audit` by the same rule (a part built by 0.9.0 holds none)."""
+    had = pdoc.get("counts")
+    if isinstance(had, dict) and all(isinstance(had.get(k), int) for k in VERDICT_KEYS):
+        return {k: had[k] for k in VERDICT_KEYS}
+    rows = [r for r in pdoc.get("audit") or [] if isinstance(r, dict)]
+    claims = {it.get("id"): it for it in _items(pdoc) if _kind(it) == "claim"}
+    out = {"comments": len(rows), **{v: sum(1 for r in rows if r.get("verdict") == v)
+                                     for v in ("agrees", "claim", "nothing")}}
+    out["contradicted"] = sum(1 for r in rows if (claims.get(r.get("claim")) or {}).get("checked") == "contradicted")
+    return out
+
+
+def _derived(told: str, it: dict, default: float) -> dict:
+    return {"mode": "derived", "sources": [told],
+            "confidence": (it.get("provenance") or {}).get("confidence", default), "state": "known"}
+
+
+def _copy_proof(doc: dict, pdoc: dict, comp: dict, part_uri: str) -> list[str]:
+    """What a part that gives its spine adds to the head beside its crossing items (MacroCOSM OES 18.4.10, "A head
+    fabulam and its parts"; the 0.9.2 design's 2.2), by rule. Returns the ids of the head's copies of this part.
+
+    - each `C:lemma` of the part with `role: spine` and `reached: "yes"` that does not cross already, in the shape a
+      crossing item has;
+    - each `C:step` whose `inside` is an item the head now holds;
+    - each `C:reliance` on a dependency that an item the head now holds leans on;
+    - each `P:hinge` all of whose grounds, its own and its sides', name items the head now holds, its `of` the
+      head's statement;
+    - each `P:claim` the source contradicts (`checked: contradicted`, or `partial` with `false-as-written: "yes"`).
+
+    A copy says `told-in`, and is found again by it, so a part built again replaces its own copies; an id the head
+    holds from another part takes `-2`. `uses` is written as for crossing items: each head item told in the part
+    names the copied lemmas it reaches in the part without passing through another head item."""
+    nodes: list = doc["nodes"]
+    pitems = _items(pdoc)
+    prefix = part_uri + "/"
+    offers = set(comp["offers"])
+
+    def is_copy(n: Any) -> bool:
+        return isinstance(n, dict) and str(n.get("told-in") or "").startswith(prefix) and n.get("id") not in offers \
+            and _kind(n) in COPIED
+
+    old = {str(n["told-in"]): n for n in nodes if is_copy(n)}
+    old_ids = {n["id"] for n in old.values()}
+    taken = {n.get("id") for n in nodes if isinstance(n, dict) and not is_copy(n)}
+    mine = {it.get("lean"): it for it in pitems if _kind(it) in DECL_KINDS and it.get("lean")}
+    by_id = {n.get("id"): n for n in nodes if isinstance(n, dict) and not is_copy(n)}
+    #: the part's items the head holds, by the part's id: the crossing declarations first
+    held = {mine[n["lean"]]["id"]: n["id"] for n in by_id.values()
+            if _kind(n) in DECL_KINDS and n.get("lean") in mine and n.get("id") in offers}
+    crossing = dict(held)
+    holds_target = any(_kind(it) == "statement" for it in mine.values())
+    new: list[dict] = []
+
+    def put(base_id: str, told: str, up: dict) -> str:
+        was = old.get(told)
+        iid, k = (was["id"], 2) if was is not None else (base_id, 2)
+        while was is None and iid in taken:
+            iid, k = f"{base_id}-{k}", k + 1
+        taken.add(iid)
+        if was is not None and "made" in was:           # what the head's fold stamped on the copy stays on it
+            up = {**up, "made": was["made"]}
+        new.append({"id": iid, **{k2: v for k2, v in up.items() if v is not None}})
+        return iid
+
+    def span(it: dict) -> dict | None:
+        lines = (it.get("span") or {}).get("lines") if isinstance(it.get("span"), dict) else None
+        return {"file": comp["file"], "lines": lines} if lines else None
+
+    spine: list[dict] = []
+    if HEAD_SPINE_FROM == "reached" or holds_target:
+        spine = [it for it in mine.values() if _kind(it) == "lemma" and it.get("role") == "spine"
+                 and it.get("reached") == "yes" and it["id"] not in held]
+    if HEAD_SPINE_FROM == "reached":
+        others = sum(1 for n in by_id.values() if _kind(n) == "lemma" and n.get("told-in") and "role-there" in n
+                     and not any(n["id"] in c["offers"] for c in components(doc)))
+        spine = sorted(spine, key=lambda it: -int(it.get("carries") or 0))[: max(HEAD_SPINE - others, 0)]
+    lemma_ids: dict[str, str] = {}
+    for it in spine:
+        told = _proof.item_uri(part_uri, it["id"])
+        was = old.get(told) or {}
+        up = {"type": "lemma", "name": it["lean"],
+              "summary": f"The {it.get('form') or 'lemma'} {it['lean']}, a spine lemma of its part, stated here for "
+                         "the archive's argument.",
+              "stance": "observed", "lean": it["lean"], "form": it.get("form"), "span": span(it),
+              "digest": it.get("digest"), "says": None if _mc.is_pending(it.get("says")) else it.get("says"),
+              "reached": "yes", "depth": it.get("depth"), "carries": it.get("carries"), "role-there": "spine",
+              "why-there": it.get("why"), "role": was.get("role"), "why": was.get("why"),
+              "automation": it.get("automation"), "followed": it.get("followed"), "told-in": told,
+              "provenance": _derived(told, it, 1)}
+        held[it["id"]] = lemma_ids[it["id"]] = put(it["id"], told, up)
+    if HEAD_SPINE_FROM != "reached" and not holds_target:
+        return _swap(nodes, old, old_ids, new, {}, {})
+    for it in pitems:
+        if _kind(it) == "step" and it.get("inside") in held:
+            told = _proof.item_uri(part_uri, it["id"])
+            held[it["id"]] = put(it["id"], told, {
+                "type": "step", "name": it.get("name"), "summary": it.get("summary"), "stance": it.get("stance"),
+                "inside": held[it["inside"]], "says": it.get("says"), "span": span(it),
+                "confidence": it.get("confidence"), "told-in": told, "provenance": _derived(told, it, 0.35)})
+    leans: dict[str, list[str]] = {}
+    for it in pitems:
+        users = [held[u] for u in it.get("used-by") or [] if u in held]
+        if _kind(it) != "reliance" or it.get("on") != "dependency" or not users:
+            continue
+        told = _proof.item_uri(part_uri, it["id"])
+        rid = put(it["id"], told, {
+            "type": "reliance", "name": it.get("name"), "summary": it.get("summary"), "stance": "assumed",
+            "on": "dependency", "of": it.get("of") if it.get("of") in by_id else None, "lean": it.get("lean"),
+            "known-as": it.get("known-as"), "field": it.get("field"), "case": it.get("case"),
+            "gives": it.get("gives"), "used-by": users, "told-in": told, "provenance": _derived(told, it, 0.3)})
+        for u in users:
+            leans.setdefault(u, []).append(rid)
+    statements = [hid for pid, hid in crossing.items() if _kind(by_id[hid]) == "statement"] or \
+        [n["id"] for n in by_id.values() if _kind(n) == "statement"]
+
+    def grounds(rows: Any) -> list[dict]:
+        return [{**g, "of": held[g["of"]]} for g in rows or [] if isinstance(g, dict)]
+
+    for it in pitems:
+        if _kind(it) != "hinge" or not all(g.get("of") in held for g in _proof.hinge_grounds(it)):
+            continue
+        told = _proof.item_uri(part_uri, it["id"])
+        up = {k: v for k, v in it.items() if k not in ("id", "provenance", "made")}
+        up["of"] = list(statements)
+        up["where"] = [held[x] for x in it.get("where") or [] if x in held] or list(statements)
+        up["sides"] = [{**s, "grounds": grounds(s.get("grounds"))} for s in it.get("sides") or []
+                       if isinstance(s, dict)]
+        up["grounds"] = grounds(it.get("grounds"))
+        put(it["id"], told, {**up, "told-in": told, "provenance": _derived(told, it, 0.35)})
+    part_ids = {x.get("id"): x for x in pitems}
+    for it in pitems:
+        if _kind(it) != "claim" or not (it.get("checked") == "contradicted" or (
+                it.get("checked") == "partial" and it.get("false-as-written") == "yes")):
+            continue
+        told = _proof.item_uri(part_uri, it["id"])
+        up = {k: v for k, v in it.items() if k not in ("id", "provenance", "made")}
+        by = it.get("by") if isinstance(it.get("by"), list) else [it.get("by")]
+        # the declaration that bears on the claim, where the head holds it; else the part's component, where it
+        # is told
+        up["by"] = [held[x] for x in by if x in held] or [comp["id"]]
+        about = it.get("about")
+        if about in held:
+            up["about"] = held[about]
+        elif about in part_ids:
+            up["about"] = str(part_ids[about].get("lean") or part_ids[about].get("name") or about)
+        if span(it):
+            up["span"] = span(it)
+        put(it["id"], told, {**up, "told-in": told, "provenance": _derived(told, it, 0.5)})
+    # -- uses: a head item told in this part names the copied lemmas it reaches without passing another head item
+    p_uses = {it.get("id"): list(it.get("uses") or []) for it in pitems}
+    uses: dict[str, list[str]] = {}
+    for pid, hid in {**crossing, **lemma_ids}.items():
+        seen, todo, hit = {pid}, list(p_uses.get(pid, [])), []
+        while todo:
+            u = todo.pop(0)
+            if u in seen:
+                continue
+            seen.add(u)
+            if u in held:
+                if u in lemma_ids:
+                    hit.append(lemma_ids[u])
+                continue
+            todo += p_uses.get(u, [])
+        if hit:
+            uses[hid] = hit
+    return _swap(nodes, old, old_ids, new, uses, leans)
+
+
+def _swap(nodes: list, old: dict, old_ids: set, new: list[dict], uses: dict, leans: dict) -> list[str]:
+    """The head's nodes with a part's earlier copies replaced by its new ones, each in the place it had, and the
+    links to them (`uses`, `leans-on`) written again."""
+    told_new = {n["told-in"]: n for n in new}
+    for i in range(len(nodes) - 1, -1, -1):
+        n = nodes[i]
+        if isinstance(n, dict) and n.get("told-in") in old and n.get("id") in old_ids:
+            if n["told-in"] in told_new:
+                nodes[i] = told_new.pop(n["told-in"])
+            else:
+                del nodes[i]
+    nodes.extend(n for n in new if n["told-in"] in told_new)
+    mine = {n["id"] for n in new}
+    for n in nodes:
+        if not isinstance(n, dict) or n.get("id") in mine and _kind(n) != "lemma":
+            continue
+        for key, add in (("uses", uses), ("leans-on", leans)):
+            had = n.get(key) if isinstance(n.get(key), list) else []
+            want = [x for x in had if x not in old_ids] + [x for x in add.get(n.get("id"), [])]
+            want = list(dict.fromkeys(want))
+            if want != had:
+                if want:
+                    n[key] = want
+                else:
+                    n.pop(key, None)
+    return [n["id"] for n in new]
+
+
 def copy_upward(head: Path, part: Path) -> dict:
     """After a part lands, what the head gains from it, by rule (the design's 4.3, step 1). Returns `{crossing: [ids],
-    component, yields: [ids], moved: [ids]}`; `moved` lists the crossing declarations whose `digest` in the part is
-    not the one the head's survey recorded (the file changed since: survey the folder again)."""
+    component, yields: [ids], moved: [ids], proof: [ids]}`; `moved` lists the crossing declarations whose `digest`
+    in the part is not the one the head's survey recorded (the file changed since: survey the folder again);
+    `proof` lists what a part that gives its spine added beside them (`_copy_proof`)."""
     twin = _twin(head)
     doc = twin.doc
     pdoc = load(part)
@@ -273,7 +484,7 @@ def copy_upward(head: Path, part: Path) -> dict:
             target["does"] = line
         target["stages"] = [str(stages[s].get("name")) for s in pdoc.get("teaching") or [] if s in stages]
         target["counts"] = {"declarations": len(mine), "reached": len(reached),
-                            "spine": sum(1 for it in reached if it.get("role") == "spine")}
+                            "spine": sum(1 for it in reached if it.get("role") == "spine"), **_verdicts(pdoc)}
         target["completeness"] = str((pdoc.get("derived") or {}).get("completeness") or "outline")
     # the yield of each target the part holds, and its worked example, with told-in
     nodes = doc.get("nodes")
@@ -299,8 +510,11 @@ def copy_upward(head: Path, part: Path) -> dict:
             if old is None:
                 nodes.append(it)
             else:
+                if "made" in nodes[old]:                # what the head's fold stamped on the copy stays on it
+                    it["made"] = nodes[old]["made"]
                 nodes[old] = it
             out["yields"].append(it["id"])
+    out["proof"] = _copy_proof(doc, pdoc, comp, part_uri) if not out["moved"] else []
     if twin.changed:
         _dl.write_atomic(Path(head), twin.render())
     return out
@@ -375,6 +589,7 @@ def stamp_parts(head: Path) -> list[dict]:
     return parts
 
 
-__all__ = ["ENTRIES", "PARTS_SUFFIX", "SAID", "SUFFIX", "TOOLCHAIN_FILE", "catalog_alone", "components",
+__all__ = ["COPIED", "ENTRIES", "HEAD_SPINE", "HEAD_SPINE_FROM", "PARTS_SUFFIX", "SAID", "SUFFIX", "TOOLCHAIN_FILE",
+           "catalog_alone", "components",
            "copy_upward", "fabulam_path", "home", "load", "module_of", "part_path", "refresh_neighbours",
            "stamp_parts", "summary", "tie_part", "toolchain_root"]

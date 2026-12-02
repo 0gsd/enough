@@ -81,7 +81,7 @@
         { as: ['layout'], contract: ['target-confirmed', 'surface-answered', 'no-invention', 'footer', 'provenance'] },
         { as: ['line', 'overview', 'manual'], contract: ['coverage', 'no-invention', 'quotes-held', 'uses-told', 'footer', 'provenance'] },
         { as: ['cases'], contract: ['cases-whole', 'provenance'] },
-        { as: ['expert', 'student', 'everyone'], contract: ['cites-resolve', 'every-sentence-cited', 'yield-cited', 'teaching-followed', 'no-up-to', 'example-worked', 'nothing-added', 'checking-told', 'confidence-told', 'symbols-worded', 'apart', 'length', 'footer', 'provenance'] }],
+        { as: ['expert', 'student', 'everyone'], contract: ['cites-resolve', 'every-sentence-cited', 'yield-cited', 'teaching-followed', 'spine-cited', 'no-up-to', 'example-worked', 'nothing-added', 'checking-told', 'confidence-told', 'symbols-worded', 'apart', 'length', 'footer', 'provenance'] }],
       scaffoldWhen: [{ as: ['expert', 'student', 'everyone'], scaffold: null }, { as: ['line', 'overview', 'manual'], scaffold: 'uses-outline' }, { as: ['code'], scaffold: null }, { as: ['cases'], scaffold: 'cases-file' }, { as: ['layout'], scaffold: null }] },
     trace: { gives: ['trace'] },
     uncovered: { gives: ['list of item'], contract: [], modifiers: {}, since: 1 },

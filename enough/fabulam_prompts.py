@@ -20,6 +20,11 @@ items; the shape of the answer is shown once, in the user message. Common to all
 copy Lean but a declaration's name; say `{pending: "…"}` where you do not know, never a guess; every `yes` and `no`
 in quotes. No prompt says a proof is machine-checked, verified or certified, and the entailer is told never to.
 
+Since 0.9.2 three things are asked in the user message, each a constant here, since the fold's system prompts are
+at their 2,000 characters: `HINGE_ASK` (a hinge, in the fold of a file and of a head, beside the by-rule `signals`
+of where to look), `JOB_ASK` (what a tool, side or close stage is for) and `FOLLOWED_ASK` (in the read: whether a
+step a search tactic closes was followed by hand). None adds a request or a key to a recorded run.
+
 The reader of the proof never sees a comment: `blank_comments` (by rule, every line kept at its number) is
 `enough.thym.moves.proof`'s, since the move must blank the Lean before the request exists; it is named here too.
 
@@ -102,6 +107,13 @@ reliances:
 terms: [{name: even, summary: 'A whole number that is twice a whole number.'}]
 concepts: []"""
 
+#: Asked in the read's user message, of a declaration whose outline lists `automation`. It is the reader's word,
+#: and nothing was run.
+FOLLOWED_ASK = ("A lemma or final theorem whose outline lists automation (a search tactic closes part of its proof) "
+                "may take followed: \"yes\", partial or \"no\": whether you followed by hand what the tactic closes. "
+                "Say \"yes\" or partial only with a step under steps, inside that declaration, that writes down what "
+                "you followed, with its lines. It is your reading: nothing was run.")
+
 WINDOW_SHAPE = """notes:
   - 'Lines 120-180 bound the middle sum by splitting it at the square root.'
 steps: []
@@ -131,6 +143,8 @@ def read_messages(contract: dict, inputs: dict) -> list[dict]:
     if code:
         user += f"\nThe Lean, comments blanked, lines numbered:\n```\n{code}\n```\n"
     user += f"\nAnswer in this shape (the values are examples):\n```yaml\n{shape}\n```\n{QUOTING}"
+    if not window:
+        user += f"\n{FOLLOWED_ASK}"
     return _with_failed([{"role": "system", "content": READ_SYSTEM}, {"role": "user", "content": user}], inputs)
 
 
@@ -157,11 +171,12 @@ COMMENTS_SYSTEM = (
     "piece of history, a judgement). Then add claim: {slug, name, says (what the comment says), about (the lean of "
     "the declaration it is about, or a few words), checked}. checked is \"yes\" (a Lean statement of the file bears "
     "it out in full; add by, that declaration's lean), \"partial\" (in part; add by, short-of, mismatch, "
-    "false-as-written \"yes\" or \"no\"), \"contradicted\" (the Lean shows otherwise; add by, mismatch) or "
+    "false-as-written \"yes\", \"no\", or perhaps only where the lines shown cannot settle it), \"contradicted\" "
+    "(the Lean shows otherwise; add by, mismatch) or "
     "\"not-checkable\" (Lean could bear it out neither way). mismatch is formula, hypothesis, name, numbering or "
     "inference; numbering is a comment that points at a step or a lemma by a number the file does not have.\n"
     "Set each comment against the Lean it stands over, not against what you expect. Do not soften: a comment whose "
-    "conclusion does not follow is contradicted, or false-as-written \"yes\".\n"
+    "conclusion does not follow is contradicted, or false-as-written \"yes\", never perhaps.\n"
     "Also list works, people and aims that a comment names, each {slug, name, summary, lines}; an aim is what the "
     "work sets out to prove, as the comment says it.\n" + COMMON)
 
@@ -310,7 +325,7 @@ HEAD_SYSTEM = (
     + _STAGES_BODY +
     "- roles: [{of, role, why}] for a crossing lemma whose role in the whole differs from its role in its part; a "
     "spine lemma says why.\n"
-    "A stage's steps are ids of crossing declarations. Never \"up to\". " + COMMON)
+    "A stage's steps are ids of the items shown. Never \"up to\". " + COMMON)
 
 STAGES_SHAPE = """stages:
   - slug: what-must-be-found
@@ -327,8 +342,46 @@ STAGES_SHAPE = """stages:
 teaching: [what-must-be-found, adding-the-halves]
 readings:
   - {slug: the-half-is-named, name: 'The half is named', summary: 'The proof works because it names the half outright.', of: [adding-the-halves], grounds: [{of: C:step/the-witness, lines: "21-22"}], confidence: high}
+hinges:
+  - slug: how-many-rounds
+    name: How many rounds
+    of: [C:statement/Balance.err_le]
+    quantity: 'the number of rounds'
+    where: [C:definition/Balance.Rounds]
+    says: 'The saving is x over the rounds and falls as they grow; the cost is the rounds themselves and grows.'
+    plain: 'More rounds save more, and more rounds cost more.'
+    sides:
+      - {what: 'the saving', wants: more, gives: 'x divided by the rounds', grounds: [{of: C:lemma/Balance.saving_le, lines: "19-22"}]}
+      - {what: 'the cost', wants: less, gives: 'the rounds themselves', grounds: [{of: C:lemma/Balance.cost_le, lines: "25-26"}]}
+    meets: 'At the square root of x the two are equal. That is where the root in the bound comes from.'
+    grounds: [{of: C:statement/Balance.err_le, lines: "30-31"}]
+    confidence: medium
 decisions: []
 atem: {line: '…', focus: '…', push: '…', pull: '…'}"""
+
+#: What the fold is asked of a hinge, in the user message of the stages request and of the head's. The by-rule
+#: `signals` say where to look; no rule can tell that a proof has a hinge, and none asks for one.
+HINGE_ASK = (
+    "Hinges. A hinge is a trade the proof makes on one quantity: one side of the argument does better as the "
+    "quantity grows, another does worse, and the proof fixes the quantity where the two meet. Look at each thing "
+    "under signals, and at every range the items put on a number. Ask what the argument would lose if it were "
+    "larger, what if it were smaller, and which items say so. Write a hinge only when you can name both sides and "
+    "ground each on different items: {slug, name, says, plain, of, quantity, where, sides: [{what, wants: more | "
+    "less, gives, grounds: [{of, lines}]}], meets, grounds: [{of, lines}], regime, confidence}. gives is what that "
+    "side contributes, written as a function of the quantity. meets is where the two balance and what that fixes "
+    "in the result. plain is the trade with no mathematics. confidence is high only if you could defend both "
+    "sides line by line, and never when a side rests on a step that a search tactic closed and nobody followed. "
+    "Where the proof makes no such trade, write hinges: [].")
+
+#: What the fold is asked of a stage's job.
+JOB_ASK = ("A stage of word tool, side or close also takes job: one plain sentence on what the stage is for in the "
+           "argument as a whole, not how it works. No symbol and no one-letter name.")
+
+
+def _asks(inputs: dict) -> str:
+    signals = _text(inputs, "signals")
+    return (f"{JOB_ASK}\n\n{HINGE_ASK}" + (f"\nSignals (found by rule: where to look, not what to find):\n{signals}"
+                                          if signals else ""))
 
 
 #: How the atem's line is counted, said in the request: a model cannot count the words of a formula by eye.
@@ -338,7 +391,8 @@ ATEM_COUNT = ("The atem's line is counted by rule: every run of letters or of di
 
 def stages_messages(contract: dict, inputs: dict) -> list[dict]:
     user = (f"The proof: {_text(inputs, 'name')}.\n\nIts items:\n```yaml\n{_text(inputs, 'items')}```\n\n"
-            f"Answer in this shape (the values are examples):\n```yaml\n{STAGES_SHAPE}\n```\n{QUOTING}\n{ATEM_COUNT}")
+            f"Answer in this shape (the values are examples):\n```yaml\n{STAGES_SHAPE}\n```\n{QUOTING}\n{ATEM_COUNT}"
+            f"\n{_asks(inputs)}")
     return _with_failed([{"role": "system", "content": STAGES_SYSTEM}, {"role": "user", "content": user}], inputs)
 
 
@@ -357,13 +411,17 @@ def head_messages(contract: dict, inputs: dict) -> list[dict]:
     if notes:
         user += f"\nNotes on its parts, from the rounds before:\n```yaml\n{notes}```\n"
     user += f"\nThe declarations that cross between parts:\n```yaml\n{_text(inputs, 'crossing')}```\n"
+    for key, label in (("steps", "Steps inside them"), ("reliances", "Library results they lean on"),
+                       ("hinges", "Hinges a part found")):
+        if _text(inputs, key):
+            user += f"\n{label}:\n```yaml\n{_text(inputs, key)}```\n"
     if yields:
         user += f"\nWhat the final theorems' proofs deliver:\n```yaml\n{yields}```\n"
     if rnd:
         user += "\nAnswer with the YAML mapping only:\nnotes:\n  - '…'\n"
         return _with_failed([{"role": "system", "content": ROUND_SYSTEM}, {"role": "user", "content": user}], inputs)
     user += (f"\nAnswer in this shape (the values are examples), with roles: [] where you judge no lemma "
-             f"differently:\n```yaml\n{STAGES_SHAPE}\nroles: []\n```\n{QUOTING}\n{ATEM_COUNT}")
+             f"differently:\n```yaml\n{STAGES_SHAPE}\nroles: []\n```\n{QUOTING}\n{ATEM_COUNT}\n{_asks(inputs)}")
     return _with_failed([{"role": "system", "content": HEAD_SYSTEM}, {"role": "user", "content": user}], inputs)
 
 
@@ -384,21 +442,28 @@ PSHORT_COMMON = (
     "Never \"up to\".\n"
     "- Hedge what is of low confidence (may, perhaps, seems, we read). Tell an open question as open.\n"
     "- Cite every id listed under must.\n"
+    "- A list may follow a line that ends in a colon; close each item, or the last, with its ids.\n"
     "Write the body alone, as markdown in paragraphs. No title and no footer: rules write those.\n")
 
 PSHORT_BRIEFS = {
     "expert": (
         "The reader is a mathematician in the field. Order: the logic, the stages by number. It must hold: the "
         "statement in full; the fit with the public wording, where there is one; the yield with its as-statement, "
-        "needs, chooses and slack; every spine lemma by its Lean name with its why; each reliance by its known "
-        "name and the case used; any comment the Lean contradicts; the open questions. 500 to 900 words."),
+        "needs, chooses and slack; every spine lemma cited, by its name in the source, and the ones the argument "
+        "turns on told with their why; of a spine lemma that a search tactic closes (automation), whether its "
+        "step was followed; each hinge, both sides by the lemmas they rest on, and where they meet; each reliance "
+        "by its known name and the case used; any comment the Lean contradicts; the open questions. 500 to 900 "
+        "words."),
     "student": (
         "The reader has had a first course in the subject. Order: the logic, the stages by number. Define each "
         "term at first use, from the terms and concepts. For each stage give its says and its key lemma, and one "
-        "reading where there is one. Give the worked example. 500 to 800 words."),
+        "reading where there is one. Tell each hinge: what is traded, and why neither side can have its way. "
+        "Give the worked example. 500 to 800 words."),
     "everyone": (
-        "The reader has no mathematics. Order: the teaching order, the reduction first. For each stage tell its "
-        "plain together with its plain-if, in your own flow. Give exactly one worked example, the worked case, "
+        "The reader has no mathematics. Order: the teaching order, the reduction first. Tell the reduction and "
+        "each main stage by its plain together with its plain-if, one by one, in your own flow. Tool, side and "
+        "close stages that carry a job may be told together in one paragraph, each by its job, each cited. Tell "
+        "each hinge by its plain. Give exactly one worked example, the worked case, "
         "with its numbers and no others. Tie every symbol to its words at first use (\"call it k\"), or use no "
         "symbols. Say why it matters only from the aim, work and concept items. Say what is open last. 350 to 600 "
         "words."),
@@ -448,6 +513,7 @@ def user_chars(inputs: dict) -> int:
 #: fabulam job, so that the host asks the next builder.
 PROMPTS: dict[str, Any] = {"derive": messages, "construe": messages, "entail": messages}
 
-__all__ = ["BUILDERS", "COMMENTS_SYSTEM", "FIT_SYSTEM", "HEAD_SYSTEM", "JOBS", "PROMPTS", "PSHORT_BRIEFS",
+__all__ = ["BUILDERS", "COMMENTS_SYSTEM", "FIT_SYSTEM", "FOLLOWED_ASK", "HEAD_SYSTEM", "HINGE_ASK", "JOBS", "JOB_ASK",
+           "PROMPTS", "PSHORT_BRIEFS",
            "PSHORT_COMMON", "READ_SYSTEM", "SHAPE_CHARS", "STAGES_SYSTEM", "STEPS", "SYSTEMS", "YIELD_SYSTEM",
            "blank_comments", "messages", "pshort_system", "step", "user_chars"]
