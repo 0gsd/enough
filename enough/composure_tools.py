@@ -556,6 +556,9 @@ def run_scaffold_from_plectrum(project_dir: Path, call: Any) -> Any:
     if plan.kept_plecs:
         lines.append(f"- plecs the person wrote, kept as theirs (propose a change, do not "
                      f"make it): {_names(plan.kept_plecs)}")
+    if plan.kept_as:
+        lines.append(f"- boxes whose as the person chose, kept as theirs (propose a change, "
+                     f"do not make it): {_names(plan.kept_as)}")
     lines.append(f"The plectrum is at {side_rel}. The person writes every box's text.")
     out = _ok(name, rel, "\n".join(lines))
     out.side_effects = _emit(result)

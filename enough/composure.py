@@ -63,6 +63,7 @@ from __future__ import annotations
 
 import copy
 import datetime as _dt
+import hashlib
 import html as _html
 import json
 import logging
@@ -71,7 +72,7 @@ import re
 import secrets
 import threading
 import unicodedata
-from collections import deque
+from collections import OrderedDict, deque
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
@@ -278,6 +279,8 @@ _MODULE_ID_RE = re.compile(r"^m[0-9a-z]{1,15}$")
 _STROKE_ID_RE = re.compile(r"^s[0-9a-z]{1,15}$")
 _DATA_ATTR_RE = re.compile(r"^data-[a-z][a-z0-9-]{0,40}$")
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+#: A UTC time as `_now_iso` writes it (and the scaffold state's `locked`).
+_STAMP_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 _SLUG_STRIP_RE = re.compile(r"[^a-z0-9]+")
 
 
@@ -942,9 +945,13 @@ class Module:
     # `300w`); `state` one of `BOX_STATES`; `as_` what the box is on the
     # finished thing (the plectrum's `as`: `title`, `headline`, `lede` …;
     # empty reads as `body`). On disk `data-as`, in an op and the model `as`.
+    # `as_by` (0.9.2) who last set `as`, as `plec_by` is for the plec:
+    # `person`, `readvisor`, or empty when nothing says (a file older than
+    # 0.9.2, or `as` brought in from a state file, which does not record it).
     frame: str = ""
     kind: str = ""
     as_: str = ""
+    as_by: str = ""
     shape: str = ""
     plec: str = ""
     plec_by: str = ""
@@ -992,6 +999,10 @@ class Composure:
     #: by a newer enough survives a round trip through an older one.
     meta_extra: dict[str, str] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
+    #: 0.9.2: the boxes this read brought inside their frames (`clamp_boxes`
+    #: on load). Never written; the page turns the count into one sentence,
+    #: and the next saved batch writes the clamped places.
+    clamped: list[str] = field(default_factory=list)
 
     def module(self, module_id: str) -> Module | None:
         return next((m for m in self.modules if m.id == module_id), None)
@@ -1027,7 +1038,7 @@ _KNOWN_MODULE_ATTRS = {
     "data-url", "data-article", "data-install", "data-refresh", "data-cache",
     "data-speaker", "data-speaker-kind", "data-turn",
     "data-frame", "data-kind", "data-shape", "data-plec", "data-plec-by",
-    "data-target", "data-state", "data-as",
+    "data-target", "data-state", "data-as", "data-as-by",
 }
 
 #: The scaffold fields in the order `dumps` writes them (attribute, field).
@@ -1035,6 +1046,7 @@ _SCAFFOLD_ATTRS: tuple[tuple[str, str], ...] = (
     ("data-frame", "frame"), ("data-kind", "kind"), ("data-shape", "shape"),
     ("data-plec", "plec"), ("data-plec-by", "plec_by"),
     ("data-target", "target"), ("data-state", "state"), ("data-as", "as_"),
+    ("data-as-by", "as_by"),
 )
 _KNOWN_PAGE_ATTRS = {"data-n", "data-date", "data-filed"}
 
@@ -1211,6 +1223,8 @@ class _CompParser(HTMLParser):
         for attr, name in _SCAFFOLD_ATTRS:
             limit = MAX_ATTR_CHARS if name == "plec" else (BOX_AS_CHARS if name == "as_" else 16)
             setattr(m, name, _clean_text(attrd.get(attr), limit))
+        if m.as_by not in AUTHORS:
+            m.as_by = ""
         m.extra = _extra_attrs(attrd, _KNOWN_MODULE_ATTRS)
         self._module = m
 
@@ -1301,6 +1315,15 @@ class _CompParser(HTMLParser):
             c.modified = c.created
         if not c.generator:
             c.generator = _generator()
+        # 0.9.2 (the owner: "Clamp on load too"): a box past its frame is
+        # brought inside, as every other load-time repair here is made: in
+        # memory, said (`warnings`, `clamped`), and written by the next saved
+        # batch, never by the read itself.
+        c.clamped = clamp_boxes(c)
+        if c.clamped:
+            c.warnings.append(
+                f"{len(c.clamped)} scaffold-box(es) stood outside their frame "
+                f"and were brought inside it: {', '.join(c.clamped)}.")
         return c
 
 
@@ -1665,6 +1688,7 @@ def module_model(m: Module) -> dict[str, Any]:
             "target": m.target or None,
             "state": m.state or None,
             "as": m.as_ or None,
+            "as_by": m.as_by or None,
         },
         "speaker": m.speaker or None,
         "speaker_kind": m.speaker_kind or None,
@@ -1706,6 +1730,9 @@ def model(comp: Composure) -> dict[str, Any]:
         ],
         "meta": dict(comp.meta_extra),
         "warnings": list(comp.warnings),
+        # 0.9.2: how many boxes this read brought inside their frames (0 when
+        # none); the page says it once, in a sentence.
+        "clamped": len(comp.clamped),
         "caps": dict(CAPS),
     }
 
@@ -2174,10 +2201,12 @@ def _set_scaffold_fields(comp: Composure, m: Module, op: dict[str, Any],
     """The plecholder's and the frame's own fields. Who set the plec is
     derived from the op's source (`ui` is the person, anyone else the
     readvisor), so `plec_by` is never sent; `state` is the person's mark."""
-    if "plec_by" in op:
-        raise ComposureError(
-            "plec_by is not sent — it records who last set the plec, and "
-            "enough derives it from who sent the op.")
+    for key in ("plec_by", "as_by"):
+        if key in op:
+            what = "plec" if key == "plec_by" else "as"
+            raise ComposureError(
+                f"{key} is not sent — it records who last set the {what}, and "
+                f"enough derives it from who sent the op.")
     present = [k for k in _SCAFFOLD_KEYS if k in op]
     if not present:
         return
@@ -2227,6 +2256,7 @@ def _set_scaffold_fields(comp: Composure, m: Module, op: dict[str, Any],
                 f"finished thing: {', '.join(BOX_AS)} (got {as_!r}). Send '' "
                 f"for body.")
         m.as_ = as_
+        m.as_by = ("person" if source == "ui" else "readvisor") if as_ else ""
     if "plec" in op:
         m.plec = _clean_text(op["plec"], MAX_ATTR_CHARS)
         m.plec_by = ("person" if source == "ui" else "readvisor") if m.plec else ""
@@ -2314,10 +2344,13 @@ def _op_update_module(comp: Composure, op: dict[str, Any],
         elif mtype != m.type and mtype == BOX:
             m.kind, m.state = "text", "empty"
         m.type = mtype
+    before = (m.x, m.y, m.w, m.h)
     for key in ("x", "y", "w", "h"):
         if key in op:
             value = round(_num(op[key], getattr(m, key)), 2)
             setattr(m, key, max(1.0, value) if key in ("w", "h") else value)
+    if m.type == BOX and any(k in op for k in ("w", "h")):
+        _hold_resize(comp, m, before)
     if "z" in op:
         m.z = int(_num(op["z"], m.z))
     if "cur" in op:
@@ -2844,6 +2877,135 @@ def scaffold_locked(comp: Composure) -> bool:
     return comp.scaffold is not None and bool(comp.scaffold.get("locked"))
 
 
+# -- a box stays on its frame (0.9.2, the owner: "Clamp on load too") --------
+#
+# The page's gestures keep a box on its frame (`compBoxClamp` for a move,
+# `compResizeRect` for a resize, in index.html); the server holds the same
+# two rules, so a readvisor's op, a hand-edited file or an old one cannot
+# leave a box outside either. A move: the box's top-left stays in
+# [frame.x, max(frame.x, frame.x + frame.w - box.w)] (and the same for y), so
+# a box wider than its frame sits at the frame's left edge and keeps its
+# size. A resize: a box may always shrink; it grows only up to the frame's
+# edge on the side that moved, and a box already larger than that keeps the
+# size it had. A locked scaffold is a record and is never clamped.
+
+def _frame_of(comp: Composure, m: Module) -> Module | None:
+    f = comp.module(m.frame) if m.type == BOX and m.frame else None
+    return f if f is not None and f.type == FRAME else None
+
+
+def _hold_resize(comp: Composure, m: Module, before: tuple[float, float, float, float]) -> None:
+    """`compResizeRect`'s bound, on the box's new rectangle: a side that grew
+    stops at the frame. The side that moved is the near one (x or y) when the
+    far edge stayed where it was, else the far one."""
+    f = _frame_of(comp, m)
+    if f is None or scaffold_locked(comp):
+        return
+    ox, oy, ow, oh = before
+    for pos, size, old_pos, old_size, f_pos, f_size in (
+            ("x", "w", ox, ow, f.x, f.w), ("y", "h", oy, oh, f.y, f.h)):
+        new_pos, new_size = getattr(m, pos), getattr(m, size)
+        if new_size <= old_size:
+            continue
+        far = old_pos + old_size
+        if new_pos != old_pos and abs(new_pos + new_size - far) < 0.01:
+            held = min(new_size, max(old_size, far - f_pos))
+            setattr(m, size, round(held, 2))
+            setattr(m, pos, round(far - held, 2))
+        else:
+            held = min(new_size, max(old_size, f_pos + f_size - new_pos))
+            setattr(m, size, round(held, 2))
+
+
+def clamp_boxes(comp: Composure, *, locking: bool = False) -> list[str]:
+    """Bring every scaffold-box that stands past its frame inside it by the
+    move rule (its size kept), and return the ids moved. A box on no frame,
+    and every box of a locked scaffold, stays where it is (`locking`: the
+    batch that closes the lock, whose boxes are still held)."""
+    if comp.scaffold is None or (scaffold_locked(comp) and not locking):
+        return []
+    moved: list[str] = []
+    for m in comp.modules:
+        f = _frame_of(comp, m)
+        if f is None:
+            continue
+        x = round(_clamp(m.x, f.x, max(f.x, f.x + f.w - m.w)), 2)
+        y = round(_clamp(m.y, f.y, max(f.y, f.y + f.h - m.h)), 2)
+        if (x, y) != (m.x, m.y):
+            m.x, m.y = x, y
+            moved.append(m.id)
+    return moved
+
+
+# -- who wrote a plec or an `as`, after an undo (0.9.2) ----------------------
+#
+# Every batch over HTTP is the page's (`ui`), and a `ui` op that sets a plec
+# or an `as` marks it the person's. An undo or a redo is such a batch: it
+# puts back words someone else may have written. The page cannot say who (a
+# client never names a source or an author), so the server answers from its
+# own record: each batch notes, before and after it runs, who wrote each
+# box's plec and `as` as the file says. When a `ui` batch sets a box's plec
+# or `as` to a value this record holds for that box with another author, the
+# value keeps that author. A page can only ever send words; the only way to
+# make them read as the readvisor's is to send back, on the same box, words
+# the readvisor wrote there. The record lives in memory, per file, like the
+# rev history; after a restart an undo of a change made before it reads as
+# the person's, as before 0.9.2.
+
+#: Who sets a plec or an `as`. Empty means nothing says.
+AUTHORS: tuple[str, ...] = ("person", "readvisor")
+_AUTHORSHIP: dict[str, "OrderedDict[tuple[str, str, str], str]"] = {}
+_AUTHORSHIP_LIMIT = 4000
+
+
+def _authored(m: Module) -> tuple[tuple[str, str, str], ...]:
+    return (("plec", m.plec, m.plec_by), ("as", m.as_, m.as_by))
+
+
+def _value_key(mid: str, what: str, value: str) -> tuple[str, str, str]:
+    return (mid, what, hashlib.sha1(value.encode("utf-8")).hexdigest())
+
+
+def _note_authors(path: Path, comp: Composure) -> None:
+    key = str(path.resolve())
+    with _LOCKS_GUARD:
+        ring = _AUTHORSHIP.setdefault(key, OrderedDict())
+        for m in comp.modules:
+            if m.type != BOX:
+                continue
+            for what, value, who in _authored(m):
+                if value:
+                    k = _value_key(m.id, what, value)
+                    ring[k] = who if who in AUTHORS else ""
+                    ring.move_to_end(k)
+        while len(ring) > _AUTHORSHIP_LIMIT:
+            ring.popitem(last=False)
+
+
+def _restore_authors(path: Path, before: Composure, after: Composure) -> None:
+    """For the person's batch: a plec or `as` it set that the record holds
+    for that box with another author keeps that author."""
+    key = str(path.resolve())
+    with _LOCKS_GUARD:
+        ring = dict(_AUTHORSHIP.get(key) or {})
+    if not ring:
+        return
+    for m in after.modules:
+        if m.type != BOX:
+            continue
+        b = before.module(m.id)
+        was = {what: (value, who) for what, value, who in _authored(b)} if b is not None else {}
+        for what, value, who in _authored(m):
+            if not value or who != "person" or was.get(what) == (value, who):
+                continue
+            known = ring.get(_value_key(m.id, what, value))
+            if known is not None and known != "person":
+                if what == "plec":
+                    m.plec_by = known
+                else:
+                    m.as_by = known
+
+
 def _check_scaffold_lock(comp: Composure, op: dict[str, Any], name: str) -> None:
     if not scaffold_locked(comp) or name == "accept_fix":
         return
@@ -3188,6 +3350,8 @@ def apply_ops(
     project_dir: Path | None = None,
     rel_path: str = "",
     carried_plec_by: dict[str, str] | None = None,
+    carried_as: Iterable[str] | None = None,
+    carried_lock_at: str | None = None,
 ) -> OpsResult:
     """Apply a batch of ops to the composure at `path`, atomically.
 
@@ -3232,8 +3396,13 @@ def apply_ops(
             changed_since(path, int(base_rev), file_rev) if stale else []
         )
 
+        # The boxes this read brought inside their frames are written now,
+        # with the batch, and named as changed so another open canvas
+        # refreshes them.
+        changed: list[str] = list(comp.clamped)
+        comp.clamped = []
+        _note_authors(path, comp)
         draft = copy.deepcopy(comp)
-        changed: list[str] = []
         for i, op in enumerate(ops):
             try:
                 for mid in _apply_one(draft, op, source):
@@ -3250,10 +3419,33 @@ def apply_ops(
         # harness stays the readvisor's when the person brings it in. Python
         # only: no HTTP body reaches this, and it only names who wrote a plec
         # that is already there.
+        if source == "ui":
+            _restore_authors(path, comp, draft)
         for mid, who in (carried_plec_by or {}).items():
             m = draft.module(mid)
             if m is not None and m.type == BOX and m.plec and who in ("readvisor", "person"):
                 m.plec_by = who
+        # 0.9.2: a state file does not say who set a box's `as`, so an `as`
+        # it brought reads as nobody's (not the person's): Python only, like
+        # the plecs above.
+        for mid in carried_as or ():
+            m = draft.module(mid)
+            if m is not None and m.type == BOX:
+                m.as_by = ""
+        # 0.9.2: a carried lock keeps the time it was locked (the state's
+        # `locked`), not the time it came in. Python only, and only when this
+        # batch closed the lock.
+        if (carried_lock_at and _STAMP_RE.match(carried_lock_at)
+                and scaffold_locked(draft) and not scaffold_locked(comp)):
+            lock = dict(draft.scaffold["locked"]) if isinstance(draft.scaffold.get("locked"), dict) else {}
+            lock["at"] = carried_lock_at
+            draft.scaffold = {**draft.scaffold, "locked": lock}
+        # A move or a resize this batch made keeps the box on its frame (the
+        # resize's own bound is held in `update_module`).
+        for mid in clamp_boxes(draft, locking=not scaffold_locked(comp)):
+            if mid not in changed:
+                changed.append(mid)
+        _note_authors(path, draft)
         draft.rev = file_rev + 1
         draft.modified = _now_iso()
         draft.generator = _generator()

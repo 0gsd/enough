@@ -115,6 +115,7 @@ class Plan:
     removed: list[str] = field(default_factory=list)
     kept_words: list[str] = field(default_factory=list)
     kept_plecs: list[str] = field(default_factory=list)
+    kept_as: list[str] = field(default_factory=list)
     kept_frames: list[str] = field(default_factory=list)
 
 
@@ -321,12 +322,17 @@ def _lay_out(plan: Plan, box_ops: list[dict[str, Any]], geo: dict[str, list[floa
 def _patch_box(plan: Plan, box_ops: list[dict[str, Any]], m: C.Module, b: dict[str, Any], *,
                person: bool = False) -> None:
     """Title, kind, `as`, shape, target and plec, where the plectrum differs. A plec the person
-    set is theirs: it is kept, and the report says so."""
+    set is theirs: it is kept, and the report says so. So is an `as` the person set (0.9.2, the
+    owner: "Keep the person's `as`"); an `as` nobody is recorded as setting (a file older than
+    0.9.2) follows the plectrum, as it did."""
     patch: dict[str, Any] = {}
     if m.title != b["name"]:
         patch["title"] = b["name"]
     if (m.as_ or "body") != (b["as"] or "body"):
-        patch["as"] = b["as"]
+        if m.as_by == "person" and not person:
+            plan.kept_as.append(b["name"])
+        else:
+            patch["as"] = b["as"]
     shape = (b["shape"] or "16:9") if b["kind"] == "graphic" else ""
     if (m.kind or "text") != b["kind"]:
         patch["kind"] = b["kind"]
@@ -523,6 +529,7 @@ class Bring:
     removed: list[str] = field(default_factory=list)    # empty boxes and frames the state's layout drops
     pictures: list[str] = field(default_factory=list)   # graphic boxes whose picture does not travel
     plec_by: dict[str, str] = field(default_factory=dict)  # module id → who wrote its plec, as the file says
+    as_carried: list[str] = field(default_factory=list)  # module ids whose `as` the file sets (it names no author)
     findings: int = 0
     findings_here: int = 0
     locked: str | None = None
@@ -634,6 +641,8 @@ def bring_plan(model: Any, comp: C.Composure, *, replace: list[str] | None = Non
         ops.append({"op": "set_scaffold", "version": int(meta.get("version") or 1)})
     if out.locked:
         ops.append({"op": "lock_scaffold", "empty": [mid(b["id"]) for b in model.boxes()]})
+    out.as_carried = [str(op["id"]) for op in plan.ops
+                      if op.get("op") in ("add_module", "update_module") and "as" in op and op.get("id")]
     out.ops = ops
     return out
 
@@ -641,7 +650,8 @@ def bring_plan(model: Any, comp: C.Composure, *, replace: list[str] | None = Non
 def undo_ops(before: C.Composure, after: C.Composure) -> list[dict[str, Any]]:
     """The ops that bring `after` back to `before`, as one undo step: frames and boxes the batch removed come back
     with their text, the ones it added go, every field and text it changed is set back, and the frames' order, the
-    thing, the version and the title are as they were. (A plec put back by the person's undo is theirs, `ui`.)"""
+    thing, the version and the title are as they were. The batch goes as the person's (`ui`); a plec or an `as` it
+    puts back keeps the author the server recorded for it (`composure._restore_authors`, 0.9.2)."""
     b_mods = {m.id: m for m in before.modules if m.type in (C.BOX, C.FRAME)}
     a_mods = {m.id: m for m in after.modules if m.type in (C.BOX, C.FRAME)}
     ops: list[dict[str, Any]] = []
