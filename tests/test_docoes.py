@@ -546,9 +546,7 @@ the specification, read in section 18.4.
     assert [it["id"] for it in items] == ["B:bubble/wikisink", "B:bubble/docs"]
     w = items[0]
     assert w["name"] == "wikisink" and w["path"] == "~/enough/wikisink/" and w["about"] == "wikisink"
-    # Thym's one sentence rule: a stop before a lower-case word ends no sentence, so a bubble's lower-case second
-    # sentence stays in its first
-    assert w["atem"] == "your local, offline copy of english wikipedia. it is big"
+    assert w["atem"] == "your local, offline copy of english wikipedia"
     assert w["how"] == "see section 11 for <strong>setup</strong>, and section 11.2."
     assert w["ideas"] == "- save the articles a project leans on."
     assert w["see"] == ["S:section/11", "S:section/11.2"]

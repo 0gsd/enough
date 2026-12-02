@@ -111,15 +111,25 @@ def verdict(name: str, output: Value, inputs: dict, node: dict, decl: Any, ctx: 
 # ---------------------------------------------------------------------------
 
 _FRONT = re.compile(r"\A---\n(.*?)\n---\n?", re.S)
-#: Thym's one sentence rule (THYM 7.3, the owner's ruling A of 2026-11-19), read by the checks' `sentences` and the
-#: moves' `segment` alike. Inside a paragraph a sentence ends at `.`, `!` or `?` where space and then a capital or a
-#: digit follow, the next sentence perhaps opening behind a mark (`"` `'` `“` `‘` `(` `[`). The marks English prose
-#: closes a quotation or an aside with after its stop (`"` `'` `”` `’` `)` `]`: the typographic quotes and their
-#: typewriter forms, the plain `'` among them, and the closing brackets) stay with the sentence they close:
-#: `He said "Go." Then he left.` is `He said "Go."` and `Then he left.`. An abbreviation (`Dr.`, `etc.`) ends none.
-_CLOSING = "\"'”’)]"
-_END = re.compile(r"[.!?][\"'”’)\]]*(\s+)(?=[\"'“‘(\[]?[A-Z0-9])")
-ABBREVIATIONS = frozenset("mr mrs ms dr prof st vs etc eg ie jr sr no fig".split())
+#: Thym's one sentence rule (THYM 7.3, the owner's ruling A of 2026-11-19, widened by "Improve the one rule for all"
+#: of 2026-12-02), read by the checks' `sentences`, the moves' `segment`, Canon, the documents, the council and the
+#: code move alike. Inside a paragraph a sentence ends at `.`, `!` or `?` where space and then a word follow, whatever
+#: the word starts with: a capital, a digit, a lower-case letter, an opening mark (`"` `'` `“` `‘` `„` `«` `¿` `¡` `(`
+#: `[` `<`) or another sign (`→`, `{`, `--`). The marks prose closes a quotation or an aside with after its stop (`"`
+#: `'` `”` `’` `“` `»` `)` `]`, a French `»` behind its space too) stay with the sentence they close:
+#: `He said "Go." Then he left.` is `He said "Go."` and `Then he left.`.
+#: A stop ends no sentence after an abbreviation (`Dr.`, `e.g.`, `etc.`; `No.` only before a digit) or a dotted one
+#: (`U.S.`); after one capital that opens a sentence or follows a capitalised word, before a capital (`J. Smith`,
+#: `Mr. J. Smith`); inside inline code
+#: in backticks; straight after an opening bracket (`(?)`); behind a closing quotation mark before a lower-case word
+#: (`the "is this a business?" face`); or as an ellipsis of three stops (`...`) before a word
+#: that does not start with a capital or a digit. The one-character ellipsis `…` is no stop and ends none. A stop
+#: with no space after it (`3.5`, `0.9.2`, `file.py`, a web address) ends nothing.
+_CLOSING = "\"'”’“»)]"
+_OPENING = "\"'“‘„«¿¡([<"
+_END = re.compile(r"[.!?](?:[\"'”’“»)\]]|[   ]»)*(\s+)(?=(\S)(\S?))")
+_CODE_SPAN = re.compile(r"(`+)[^`].*?\1")
+ABBREVIATIONS = frozenset("mr mrs ms dr prof st vs etc eg ie jr sr no fig cf approx inc ltd corp".split())
 _WORDS = re.compile(r"[A-Za-z0-9À-ɏ]+(?:['’][A-Za-z]+)?")
 
 
@@ -180,7 +190,8 @@ def split_sentences(para: str) -> list[str]:
     marks kept, its whitespace as it was. The space between two sentences belongs to neither."""
     spans: list[list[int]] = []
     start = 0
-    cuts = [(m.start(1), m.end(1)) for m in _END.finditer(para)] + [(len(para), len(para))]
+    code = [(m.start(), m.end()) for m in _CODE_SPAN.finditer(para)]
+    cuts = [(m.start(1), m.end(1)) for m in _END.finditer(para) if _ends(para, m, code)] + [(len(para), len(para))]
     for a, b in cuts:
         if spans and _abbreviated(para[spans[-1][0]:spans[-1][1]]):
             spans[-1][1] = a
@@ -190,10 +201,44 @@ def split_sentences(para: str) -> list[str]:
     return [para[a:b] for a, b in spans]
 
 
+def _ends(para: str, m: re.Match, code: list[tuple[int, int]]) -> bool:
+    """Whether a stop `_END` found ends a sentence by the rule above (the abbreviations are `_abbreviated`'s)."""
+    at = m.start()
+    if any(a < at < b for a, b in code):
+        return False                                        # inside inline code
+    if at and para[at - 1] in "([":
+        return False                                        # a mark in brackets: the (?) bubbles
+    nxt, after = m.group(2), m.group(3)
+    if nxt in "”’»)]":
+        return False                                        # a closing mark opens nothing: « … ? », et
+    if nxt.islower() and any(q in para[at + 1:m.start(1)] for q in "\"'”’“»"):
+        return False                                        # a quotation inside a sentence: the "business?" face
+    capital = nxt.isupper() or nxt.isdigit() or (nxt in _OPENING and (after.isupper() or after.isdigit()))
+    head = para[max(0, at - 200):at + 1].split()            # the words up to the stop (enough of them, cheaply)
+    tok = head[-1].rstrip(_CLOSING).lstrip(_OPENING) if head else ""
+    if re.fullmatch(r"[A-Z]\.", tok) and tok != "I." and nxt.isupper():
+        prev = head[-2].lstrip(_OPENING) if len(head) > 1 else ""
+        if not prev or prev[0].isupper() or prev.rstrip(_CLOSING)[-1:] in ".!?":
+            return False                                    # an initial: J. Smith, Mr. J. Smith
+    if tok.lower() == "no." and nxt.isdigit():
+        return False                                        # No. 5
+    if para[at] == "." and para[max(0, at - 2):at] == "..":
+        return capital                                      # an ellipsis ends only before a capital or a digit
+    return True
+
+
 def _abbreviated(sentence: str) -> bool:
-    """Whether a piece ends at an abbreviation (`Dr.`), which ends no sentence."""
+    """Whether a piece ends at an abbreviation (`Dr.`, `e.g.`) or a dotted one (`U.S.`), which ends no sentence."""
     ws = sentence.split()
-    return bool(ws) and ws[-1].lower().rstrip(_CLOSING).rstrip(".") in ABBREVIATIONS
+    if not ws:
+        return False
+    tok = ws[-1].rstrip(_CLOSING).lstrip(_OPENING)
+    if not tok.endswith("."):
+        return False
+    if re.fullmatch(r"(?:[A-Za-z]\.){2,}", tok):
+        return True
+    word = tok.lower().replace(".", "")
+    return word in ABBREVIATIONS and word != "no"          # `no.` is the number's only before a digit (`_ends`)
 
 
 def _split(para: str) -> list[str]:

@@ -270,7 +270,7 @@ def test_folding_keeps_the_brief_and_is_idempotent():
     meta = K.validate_meta({"input": "PINNED-BRIEF-TOKEN",
                             "participants": TRIO})
     said = statements(*[(f"R{i}", "readvisor",
-                         f"Point number {i}. And " + "padding " * 300)
+                         f"Point number {i}. " + "padding " * 300)
                         for i in range(1, 9)])
     small = K.build_messages(meta, said, "sys", "R1", share=900)
     big = K.build_messages(meta, said, "sys", "R1", share=100_000)
@@ -315,13 +315,12 @@ def test_the_fold_stops_when_the_system_prompt_is_what_is_over_budget():
 def test_first_sentence_is_mechanical():
     assert K.first_sentence("One. Two. Three.") == "One."
     assert K.first_sentence("No terminator here") == "No terminator here"
-    assert K.first_sentence("  spaced\nout.  More") == "spaced out."
+    assert K.first_sentence("  spaced\nout.  more") == "spaced out."
     assert K.first_sentence("") == ""
-    # Thym's one sentence rule: a closing quote stays with its sentence, an abbreviation and a lower-case
-    # continuation end none
+    # Thym's one sentence rule: a closing quote stays with its sentence, an abbreviation ends none
     assert K.first_sentence('He said "Go." Then he left.') == 'He said "Go."'
     assert K.first_sentence("Dr. Okafor came. She left.") == "Dr. Okafor came."
-    assert K.first_sentence("spaced out. more") == "spaced out. more"
+    assert K.first_sentence("See e.g. the list. more") == "See e.g. the list."
 
 
 # ---------------------------------------------------------------------------
