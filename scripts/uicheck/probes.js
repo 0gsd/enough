@@ -422,12 +422,19 @@
       });
     }
   };
+  /* Finite animations idle and settle do not wait for, by name (0.9.2). Each
+   * changes only colours, which no measurement reads, and moves nothing:
+   *   cosm-flash  the card a cosm or docs link lands on (background-color and
+   *               outline-color, 1.6 s); it made every docs screen wait 1.6 s.
+   * Not here: comp-flash-out (its element fades, then is removed). */
+  var DECORATIVE = { 'cosm-flash': true };
   function moving() {
     if (!document.getAnimations) return 0;
     var n = 0, all = document.getAnimations();
     for (var i = 0; i < all.length; i++) {
       var a = all[i];
       if (a.playState !== 'running') continue;
+      if (a.animationName && DECORATIVE[a.animationName]) continue;
       var t = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
       if (t && isFinite(t.endTime)) n++;
     }
