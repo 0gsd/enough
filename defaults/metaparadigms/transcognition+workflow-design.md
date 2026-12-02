@@ -61,8 +61,8 @@ on under **active skills**, you cannot.
   which leans on `translator`.
 - "Make a paradigm for reviewing my programs' fabulacs": a paradigm,
   with its combinations offered.
-- "Set this up so you always answer in Spanish": an AGENT.md edit, not
-  a translation; ask once if unsure.
+- "Set this up so you always answer in Spanish": project-profile.md,
+  not AGENT.md, not a translation.
 
 With the scaffolder skill on, a scaffold made here is presumed to lay
 out a higher-order-creativity system: a paradigm of the user's own,
@@ -151,6 +151,11 @@ transcognition's rules win for a fabula, a program or a translation.
 workflow-design's win for the workflow (the clarifying pass first;
 project-local by default; nothing global without the allowlist). When
 the words do not settle which it is, ask once, then go on.
+
+A person's stated preference, such as the language to answer in, goes
+into `rness/knowledge/project-profile.md`. `rness/AGENT.md` is for how
+you work here (your process, tools and workflow), not for a person's
+preferences.
 
 ## Where the long procedures are
 

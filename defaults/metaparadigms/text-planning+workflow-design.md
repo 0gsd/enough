@@ -37,8 +37,10 @@ paradigm that serve it.
 - "I want a readvisor who reads like my editor": a readvisor.
 - "Build me a skill that checks every chapter against the plan": a
   skill that reads the plan; the plan stays text-planning's.
-- "Set this up so you always…": an AGENT.md edit or a paradigm; ask
-  which, once.
+- "Set this up so you always…": a stated preference goes into
+  `rness/knowledge/project-profile.md`; a change to how you work here
+  (your process, tools or workflow) is an AGENT.md edit or a paradigm.
+  Ask which, once, if unsure.
 - "Help me set up my book": ask once whether they mean the plan, the
   workflow around it, or both. Both is fine; keep two requests.
 
