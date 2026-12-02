@@ -365,7 +365,7 @@ def test_spine_cited_holds_every_spine_lemma_at_expert_and_notes_it_elsewhere(bu
     ok, why = verdict("spine-cited", built, "expert")
     assert ok and why == ""
     from enough.thym import contracts as ct
-    assert "spine-cited" in ct.AHEAD and "spine-cited" not in ct.CHECKS       # until the texts are synced
+    assert "spine-cited" in ct.CHECKS and "spine-cited" not in ct.AHEAD       # a row of the synced 7.3 (0.9.2)
     assert "spine-cited" in C.CHECKS.names()
 
 

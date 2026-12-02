@@ -1834,6 +1834,7 @@ The catalog's keys, in this order:
 | `atem` | all | the whole input's atem: `{line, focus, push, pull}` (section 18.3.5). Every fabula has one, a fabulac too. A fabulam's also carries `of`, *ref* the `C:statement` its line restates, or, in a part that holds no statement, one of the part's own declaration items |
 | `teaching` | fabulam | the teaching order: the ids of the argument's stages, in the order a teacher would tell them (section 18.4.10) |
 | `audit` | fabulam | the comment table: one row for each comment of the source (section 18.4.10) |
+| `counts` | fabulam | what was read, counted by rule each time a stage lands: ten whole numbers (section 18.4.10); absent from a fabulam an earlier edition built |
 | `shorts` | all | the shorts compiled from the fabula, one entry per compile, appended (section 18.4.4); absent until the first |
 | `catems` | fabulac | the catems compiled from the fabulac, one entry per compile, appended (section 18.4.7); absent until the first |
 | `cases` | fabulac | the file of outside cases kept beside the fabulac, `<folder>.cases.json` (section 18.4.9); absent when there is none |
@@ -1971,7 +1972,7 @@ core's dialectic module D (section 18.6).
 | N | Intent | intent | what the work sets out to do, for whom, and what it chose | `aim`, `audience`, `use`, `requirement`, `decision`, `exclusion`, `target` |
 | C | Construction | construction | how the work is built | prose and verse: `part`, `device`, `voice`; verse only: `line`, `metre`, `rhyme`, `form`; code: `file`, `component`, `interface`, `structure`, `behaviour`, `dependency`, `setting`, `reliance`; proof: `statement`, `definition`, `lemma`, `constant`, `step`, with `part`, `file`, `component`, `dependency` and `reliance` |
 | R | Production | production | who made the work, with what, and how it changed | `maker`, `change`, `phase`, `release`, `means`, `licence` |
-| P | Propositions | assertions | what the work claims, how it can be read, what it must do, what it takes to be true, and, for a proof, what it delivers and how it fits a public wording | `claim`, `reading`, `case`, `assumption`, `yield`, `fit` |
+| P | Propositions | assertions | what the work claims, how it can be read, what it must do, what it takes to be true, and, for a proof, what it delivers, how it fits a public wording and what it trades | `claim`, `reading`, `case`, `assumption`, `yield`, `fit`, `hinge` |
 | T | Transitions | assertions | what happens, in order | `event` |
 | X | Atems | | the tight reductions of passages | `atem` |
 | D | Dialectic | | what was asked about the work, and what was answered (section 18.6) | `question`, `session` |
@@ -2005,7 +2006,7 @@ is an item of the fabula, and a literal otherwise.
 | `N:decision` | a choice made between options | n p c m | `by`, `changed-in` | `stance`, `chose`, `over`, `because`, `confidence` |
 | `N:exclusion` | what the work deliberately does not do or cover | n p c | | `stance`, `horizon`, `because` |
 | `N:target` | a language the program could be entailed into, weighed (section 18.4.9) | c | | `stance`, `language`, `version`, `weighed`, `provides`, `verdict` |
-| `C:part` | a division of the text; in a fabulam, one stage of the argument | n p m | `of`, `steps` | `stance`, `division`, `number`, `heading`, `stage`, `says`, `plain`, `plain-if`, `obvious`, `regime`, `confidence` |
+| `C:part` | a division of the text; in a fabulam, one stage of the argument | n p m | `of`, `steps` | `stance`, `division`, `number`, `heading`, `stage`, `says`, `plain`, `plain-if`, `job`, `obvious`, `regime`, `confidence` |
 | `C:device` | a figure or technique at a place | n p | `where` | `stance`, `figure`, `effect`, `cue`, `senses`, `intended` |
 | `C:voice` | who speaks, to whom, how | n p | `roles.*` | `stance`, `perspective`, `tone` |
 | `C:line` | one line of verse | p | `part`, `metre` | `stance`, `number`, `text`, `stresses`, `syllables`, `rhyme`, `ending` |
@@ -2019,7 +2020,7 @@ is an item of the fabula, and a literal otherwise.
 | `C:behaviour` | what happens, for which input | c | `of` | `stance`, `when`, `does`, `edges`, `errors`, `intended`, `ruling` |
 | `C:dependency` | something outside the tree that the code needs; in a fabulam, a library the proof imports | c m | `used-by` | `stance`, `package`, `version`, `scope`, `needed-for`, `licence`, `address`, `resolved`, `digest` |
 | `C:setting` | a value a user or an installer can change, or a constant that shapes behaviour | c | `read-by` | `stance`, `key`, `set-in`, `default`, `means`, `ruling` |
-| `C:reliance` | something the program leans on beneath its own code: a gift of its language, its runtime, its platform or a dependency (section 18.4.9); in a fabulam, a result from outside the file that the proof depends on (section 18.4.10) | c m | `of`, `used-by`, `shown-by` | `stance`, `on`, `gives`, `example`, `entry`, `stated`, `contradicted-by`, `ruling`, `lean`, `known-as`, `field`, `case`, `stated-in`, `digest` |
+| `C:reliance` | something the program leans on beneath its own code: a gift of its language, its runtime, its platform or a dependency (section 18.4.9); in a fabulam, a result from outside the file that the proof depends on (section 18.4.10) | c m | `of`, `used-by`, `shown-by` | `stance`, `on`, `gives`, `example`, `entry`, `stated`, `contradicted-by`, `ruling`, `lean`, `known-as`, `field`, `case`, `stated-in`, `digest`, `linked` |
 | `R:maker` | who made the work, and in what capacity | n p c m | `who` | `stance`, `capacity` |
 | `R:change` | one change: a commit, an entry in a change log, a revision between drafts | n p c | `by`, `touches`, `release`, `phase` | `stance`, `at`, `nature`, `because`, `commit` |
 | `R:phase` | an episode: changes that belong together | n p c | `changes` | `stance`, `began`, `ended` |
@@ -2030,13 +2031,14 @@ is an item of the fabula, and a literal otherwise.
 | `P:reading` | an interpretation the text supports and does not state; in a fabulam, a key idea: why the proof works | n p m | `of`, `grounds.of` | `stance`, `whose`, `grounds`, `intended`, `span`, `regime`, `confidence` |
 | `P:case` | an example: what is given and what is expected; in a fabulam, a worked example in numbers | c m | `of` | `stance`, `given`, `expect`, `span`, `stands`, `from`, `allowing`, `ruling` |
 | `P:assumption` | what the program takes to be true of its surroundings without checking it (section 18.4.9); in a fabulam, what a final theorem takes as given, and that the file was read as text (section 18.4.10) | c m | `relied-by` | `stance`, `about`, `checked`, `if-false`, `carries` |
-| `C:statement` | a final theorem of a proof: what the file sets out to prove | m | `uses`, `leans-on`, `relates.to` | `stance`, `lean`, `says`, `quantifiers`, `form`, `slack`, `reached`, `depth` |
-| `C:definition` | a declaration of a proof's file that defines something: a definition, a structure, a class, an instance, a notation | m | `uses`, `used-by` | `stance`, `lean`, `says`, `form`, `fields`, `reached`, `depth`, `carries`, `private` |
-| `C:lemma` | any other proved declaration of the file: a theorem or a lemma on the way to a final one | m | `uses`, `used-by`, `leans-on` | `stance`, `lean`, `says`, `form`, `role`, `method`, `why`, `slack`, `automation`, `scope`, `reached`, `depth`, `carries`, `private`, `proof`, `sorry` |
+| `C:statement` | a final theorem of a proof: what the file sets out to prove | m | `uses`, `leans-on`, `relates.to` | `stance`, `lean`, `says`, `quantifiers`, `form`, `slack`, `scope`, `followed`, `reached`, `depth` |
+| `C:definition` | a declaration of a proof's file that defines something: a definition, a structure, a class, an instance, a notation | m | `uses`, `used-by` | `stance`, `lean`, `says`, `form`, `fields`, `scope`, `reached`, `depth`, `carries`, `private` |
+| `C:lemma` | any other proved declaration of the file: a theorem or a lemma on the way to a final one | m | `uses`, `used-by`, `leans-on` | `stance`, `lean`, `says`, `form`, `role`, `method`, `why`, `slack`, `automation`, `followed`, `scope`, `reached`, `depth`, `carries`, `private`, `proof`, `sorry` |
 | `C:constant` | a constant or a choice of parameter that the proof fixes: a threshold, an exponent, a multiplier | m | `where` | `stance`, `says`, `value`, `why` |
 | `C:step` | a step of a proof that a reader needs and that has no declaration of its own | m | `inside` | `stance`, `says`, `span` |
 | `P:yield` | what a statement's proof delivers, set against what the statement says | m | `of`, `grounds.of`, `chooses.where` | `stance`, `beyond`, `says`, `as-statement`, `needs`, `bound`, `chooses`, `trivial`, `no-trivial`, `grounds`, `confidence`, `regime` |
 | `P:fit` | how a statement compares with a public wording of the result | m | `of`, `against` | `stance`, `how`, `form-differences`, `differences`, `confidence` |
+| `P:hinge` | a trade the proof makes on one quantity: two or more sides that pull against each other, and where they meet | m | `of`, `where`, `grounds.of` | `stance`, `quantity`, `says`, `plain`, `sides`, `meets`, `grounds`, `regime`, `confidence` |
 | `T:event` | what happens; in code, one step of what happens when the program is used | n p c | `agent`, `patient`, `before`, `after` | `when`, `span` |
 | `X:atem` | the atem of a passage | n p c m | `of` | `line`, `focus`, `push`, `pull`, `span` |
 | `D:question` `D:session` | the dialectic's kinds (section 18.6) | n p c m | as section 18.6 says | as section 18.6 says |
@@ -2095,19 +2097,20 @@ literal; *integer*, *bool*, *date*; a list in square brackets is closed. A bold 
 | `P:reading` | **`of`** *refs* (the `C:line`, `L:term`, E item, `C:part` or `P:claim` it reads); **`whose`** `{by: [author expert critic model reader], name, work, session, model}`; `grounds`, a list of `{of, because}`, what in the text supports it; `intended` *bool*, whether the author meant it, absent until asked (section 18.4.6) |
 | `P:case` | **`of`** *refs* (`C:interface`, `C:behaviour`, `N:requirement`, `N:use`); **`given`**, a mapping of `calls`, `arguments`, `input`, `env`, `file`, `files`, `steps`; **`expect`**, a mapping of `value`, `output`, `error-output`, `exit`, `files`, `raises`, `steps`; written as data, a case can be run (section 18.4.7); `stands` [`outside` `inside`], whether the case is judged at the program's boundary or by calling inside it; `from` [`test` `document` `recorded` `ruled` `worked`], where it came from, `worked` for a fabulam's worked example; `allowing`, an allowance from the closed list of section 18.4.9; `ruling` (below) |
 | `P:assumption` | **`about`** *text*, what is taken to be true; **`checked`** *bool*, whether the program checks it; `if-false` *text*, what happens when it does not hold; `relied-by` *refs*, the items that take it; `carries` [`must` `need-not`], whether an entailment must take it too |
-| `C:statement` | **`lean`** *text*, the declaration's full name as the source has it, always written in quotes; **`says`** *text*, the statement in full, in words and ordinary notation: every quantifier, hypothesis and constant in the order the source gives them, nothing left out and nothing added; **`quantifiers`**, the list in order, each `{kind, what}`, `kind` from [`for-all` `exists` `infinitely-many` `eventually`]; `form`, the keyword it is declared with; `uses` *refs*, the declarations it names, and `leans-on` *refs* `C:reliance`, both by rule; `relates`, only when the fabulam has two statements, `{to, how, says}`, `how` from [`implies` `special-case-of` `equivalent` `independent`]; `slack`, `reached` and `depth` (below) |
-| `C:definition` | **`lean`**; **`form`**, by rule, the keyword it is declared with, from the closed list below; `says` *text*, what it defines, in words; `fields`, for a structure or a class, a list of `{name, says}`; `uses`, `used-by` *refs*; `reached`, `depth`, `carries` and `private` *bool*, all by rule |
-| `C:lemma` | **`lean`**; `says` *text*, its statement in words; `form` [`theorem` `lemma` `instance` `example`]; `role` [`spine` `support` `bookkeeping`], `method` *text*, one sentence on how it is proved, `why` *text* and `slack`, a model's, and only on a lemma that is reached (section 18.4.10); by rule: `uses`, `used-by` *refs*; `leans-on` *refs* `C:reliance`; `reached`; `depth` and `carries` *integer*; `private` *bool*; `proof` [`tactic` `term` `none`]; `sorry` *integer*, how often its proof holds an admitted gap; `automation`, the search tactics its proof calls, so that its `uses` may be short; `scope`, the lines of the variables declared around it, a field this kind leaves open (section 7.3) |
+| `C:statement` | **`lean`** *text*, the declaration's full name as the source has it, always written in quotes; **`says`** *text*, the statement in full, in words and ordinary notation: every quantifier, hypothesis and constant in the order the source gives them, nothing left out and nothing added; **`quantifiers`**, the list in order, each `{kind, what}`, `kind` from [`for-all` `exists` `infinitely-many` `eventually`]; `form`, the keyword it is declared with; `uses` *refs*, the declarations it names, and `leans-on` *refs* `C:reliance`, both by rule; `relates`, only when the fabulam has two statements, `{to, how, says}`, `how` from [`implies` `special-case-of` `equivalent` `independent`]; `scope` and `followed`, as on a lemma; `slack`, `reached` and `depth` (below) |
+| `C:definition` | **`lean`**; **`form`**, by rule, the keyword it is declared with, from the closed list below; `says` *text*, what it defines, in words; `fields`, for a structure or a class, a list of `{name, says}`; `uses`, `used-by` *refs*; `scope`, as on a lemma; `reached`, `depth`, `carries` and `private` *bool*, all by rule |
+| `C:lemma` | **`lean`**; `says` *text*, its statement in words; `form` [`theorem` `lemma` `instance` `example`]; `role` [`spine` `support` `bookkeeping`], `method` *text*, one sentence on how it is proved, `why` *text* and `slack`, a model's, and only on a lemma that is reached (section 18.4.10); by rule: `uses`, `used-by` *refs*; `leans-on` *refs* `C:reliance`; `reached`; `depth` and `carries` *integer*; `private` *bool*; `proof` [`tactic` `term` `none`]; `sorry` *integer*, how often its proof holds an admitted gap; `automation`, the search tactics its proof calls, so that its `uses` may be short; `scope`, the lines of the variables declared around it, a field this kind, a statement and a definition leave open (section 7.3); and, a model's, `followed` [`yes` `partial` `no`], only where the item carries `automation`: whether the reading followed, by hand, what those tactics close (section 18.4.10) |
 | `C:constant` | **`says`** *text*; **`where`** *refs*, the item or items that hold it; `value` *text*, as the file gives it; `why` *text*. It never carries `lean` |
 | `C:step` | **`inside`** *ref* (a `C:lemma` or a `C:statement`), the item whose proof holds it; **`says`** *text*; **`span`**, its lines, inside that item's lines |
 | `P:yield` | **`of`** *ref* `C:statement`; **`beyond`** [`yes` `no`]; **`says`** *text*; `as-statement` *text*, with `yes` alone; **`needs`**, a list of *text*; **`bound`** [`at-least` `at-most` `exactly` `between` `none`]; **`chooses`**, a list of `{what, where, value, gives, best, confidence}`; **`trivial`**, a list of `{case, known, delivered, compares}`, `compares` from [`above` `equal` `below`], with at least one entry, or empty with `no-trivial` *text*, one sentence on why there is none; **`grounds`**, a list of `{of, lines}`, at least one; **`confidence`** [`high` `medium` `low`]; `regime`. Section 18.4.10 says what each holds |
 | `P:fit` | **`of`** *ref* `C:statement`; **`against`** *ref*, the wording, `E:work/wording`; **`how`** [`same` `stronger` `weaker` `a-particular-reading` `different`]; `form-differences`, a list of *text*, differences of form only; **`differences`**, a list of *text*, differences of mathematical content, one plain sentence each, with no word of judgement; **`confidence`** [`high` `medium` `low`] |
-| `C:part`, in a fabulam | `division: stage`; `number`, its place in the logic, from 1 with no gap; `stage` [`reduction` `main` `tool` `side` `close`]; `says`, `plain`, `plain-if` and `obvious` *text*; `steps` *refs*, the lemmas, steps and statements that make it up, in the argument's order; `regime` (section 18.4.10) |
+| `P:hinge` | **`of`** *refs*, the statement it bears on, or the stages it joins; **`quantity`** *text*, the one quantity traded; **`where`** *refs*, at least one, the items that fix it; **`says`** *text*; **`plain`** *text*; **`sides`**, a list of two or more `{what, wants, gives, grounds}`, `wants` from [`more` `less`], `grounds` a list of `{of, lines}`, at least one; **`meets`** *text*; **`grounds`**, a list of `{of, lines}`, at least one; `regime`; **`confidence`** [`high` `medium` `low`]. Section 18.4.10 says what each holds |
+| `C:part`, in a fabulam | `division: stage`; `number`, its place in the logic, from 1 with no gap; `stage` [`reduction` `main` `tool` `side` `close`]; `says`, `plain`, `plain-if` and `obvious` *text*; `job` *text*, one plain sentence on what the stage is for in the argument as a whole, where the stage has one; `steps` *refs*, the lemmas, steps and statements that make it up, in the argument's order; `regime` (section 18.4.10) |
 | `C:file`, in a fabulam | `opens`, the namespaces the file opens; `limits`, a list of *text*, what the reader could not read |
-| `C:component`, in a head fabulam | `told-in`, the part's URI; `does`, the part's atem line; `offers` *refs*, the head's items told in the part; `stages`, the names of the part's stages, in its teaching order; `counts` `{declarations, reached, spine}`; `completeness`, the part's own (section 18.4.10) |
+| `C:component`, in a head fabulam | `told-in`, the part's URI; `does`, the part's atem line; `offers` *refs*, the head's items told in the part; `uses` *refs*, the head's crossing items of other parts that this part's declarations name, by rule; `stages`, the names of the part's stages, in its teaching order; `counts` `{declarations, reached, spine, comments, agrees, claim, nothing, contradicted}` (below); `completeness`, the part's own (section 18.4.10) |
 | `C:dependency`, in a fabulam | one for each library the file imports from, Lean's own modules counting as one; `version`, the library's commit or the Lean version the source names; `scope: standard` |
-| `C:reliance`, in a fabulam | **`lean`**, a name or a list of names, as the file writes them, asked of a fabulam's reliance alone (`declared-once`); `on: dependency` with `of` *ref* `C:dependency` for a library's result, or `on: part` for a result of another part, with `stated-in` *text*, the URI of the head's item, and `digest`, that item's; `gives`, what the result says, in words; `known-as` *text*, the name the result is known by; `field` *text*, the part of mathematics it belongs to; `case` *text*, which case or form of a known theorem is used |
-| `P:claim`, in a fabulam | `about`, *ref* the item the claim is about, or a few words when no item holds it; `checked` [`yes` `partial` `contradicted` `not-checkable`]; `by`, the item or items whose statements bear it out; `short-of` *text*; `mismatch` [`formula` `hypothesis` `name` `numbering` `inference`]; `false-as-written` [`yes` `no`] (section 18.4.10) |
+| `C:reliance`, in a fabulam | **`lean`**, a name or a list of names, as the file writes them, asked of a fabulam's reliance alone (`declared-once`); `on: dependency` with `of` *ref* `C:dependency` for a library's result, or `on: part` for a result of another part, with `stated-in` *text*, the URI of the head's item, and `digest`, that item's; `gives`, what the result says, in words; `known-as` *text*, the name the result is known by; `field` *text*, the part of mathematics it belongs to; `case` *text*, which case or form of a known theorem is used; `linked` [`full` `last` `several`], by rule, on a reliance with `on: part` alone: how the name the file writes was matched to the declaration (section 18.4.10) |
+| `P:claim`, in a fabulam | `about`, *ref* the item the claim is about, or a few words when no item holds it; `checked` [`yes` `partial` `contradicted` `not-checkable`]; `by`, the item or items whose statements bear it out; `short-of` *text*; `mismatch` [`formula` `hypothesis` `name` `numbering` `inference`]; `false-as-written` [`yes` `no` `perhaps`] (section 18.4.10) |
 | `P:reading`, in a fabulam | `whose: {by: model}`; `of`, the statement or the stage it reads; `grounds`, a list of `{of, lines}`; `regime` |
 | `P:case`, in a fabulam | `from: worked`; `of` *ref* (a `C:statement` or a `P:yield`); `given` and `expect` *text*, in words and numbers; `stands: inside` |
 
@@ -2140,11 +2143,11 @@ says what an entailment of it must keep. Beside `ruling`, the item may carry `re
 documents and its tests. A thing with no ruling for a target raises a question (section 18.6), and an entailment into
 that target waits for the answer.
 
-**Three shapes a fabulam's kinds share.** `slack` is a list of `{hypothesis, would-suffice, lines, confidence}`: a
+**Four shapes a fabulam's kinds share.** `slack` is a list of `{hypothesis, would-suffice, lines, confidence}`: a
 strict inequality or a range among an item's hypotheses that the proof does not use in full, the weaker one that
 would do, and the lines that show it. `regime` is `{as, uniform-in, fixed, worst-over}`, on any item that speaks of
 size, rate or order of magnitude. `reached` is one of `yes`, `no` and `perhaps`, with `depth` and `carries`, by the
-rule of section 18.4.10. The words `yes` and `no` are always written in quotes. An item that is a model's reading
+rule of section 18.4.10. `counts` is a mapping of whole numbers, every one by rule: on the catalog `{files, read, declarations, reached, spine, comments, agrees, claim, nothing, contradicted}`, and on a head's `C:component` the eight from `declarations` on (section 18.4.10). The words `yes` and `no` are always written in quotes. An item that is a model's reading
 carries `confidence`, one of `high`, `medium` and `low`, and the builder writes `provenance.confidence` from it by
 rule: 0.5, 0.35 and 0.2. A definition's `form` is one of these, the last for a keyword the list does not hold:
 
@@ -3651,16 +3654,19 @@ class, while each field of a class the head states has the head's type and plain
 | `fit-stated` | error | when the source names a public wording, in `source.wording`, every statement has exactly one `P:fit`, and the wording's own item exists, `E:work/wording`; when it names none, there is no `P:fit` |
 | `spine-told` | error | every lemma with `reached: yes` has a `role`, and no other lemma has one; every spine lemma has `why` and is in the `steps` of a stage; following `uses` from the statements reaches every spine lemma, where the fabulam holds a statement |
 | `stages-whole` | error | the stages' `number`s run 1, 2, 3 with no gap; exactly one stage is the `reduction`, and it has `obvious`; each stage has `plain` and `plain-if`; `teaching` lists every stage once, the reduction first, then by `stage` in the order of section 18.4.10 |
-| `grounds-given` | error | every `P:yield`, every `P:reading` and every `slack` entry has grounds with lines; every `C:step` has `inside` and a span inside it |
-| `audit-whole` | error | every row of `audit` has `lines`, `kind` and a `verdict` of the closed list; a row says `claim` exactly when it names a `P:claim`; every `P:claim` whose source is a comment is named by one row; every claim's `checked` is one of the four words, with the fields that word asks for |
+| `grounds-given` | error | every `P:yield`, every `P:reading`, every `P:hinge`, each side of a hinge and every `slack` entry has grounds with lines; every `C:step` has `inside` and a span inside it; an item says `followed` only when it carries `automation`, and with `yes` or `partial` a `C:step` names it in `inside` |
+| `audit-whole` | error | every row of `audit` has `lines`, `kind` and a `verdict` of the closed list; a row says `claim` exactly when it names a `P:claim`; every `P:claim` whose source is a comment is named by one row; every claim's `checked` is one of the four words, with the fields that word asks for, and its `false-as-written`, where it has one, is `yes`, `no` or `perhaps` |
 | `stance-fits` | error | each item's stance is one that its kind's row in section 18.4.10 allows; a `hearsay` item names its source in `provenance.sources`; an item that is a model's opinion says its `confidence`; `assumed` stands only on a reliance without `stated-in`, a term or a concept; `deduced` may stand on any kind |
 | `checking-said` | error | what is said about checking is said once, and by rule: `source.checking.built-here` is `no`; the fixed item exists, `P:claim/checking`; its `says` holds `said` only with `said-by`; without them it holds none of "machine-checked", "verified", "certified" and "proved correct" |
 | `example-worked` | error | every statement has a `P:case` with `from: worked`, whose `given` and `expect` each hold a number |
-| `no-up-to` | error | no field of a `P:yield` and no stage's `plain` holds "up to"; the phrase is allowed before "isomorphism", "order", "sign", "symmetry" and "relabelling" |
+| `no-up-to` | error | no field of a `P:yield` or of a `P:hinge`, and no stage's `plain` or `job`, holds "up to"; the phrase is allowed before "isomorphism", "order", "sign", "symmetry" and "relabelling" |
 | `statements-agree` | error | a `C:reliance` with `stated-in` has the `lean` and the `digest` of the head's item it names, and its `gives` is that item's `says`; a head's own item agrees in the same way with the part it is told in |
-| `regime-named` | warning | a `P:yield`, a `P:reading` or a stage whose sentences speak of size has a `regime` |
+| `hinge-whole` | error | every `P:hinge` names its `quantity` and, in `where`, at least one item of the fabulam; it has `says`, `plain`, `meets`, and an `of` that names statements or stages of the fabulam; it has two or more `sides`, each with `what`, `wants`, `gives` and grounds, and its sides do not all want the same; the items its sides' grounds name are not all one item; and its `confidence` is not `high` while an item among its grounds carries `automation` and is not `followed: yes` |
+| `fields-whole` | error | no text under an item, and none under the catalog's `atem`, ends in an ellipsis, `…` or `...`, a closing quotation mark or bracket after it aside; `lean`, `id`, `span`, `provenance` and a `{pending: …}` are not read, and an ellipsis inside a sentence stands |
+| `counts-agree` | error | where the catalog holds `counts`, it holds exactly the ten keys of section 18.4.10, and each number is the one a recount by rule gives |
+| `regime-named` | warning | a `P:yield`, a `P:reading`, a `P:hinge` or a stage whose sentences speak of size has a `regime` |
 | `no-judgement` | warning | no difference a `P:fit` lists holds a word of judgement: "trivial", "easy", "intended", "obvious", "famous" |
-| `plain-words` | warning | a stage's `plain` holds no symbol and no one-letter name |
+| `plain-words` | warning | a stage's `plain`, a stage's `job` and a hinge's `plain` hold no symbol and no one-letter name |
 | `spine-rule-differs` | warning | a candidate of the rule (section 18.4.10) was judged `bookkeeping`, or a lemma with `carries: 0` at depth 3 or more was judged `spine`; a question is raised about each |
 
 A fabulac whose `purpose` is `transconception` runs the checks of section 18.4.9 as well. The rows from
@@ -3671,7 +3677,9 @@ outline passes them, and is a valid fabulam. A check that asks for what a later 
 writes, every statement's yield, the stages and the teaching order, the worked example, the comments' verdicts, a
 reached lemma's role, the fit, holds it only once the fabulam says it is whole, `derived.completeness: full`, or once
 that layer has begun: one yield, one stage, one verdict, one role or one fit is there. What is there is always held to
-its shape. The four warnings prompt a person, and are never a gate. None of the checks judges whether the mathematics
+its shape. `hinge-whole`, `fields-whole` and `counts-agree` ask nothing of a fabulam that lacks what they read: a
+fabulam with no hinge is whole, and one with no `counts`, as an earlier edition built it, passes. The four warnings
+prompt a person, and are never a gate. None of the checks judges whether the mathematics
 is right. A fabulam is held to its source, and a pshort to its fabulam, by named checks of Thym
 (https://thym.cosmoes.org/), its section 7.3, which the moves of its section 20.13 keep.
 
@@ -3890,7 +3898,7 @@ loose file with no such folder has its fabulam beside it.
 | intent | what the work sets out to prove, as its inputs say it (`N:aim`); a choice visible in the formal text (`N:decision`) |
 | construction | the file (`C:file`); every final theorem (`C:statement`), every definition (`C:definition`) and every other proved declaration (`C:lemma`), each with its name in the source and its lines; a step a reader needs that has no declaration of its own (`C:step`); a constant or a parameter the proof fixes (`C:constant`); the libraries the file imports (`C:dependency`), and each result from outside the file that carries real weight in the proof (`C:reliance`); the stages of the argument (`C:part`) |
 | production | the authors a header names (`R:maker`); the licence (`R:licence`); the proof's own system, and any other system the inputs name (`R:means`) |
-| assertions | what each statement's proof delivers, set against what the statement says (`P:yield`); how each statement compares with the public wording (`P:fit`); what a comment, the wording or a person says that the source does not itself bear out (`P:claim`), the one item on checking among them; the key ideas, why the proof works (`P:reading`); a worked example in numbers (`P:case`); what a final theorem takes as given, and that the file was read as text (`P:assumption`) |
+| assertions | what each statement's proof delivers, set against what the statement says (`P:yield`); how each statement compares with the public wording (`P:fit`); what a comment, the wording or a person says that the source does not itself bear out (`P:claim`), the one item on checking among them; the key ideas, why the proof works (`P:reading`); a trade the proof makes on one quantity (`P:hinge`); a worked example in numbers (`P:case`); what a final theorem takes as given, and that the file was read as text (`P:assumption`) |
 
 What the build could not settle is a `D:question` to an expert (section 18.6), so that every gap has an id a pshort
 can cite. A fabulam says the proof again in words and ordinary notation: the names in `lean` aside, it carries no run
@@ -3909,13 +3917,13 @@ The check `stance-fits` holds each kind to its row:
 |---|---|---|
 | `observed` | read from a statement or a definition of the source, as written, or counted from its text | `C:file`, `C:statement`, `C:definition`, `C:lemma`, `C:dependency`, `P:assumption`, `N:decision`, every kind of R, and `P:claim/checking` while the person has given no entry |
 | `deduced` | found by rule from other items, or from the names one declaration uses of another; a neighbour's statement copied from the head | a `C:reliance` with `stated-in`, and anything a rule adds |
-| `opinion` | a model's reading of a proof's body, or of how the pieces fit | `C:step`, `C:constant`, `C:part`, `P:yield`, `P:fit`, `P:reading`, `P:case`, `N:decision` |
+| `opinion` | a model's reading of a proof's body, or of how the pieces fit | `C:step`, `C:constant`, `C:part`, `P:yield`, `P:fit`, `P:reading`, `P:hinge`, `P:case`, `N:decision` |
 | `hearsay` | said by something the proof's system does not check: a comment, the public wording, a person's entry on checking | `P:claim`, `N:aim`, every kind of E, `R:maker` |
 | `assumed` | known from general mathematics, and not read from the inputs | a `C:reliance` without `stated-in`, `L:term`, `K:concept`, and no other kind |
 
 Nothing about what this proof does is `assumed`. A hearsay item names its source in `provenance.sources`: a comment's
 place in the file, or `E:work/wording`. A lemma is one item in two layers. Its `says` is observed. Its `role`, `method`,
-`why` and `slack` are a model's, and are read as opinion, field by field, while the item's own stance stays `observed`.
+`why`, `slack` and `followed` are a model's, and are read as opinion, field by field, while the item's own stance stays `observed`.
 
 **Stated is not shown.** What a statement says and what its proof delivers are kept apart. The statement goes in the
 `C:statement`, in its `says`, with its own ranges and nothing more. What the proof's construction delivers goes in a
@@ -3942,8 +3950,8 @@ as a function of the choice. Last come the trivial cases: where the delivered re
 true, `compares: below` says so outright.
 
 - **No "up to".** A delivered bound is told in the words of `bound`: "at least", "at most", "exactly", "between". The
-  phrase "up to" is refused in a yield, in a stage's `plain`, and in any sentence of a pshort that cites a yield
-  (`no-up-to`).
+  phrase "up to" is refused in a yield, in a hinge, in a stage's `plain` and `job`, and in any sentence of a pshort that
+  cites a yield (`no-up-to`).
 - **Slack.** For each statement and each lemma at depth 1, every strict inequality and every range among its hypotheses
   is asked whether the proof uses its full strength. Where lines of the proof show that a weaker one would do, the item
   carries `slack` (section 18.4.2). Slack in a constant the proof chose belongs in `chooses`.
@@ -3991,6 +3999,7 @@ warns, and a question is raised for a person (section 18.4.8).
 | `says` | what the stage achieves, and why the next one needs it |
 | `plain` | one or two sentences that a reader with no mathematics could follow, saying what happens in the stage: the mechanism, and not only the goal. No symbol, and no term to look up. It names each thing by what it is before it uses it, and says nothing the stage's own items do not hold |
 | `plain-if` | the condition the mechanism in `plain` needs in order to be true, in plain words; the word `none` only when `plain` is true with no condition |
+| `job` | where the stage has one: one plain sentence on what the stage is for in the argument as a whole, and not how it works. A builder asks for it on a stage whose word is `tool`, `side` or `close`, and no check asks for it |
 | `obvious` | on the reduction only: the obvious way to the result and why it fails, or `none: the file's way is the obvious one` |
 | `steps` | the lemmas, steps and statements that make it up, in the order the argument takes them |
 | `regime` | when the stage speaks of size (below) |
@@ -4004,6 +4013,61 @@ which may be another.
 Sizes name their regime. Any item that speaks of size, rate or order of magnitude carries `regime`: what grows or
 shrinks (`as`), what the statement is uniform in (`uniform-in`), what is held fixed (`fixed`) and what the worst case is
 taken over (`worst-over`). A proof with no sizes has no `regime` anywhere.
+
+**The hinge.** A proof often trades on one quantity. One side of the argument does better as the quantity grows.
+Another does worse. The proof fixes the quantity where the two meet, and that is often where a constant or an
+exponent of the statement comes from. A `P:reading` tells one idea. A `P:hinge` joins two that pull against each
+other, and names the lemmas each rests on:
+
+| Field of a `P:hinge` | Holds |
+|---|---|
+| `of` | the statement it bears on, or the stages it joins; in a head, the head's own |
+| `quantity` | the one quantity traded, named by what it is before any symbol |
+| `where` | the items that fix it, at least one: a definition, a `C:constant`, a lemma or the statement |
+| `says` | the trade in full |
+| `plain` | the trade in one or two sentences with no mathematics, as a stage's `plain` is written |
+| `sides` | two or more, each `{what, wants, gives, grounds}`: `what`, the side in a few words; `wants`, `more` or `less`, whether this side does better with more of the quantity or with less; `gives`, what the side contributes, written as a function of the quantity; `grounds`, what the side rests on, each with the lines, `{of, lines}`, at least one |
+| `meets` | where the sides balance, and what that fixes in the statement or the yield |
+| `grounds` | the lines where the quantity is fixed, or where the sides are set against each other, `{of, lines}`; at least one |
+| `regime` | when it speaks of size, as nearly every hinge does |
+| `confidence` | `high`, `medium` or `low` |
+
+A hinge is a model's reading, of stance `opinion`, written when the argument is folded into stages, for a file or
+for a head. Its sides do not all want the same, and their grounds do not all name one item (`hinge-whole`, section
+18.4.8). It is not `confidence: high` while a side rests on a step that a search tactic closed and no reading
+followed (below). It tells bounds, as a yield does, so no field of it holds "up to". No rule can tell that a proof
+has a hinge, so no check asks for one: a fabulam with none is whole. A builder may show the model where to look, by
+rule: each thing a yield's `chooses` names, each `C:constant`, and each item that carries `regime`.
+
+A file of our own, `Balance.lean`, fixes a number n between √x and 2·√x and proves that x/n + n is at most 3·√x. Its
+fabulam holds one hinge, shown here without its `name`, `summary` and `provenance`:
+
+```yaml
+- id: P:hinge/how-many-rounds
+  type: hinge
+  stance: opinion
+  of: [C:statement/Balance.err_le]
+  quantity: the number of rounds, n
+  where: [C:definition/Balance.Rounds]
+  says: The error has two parts. The first is x divided by n, and it falls as n grows. The second is n itself. The
+    file fixes n between √x and 2·√x, where each part is at most a fixed multiple of √x.
+  plain: More rounds make what is left over smaller, and each round has a price. The proof takes the number of rounds
+    at which the two are about the same size.
+  sides:
+    - what: what is left over after the rounds
+      wants: more
+      gives: at most x divided by n
+      grounds: [{of: C:lemma/Balance.saving_le, lines: "14-17"}]
+    - what: the price of the rounds
+      wants: less
+      gives: n itself
+      grounds: [{of: C:lemma/Balance.cost_le, lines: "19-21"}]
+  meets: At n near √x both parts are about √x. That is where the √x of the statement comes from, and its 3 is
+    1 from the first part and 2 from the second.
+  grounds: [{of: C:definition/Balance.Rounds, lines: "8-11"}]
+  regime: {as: x grows without bound}
+  confidence: medium
+```
 
 **Comments are hearsay.** A proof's system checks declarations and never comments. So what a comment says is hearsay
 until the source bears it out, and a fabulam says which comments the source bears out. Every comment of the file is
@@ -4024,13 +4088,15 @@ words, and its `checked` says how it stands against the source:
 | A claim's `checked` | Means | Also carries |
 |---|---|---|
 | `yes` | a statement of the file bears it out in full | `by` |
-| `partial` | a statement bears it out in part | `by`; `short-of`, what is missing; `mismatch`; `false-as-written`, `yes` or `no` |
+| `partial` | a statement bears it out in part | `by`; `short-of`, what is missing; `mismatch`; `false-as-written`, `yes`, `no` or `perhaps` |
 | `contradicted` | the source shows otherwise | `by`, `mismatch` |
 | `not-checkable` | the source could bear it out neither way | |
 
 `mismatch` is one of `formula`, `hypothesis`, `name`, `numbering` and `inference`. `numbering` is a comment that points
-at a step or a lemma by a number the file does not have. A mismatch is never softened: a comment whose conclusion does
-not follow is `contradicted`, or `false-as-written: yes`.
+at a step or a lemma by a number the file does not have. `false-as-written` says whether the comment, read as it stands,
+is false: `yes`, `no`, or `perhaps` only where the lines shown cannot settle it, and `short-of` then says what is in
+doubt. A mismatch is never softened: a comment whose conclusion does not follow is `contradicted`, or
+`false-as-written: yes`, and never `perhaps`.
 
 The rows are made by rule, with no verdict, when the file is surveyed, and the audit stage gives each its verdict.
 The model that reads the proof is given the file with its comments blanked, so that it tells what the declarations
@@ -4072,10 +4138,10 @@ falls:
 | Not knowable from the text | What the reader does | How the fabulam marks it |
 |---|---|---|
 | what the proof's system fills in: implicit arguments, coercions, what a name's type really is | reads the text as written | `source.read.elaborated: "no"`; a statement's `says` is what is written |
-| which of the variables declared around it a declaration really takes | lists every one in scope | `scope` on the lemma; the model is shown those lines |
+| which of the variables declared around it a declaration really takes | lists every one in scope | `scope` on the statement, the definition or the lemma; the model is shown those lines |
 | instances and tagged lemmas that are used without being named | cannot see the use | `reached: perhaps` |
-| the lemmas a search tactic finds | lists the tactics, from a fixed list of their names | `automation` on the lemma: its `uses` may be short |
-| which declaration a short name means, under the namespaces a file opens | places the name where exactly one declaration fits; where two fit, links it to each, so that the reach takes in too much rather than too little | `uses` may be long; a `C:reliance` keeps a library's name as written |
+| the lemmas a search tactic finds | lists the tactics, from a fixed list of their names | `automation` on the lemma: its `uses` may be short; `followed` says whether a reading followed the step by hand |
+| which declaration a short name means, under the namespaces a file opens | places the name where exactly one declaration fits; where two fit, links it to each, so that the reach takes in too much rather than too little | `uses` may be long; a `C:reliance` keeps a library's name as written, and one on another part says in `linked` how its name was matched |
 | declarations that an attribute or a command makes, and notation the file defines | lists what the text shows, and expands nothing | `limits` on the `C:file` |
 | whether the file builds, and the axioms it rests on through its imports | nothing | `P:claim/checking` |
 
@@ -4083,6 +4149,21 @@ One fixed item, `P:assumption/read-as-text`, says all of it once, so that a psho
 the fabulam was read. It says that the file was read as text, that names were matched by spelling, and that Lean was
 not run. Its `if-false` says what may follow: a link between two declarations may be missing, or may point at the wrong
 one of two with one name. An entailment must carry it (`carries: must`).
+
+Two fields say how far a link or a reading goes. A lemma or a final theorem whose proof calls a search tactic may
+carry `followed`: `yes`, `partial` or `no`, whether the reading followed, by hand, what those tactics close. It is a
+model's word, read as opinion, and it is not a check: nothing was run. With `yes` or `partial`, a `C:step` inside the
+item writes the step down, with its lines (`grounds-given`). Left out, nothing is said. A `C:reliance` with `on: part`
+carries `linked`, written by rule when the file is surveyed, from how the file spells the name:
+
+| `linked` | The file writes |
+|---|---|
+| `full` | the declaration's full name, or the full name with a projection after it |
+| `last` | the end of the name, and a namespace, an `open`, or a term and a dot supplies the rest |
+| `several` | a name that the reader placed on more than one declaration |
+
+Where a part writes the name in two of these ways, the weaker stands: `several`, then `last`, then `full`. A reliance
+on a library carries no `linked`, and no check asks for one.
 
 **How a fabulam is built.** In six stages, each one whole run that lands the fabulam so far before the next begins.
 The first is by rule alone; each of the others asks a model one small thing:
@@ -4093,7 +4174,7 @@ The first is by rule alone; each of the others asks a model one small thing:
 | read | yes | the file with its comments blanked, the outline, and the statements of its neighbours | each reached declaration's statement in words; each lemma's role, method and why; steps; reliances; terms and concepts |
 | audit | yes | the file with its comments, and the fabulam so far | each comment row's verdict, and the claims |
 | fit | yes; run only when a wording was given | the wording and the statements' items, never the source | `E:work/wording`, a `P:fit` for each statement, and the claims the wording makes |
-| fold | yes | for the yield, each target's proof and the last lemma it rests on, comments blanked; for the stages, the fabulam so far and no source | the yield, the worked example, slack and constants; then the stages, the teaching order, three to six readings, the decisions and the atem |
+| fold | yes | for the yield, each target's proof and the last lemma it rests on, comments blanked; for the stages, the fabulam so far and no source | the yield, the worked example, slack and constants; then the stages, each with its `job` where it has one, the teaching order, the hinges, three to six readings, the decisions and the atem |
 | question | yes | the fabulam | the gaps, each a `D:question` to an expert (section 18.6) |
 
 The survey also finds the targets. A person may name them. When they name none, the targets are found by rule: every
@@ -4107,6 +4188,25 @@ the file's sha256 is still the one recorded. Each run joins `derived.runs`. The 
 `derived.completeness: outline`, and only the last stage writes `full`: until then the checks ask of a fabulam only
 what its stages so far have written (section 18.4.8). A build with no model runs the survey and stops at the outline: every declaration with
 its lines and its reach, and nothing read for meaning. The moves are Thym's (Thym, its section 20.13).
+
+**What was read.** Each time a stage lands, a builder counts by rule what the fabulam holds and writes the catalog's
+`counts`, before the checks are read. Every number is a whole number, and none is a model's:
+
+| Key of `counts` | Counts |
+|---|---|
+| `files` | the files the fabulam covers: 1 for a file; for a head, its components |
+| `read` | of them, those a model has read: for a file, 1 when a declaration is reached and every reached declaration has its `says`, else 0; for a head, the components whose `completeness` is `full` |
+| `declarations` | the statements, definitions and lemmas that are the fabulam's own, those with no `told-in` |
+| `reached` | of them, those with `reached: yes` |
+| `spine` | the lemmas with `role: spine` |
+| `comments` | the rows of `audit` |
+| `agrees`, `claim`, `nothing` | the rows by verdict; a row with no verdict yet is in none |
+| `contradicted` | the `P:claim` items that a row names and whose `checked` is `contradicted` |
+
+A head's `C:component` carries the eight from `declarations` on, copied from its part's catalog when the part lands;
+for a file no model has read, `comments` is counted from the reader's outline and the four after it are 0. A head's
+own `counts` are its components' summed, with `files` and `read` as the table says. The check `counts-agree` holds
+each number to a recount (section 18.4.8). A pshort says the counts in a line of its own (below).
 
 **A head fabulam and its parts.** A proof of several files is told one file at a time: each file has a fabulam of its
 own, a part, and a **head fabulam** names the parts, as a head fabulac does (section 18.4.7). The head's catalog lists
@@ -4126,7 +4226,9 @@ The head states once whatever a part needs of another, so that each part reads a
 | the targets, the Lean version, the licence, the wording, and what is said about checking | its `source`, `E:work/wording`, `P:claim/checking` and `R:licence`; each part repeats `toolchain`, `target` and `checking`, by rule |
 | every declaration that crosses: one that a reached declaration of another part names | an item of its own of the same id, a `C:statement`, `C:lemma` or `C:definition`, with `lean`, `says` and `digest` copied from the part by rule, `told-in`, the URI of the part's item, its `depth` and its `carries` over the whole archive, `uses`, by rule, among the head's own items, and `role-there`, its role in its own part |
 | the members of a structure or a class that crosses | `fields` on the head's `C:definition`, copied from the part |
-| what each part is | one `C:component` for each part: `told-in`, `does`, `offers`, `stages`, `counts` and `completeness` (section 18.4.2) |
+| what each part is, and what was read of it | one `C:component` for each part: `told-in`, `does`, `offers`, `uses`, `stages`, `counts` and `completeness` (section 18.4.2) |
+| the proof of each target: from each part whose own file declares a target | by rule, items of the same ids, each with `told-in`: every reached spine lemma that does not cross already, in the shape a crossing item has; every `C:step` inside an item the head now holds; every `C:reliance` with `on: dependency` that an item the head now holds leans on; every `P:hinge` all of whose grounds name items the head now holds, its `of` naming the head's statement |
+| the claims the source contradicts, from the same parts | each `P:claim` whose `checked` is `contradicted`, or `partial` with `false-as-written: yes`, copied by rule, with `told-in` |
 | the yield of each target | the `P:yield` of the part that holds the target, copied by rule, with `told-in` |
 
 A part that uses a declaration from another part holds a `C:reliance` for it: `on: part`, `stated-in` naming the head's
@@ -4145,13 +4247,22 @@ neighbour's statement is already in the head. A file that no target reaches is s
 outline: no model reads it, and its component in the head says `completeness: outline`. Summaries go upward:
 
 1. When a part lands, rules copy into the head the part's crossing items, its component's `does`, `stages` and
-   `counts`, and a target's yield.
+   `counts`, and a target's yield. From a part whose own file declares a target they also copy the proof: its
+   spine lemmas, the steps inside them, the library results they lean on, its hinges, and the claims the source
+   contradicts, as the table says. An id the head already holds from another part takes `-2`, and a part that is
+   built again replaces its own copies.
 2. When every reached part has landed, the head is folded: a model is asked once. It sees the components and the
-   crossing items, never the source, and writes the head's own stages, whose `steps` are the head's crossing items,
-   with their `plain` and `plain-if`, its teaching order, its readings and its atem.
+   head's items, never the source, in a fixed order: the statements; every spine lemma, crossing or copied, by
+   `depth`; the definitions and lemmas those name; then the other crossing items, those that carry most first;
+   then the copied steps, reliances and hinges, and the yields. It writes the head's own stages, whose `steps` are
+   the head's items, a copied step among them where the argument needs it, with their `plain` and `plain-if`, its
+   teaching order, its hinges, its readings and its atem. Every spine lemma the head holds stands in a stage's
+   `steps` (`spine-told`), so a head tells the proof, and not only its archive. A hinge and the items it grounds
+   on are never left out of what the fold is shown.
 3. A head that is itself a part hands the same summary to the head above it.
 
-A pshort entailed from a head tells the archive at the head's grain. A pshort entailed from a part tells one file.
+A pshort entailed from a head tells the proof across the archive, at the head's grain: the spine, the hinges and the
+library results the head holds are its own items to cite. A pshort entailed from a part tells one file.
 
 **The pshort.** Entailing a fabulam writes a pshort: a markdown file beside the fabulam, named
 `<name>.pshort-<density>-<YYYY-MM-DD-HHMM>.md` and recorded in `shorts` (section 18.4.1). A pshort is a guide to a
@@ -4163,10 +4274,10 @@ the densities of section 18.1, among which every pshort is a short.
 |---|---|---|---|
 | The reader | a mathematician in the field | someone with a first course in the subject | no mathematics assumed |
 | The order | the logic, by `number` | the logic | the teaching order, the reduction first |
-| It must hold | the statement in full; the fit; the yield, with `as-statement`, `needs`, `chooses` and slack; every spine lemma by its name in the source, with its `why`; each reliance by the name it is known by, and its case; the comments the source contradicts; the questions | each term defined where it is first used; each stage's `says` and its key lemma; one reading for each stage; the worked example | each stage's `plain` with its `plain-if`; exactly one worked example, the `P:case`, with its numbers and no others; every symbol tied to its words where it is first used, or no symbols; why the result matters, only from the `N:aim`, `E:work` and `K:concept` items; what is open, last |
+| It must hold | the statement in full; the fit; the yield, with `as-statement`, `needs`, `chooses` and slack; every spine lemma cited, by its name in the source, and the ones the argument turns on told with their `why`; each hinge, both sides by the lemmas they rest on, and where they meet; of a spine lemma that a search tactic closes, whether its step was followed; each reliance by the name it is known by, and its case; the comments the source contradicts; the questions | each term defined where it is first used; each stage's `says` and its key lemma; one reading for each stage; each hinge: what is traded, and why neither side can have its way; the worked example | each `main` stage and the reduction by its `plain` with its `plain-if`, one by one; a `tool`, `side` or `close` stage the same way, or, where such stages carry `job`, several told together in one paragraph, each by its `job` and each cited; each hinge by its `plain`; exactly one worked example, the `P:case`, with its numbers and no others; every symbol tied to its words where it is first used, or no symbols; why the result matters, only from the `N:aim`, `E:work` and `K:concept` items; what is open, last |
 | Words | 500 to 900 | 500 to 800 | 350 to 600 |
 
-Its heading, the two lines under it and its last line are written by rule, and the body between them by a model:
+Its heading, the three lines under it and its last line are written by rule, and the body between them by a model:
 
 ```text
 # <the fabulam's name>, for <experts | students | everyone>
@@ -4175,15 +4286,26 @@ Its heading, the two lines under it and its last line are written by rule, and t
 
 *<the says of P:claim/checking>* [P:claim/checking]
 
+*What was read: <read> of <files> files by a model; <reached> of <declarations> declarations reached from the final
+theorems, <spine> of them spine; <audited> of <comments> comments set against the source, with <agrees> agreeing,
+<nothing> silent on the mathematics, <claim> kept as claims and <contradicted> contradicted.* [P:assumption/read-as-text]
+
 <the body>
 
 *a pshort of <file>.fabulam.cosm, at <density>, entailed apart on <day> by <model>*
 ```
 
+The third line under the heading says what was read. Each name in it is a key of the catalog's `counts`, and
+`<audited>` is `agrees`, `claim` and `nothing` added. No word of it changes with a number, so a rule writes it. An
+implementation gives a fabulam that has no `counts` its counts before it entails it. A pshort that an earlier
+edition entailed has two lines under its heading.
+
 Every sentence of the body is cited. A citation is the id of an item of the fabulam in square brackets, and a group of
 them, one or more ids in one pair of brackets with a comma between, closes a run of sentences: it covers the sentence
 it closes and the sentences before it in the paragraph, back to the group before. So every paragraph ends in a
-citation. General mathematics is cited as anything else is, through a term, a concept or a reliance. The body says
+citation. A paragraph that ends in a colon, with a list straight after it, is one paragraph with that list: the
+list's citations cover the line that leads in, as they would had the writer left no blank line. The mark that
+opens a list line is no word and no sentence. General mathematics is cited as anything else is, through a term, a concept or a reliance. The body says
 nothing the items do not hold. It gives the statement with its own ranges, and tells the yield as what the proof
 delivers, in the words of `bound`. It hedges what the fabulam holds at `confidence: low`, and tells an open question
 as open.
@@ -4191,12 +4313,17 @@ as open.
 A pshort is entailed apart from the source. The model that writes it is given the fabulam's items and nothing else:
 every `span`, every `lines` and the source's path are taken out of what it is sent, and it never sees the source. An
 implementation may bound the size of the fabulam one entailment carries. Past its bound it leaves out the bookkeeping
-lemmas, by rule, then the `method` of the support lemmas, and the pshort says so in its last line. `<day>` in that
+lemmas, by rule, then the `method` of the support lemmas, and the pshort says so in its last line. What it
+shortens after that it cuts at a sentence's end (Thym, its section 12.6), never inside a sentence, and it never
+leaves out a `P:hinge` or an item a hinge grounds on. `<day>` in that
 line is the day of the run, in UTC, as in a cshort's footer.
 
 The checks that hold a pshort to its fabulam are Thym's (its section 7.3): `cites-resolve`, `every-sentence-cited`,
-`yield-cited`, `teaching-followed`, `no-up-to`, `example-worked`, `nothing-added`, `checking-told`, `confidence-told`,
-`symbols-worded`, `apart`, `length`, `footer` and `provenance`. They hold a pshort to what its fabulam says. Whether
+`yield-cited`, `teaching-followed`, `spine-cited`, `no-up-to`, `example-worked`, `nothing-added`, `checking-told`,
+`confidence-told`, `symbols-worded`, `apart`, `length`, `footer` and `provenance`. At every density a pshort cites
+every yield, every fit, every hinge and `P:claim/checking`; at `expert` it also cites every spine lemma, and at
+`everyone` every stage. A citation costs no words: `length` counts the body without its citations. They hold a
+pshort to what its fabulam says. Whether
 the teaching is good is a person's judgement, and no check decides it.
 
 **What this edition specifies.** A conforming builder reads Lean 4, as text. One fabulam tells one file, and a proof
@@ -5372,6 +5499,32 @@ disagreement stands as a rule of its own.
 <!-- atem: what changed in each edition and version, newest first -->
 Each entry records what changed in the text or the grammar, newest first. Where an implementation and this text
 disagreed and one was corrected, the entry says which.
+
+**Edition 0.9.2.** The fabulam is revised: it can tell a trade, a head tells the proof, and what was read is counted.
+
+1. **The hinge** (sections 18.4.2 and 18.4.10). A new kind, `P:hinge`: a trade the proof makes on one quantity, with
+   two or more sides that want more of it or less, what each side rests on, by lines, and where they meet. No check
+   asks for one, and a fabulam with none is whole.
+2. **A head tells the proof** (section 18.4.10). From each part whose own file declares a target, rules copy into the
+   head the spine lemmas, the steps inside them, the library results they lean on, the hinges and the claims the
+   source contradicts. The head's fold is shown the spine first. A component's `uses` is said.
+3. **What was read** (sections 18.4.1, 18.4.2 and 18.4.10). The catalog gains `counts`, ten whole numbers written by
+   rule each time a stage lands, and a head's component carries eight of them. A pshort gains a third line under its
+   heading, written by rule from the counts.
+4. **A stage's `job`, and what a pshort for everyone may tell together** (section 18.4.10). A stage may carry `job`,
+   one plain sentence on what it is for. At `everyone`, `tool`, `side` and `close` stages that carry one may be told
+   together.
+5. **The pshort's checks, by density** (section 18.4.10; Thym, its section 7.3). A line that leads into a list is one
+   paragraph with the list. At `expert` every spine lemma is cited, which `spine-cited` holds, and the table of
+   densities says what the check holds. Every hinge is cited at every density. What an entailment shortens it cuts
+   at a sentence's end, and it never leaves out a hinge.
+6. **How far a reading went** (sections 18.4.2 and 18.4.10). `followed`, on a lemma or a final theorem that a search
+   tactic closes: whether the reading followed the step by hand. `false-as-written` gains `perhaps`, for a comment
+   the lines shown cannot settle, and a mismatch is still never softened. A reliance on another part says how its
+   name was `linked`. `scope` stands on a statement and a definition as on a lemma.
+7. **Three new checks** (section 18.4.8): `hinge-whole`, `fields-whole`, which refuses a field that ends in an
+   ellipsis, and `counts-agree`. `grounds-given`, `audit-whole`, `no-up-to`, `regime-named` and `plain-words` read
+   the new kind and the new fields. The three new checks ask nothing of a fabulam an earlier edition built.
 
 **Edition 0.9.0 · 2026-11-22.** A formal proof can be taken apart into a fabulam, and told again as a pshort.
 

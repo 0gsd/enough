@@ -717,7 +717,7 @@ The moves `thym 1` adds or extends. Every move in this table carries `since: 1` 
 | move | signature | asks | contract | scaffold |
 |---|---|---|---|---|
 | `derive` | text \| folder → fabula; `as` prose \| verse \| code \| proof; `with` fabula | yes | a text as prose or verse: as above, with `fabula-checks` · a text as verse with a fabulap: the same, with `nothing-lost` · a text as code: `code-span` `outline-cited` `coverage` `terms-grounded` `stance-closed` `fabula-checks` `provenance` · a text as proof: `lines-resolve` `nothing-invented` `nothing-carried` `stance-closed` `fabula-checks` `provenance` · a folder: `fold-grounded` `atem-shape` `licence-recorded` `fabula-checks` `provenance` | a text: the rules twin · as code: `file-outline` · as proof: none · a folder: none |
-| `entail` | fabula \| item \| volume → short; `as` an order, `code`, `line`, `overview`, `manual`, `cases`, `layout`, or a pshort's density, `expert`, `student` or `everyone`; `by` order; `in` a language (a string), with `as layout` or `as code`; `with` morph, or, for `as code in` a language, a layout (a short); in that order; `as code` gives a folder, `as cases` a text | yes; `as cases` no | as an order: as above · as code: `parses` `interfaces-present` `files-present` `footer` `cases-entailed` `provenance` · as line, overview or manual: `coverage` `no-invention` `quotes-held` `uses-told` `footer` `provenance` · as cases: `cases-whole` `provenance` · as layout in a language: `target-confirmed` `surface-answered` `no-invention` `footer` `provenance` · as code in a language: `target-confirmed` `files-present` `surface-answered` `apart` `footer` `provenance` · as expert, student or everyone: `cites-resolve` `every-sentence-cited` `yield-cited` `teaching-followed` `no-up-to` `example-worked` `nothing-added` `checking-told` `confidence-told` `symbols-worded` `apart` `length` `footer` `provenance` | an order: the outline · code: none · a catem: `uses-outline` · cases: the call itself, by rules · layout: none · a pshort: none |
+| `entail` | fabula \| item \| volume → short; `as` an order, `code`, `line`, `overview`, `manual`, `cases`, `layout`, or a pshort's density, `expert`, `student` or `everyone`; `by` order; `in` a language (a string), with `as layout` or `as code`; `with` morph, or, for `as code in` a language, a layout (a short); in that order; `as code` gives a folder, `as cases` a text | yes; `as cases` no | as an order: as above · as code: `parses` `interfaces-present` `files-present` `footer` `cases-entailed` `provenance` · as line, overview or manual: `coverage` `no-invention` `quotes-held` `uses-told` `footer` `provenance` · as cases: `cases-whole` `provenance` · as layout in a language: `target-confirmed` `surface-answered` `no-invention` `footer` `provenance` · as code in a language: `target-confirmed` `files-present` `surface-answered` `apart` `footer` `provenance` · as expert, student or everyone: `cites-resolve` `every-sentence-cited` `yield-cited` `teaching-followed` `spine-cited` `no-up-to` `example-worked` `nothing-added` `checking-told` `confidence-told` `symbols-worded` `apart` `length` `footer` `provenance` | an order: the outline · code: none · a catem: `uses-outline` · cases: the call itself, by rules · layout: none · a pshort: none |
 | `survey` | folder \| text → fabula (an outline: a fabulac's, or, of Lean, a fabulam's); `with` fabula (a text's head) | no | a folder: `files-found` `code-span` `licence-recorded` `fabula-checks` `provenance` · a text: `declarations-found` `comments-covered` `reach-agrees` `code-span` `licence-recorded` `fabula-checks` `provenance` | — |
 | `history` | folder → fabula; `with` fabula | no | `history-grounded` `fabula-checks` `provenance` | — |
 | `scan` | text → fabula (a fabulap); `as` rhyme \| sound \| recurrence \| form; `with` fabula | no | with no `as`: `lines-found` `scansion-grounded` `span-resolves` `fabula-checks` `provenance` · as rhyme, sound or recurrence: `sound-grounded` `nothing-lost` `fabula-checks` `provenance` · as form: `form-grounded` `nothing-lost` `fabula-checks` `provenance` | — |
@@ -871,7 +871,7 @@ The checks the moves of `thym 1` add:
 | `code-span` | every code span `{file, lines}` names a file of the tree and lines inside it; of a fabulam, the proof's file | MacroCOSM OES, its section 18.4.8 |
 | `licence-recorded` | the fabulac's or the fabulam's `source.licence` is the licence's standard short identifier, the licence file's first line, or `{pending: …}`, and never absent | MacroCOSM OES, its section 18.4.8 |
 | `outline-cited` | every behaviour, structure and case a file's reading gives names the interfaces or components of the outline it is about, and they belong to that file, or, for a test file, to the files it tests | Thym's own |
-| `fold-grounded` | every intent and inspiration item the fold gives (aim, audience, use, requirement, decision, exclusion; influence, allusion, occasion) cites at least one item of the fabula so far, and the atem's line cites at least one use; of a head fabulam's fold, every stage and every reading it gives cites items of the head | Thym's own |
+| `fold-grounded` | every intent and inspiration item the fold gives (aim, audience, use, requirement, decision, exclusion; influence, allusion, occasion) cites at least one item of the fabula so far, and the atem's line cites at least one use; of a head fabulam's fold, every stage, every reading and every hinge it gives cites items of the head, a hinge through its own grounds and its sides' | Thym's own |
 | `history-grounded` | every change cites commits the clone's log answered, every release a tag it answered, and every maker rests on commits it answered and carries no address | Thym's own |
 | `parses` | every file of a cshort in a language the fabulac names is read by that language's parser without a syntax error; parsing is not running, and nothing is imported or executed | Thym's own; the host's syntax engine |
 | `interfaces-present` | every interface of the fabulac is defined in the cshort's file it is `defined-in`, with the same name, kind and parameter names in the same order | Thym's own; the host's syntax engine |
@@ -905,18 +905,19 @@ The checks the moves of `thym 1` add:
 | `only-authored` | the folder run is the entailment of an authored fabulac: the fabulac of the same name beside it says `source: {kind: authored, …}`, and the folder is the one its `entailed` records. A cshort, a decompiled fabulac's folder and any other code are read, never run | Thym's own; the rule is MacroCOSM OES's, its section 18.4.7 |
 | `in-sandbox` | the host ran the folder in a sandbox that holds to every row of MacroCOSM OES's section 18.4.7, and the report says which of them the host could enforce on its system and which it could not, as limits on memory on some systems | Thym's own; the host's sandbox |
 | `declarations-found` | every declaration the reader lists is the `lean` of exactly one item of the fabulam, with the reader's lines, and no item names a declaration the file lacks; with `declared-once` of MacroCOSM OES, every declaration is named exactly once | Thym's own; the host's syntax engine |
-| `lines-resolve` | every span, and every entry of `grounds`, names lines inside the file and inside the lines of the item it names; and every item that says something about the proof (a yield, a reading, a stage, a step, a constant, a slack entry, a claim with `by`) reaches at least one item of a declaration, with its lines, through `grounds`, `steps`, `inside`, `where` or `by` | Thym's own |
+| `lines-resolve` | every span, and every entry of `grounds`, names lines inside the file and inside the lines of the item it names; and every item that says something about the proof (a yield, a reading, a hinge, a stage, a step, a constant, a slack entry, a claim with `by`) reaches at least one item of a declaration, with its lines, through `grounds`, a hinge's sides' `grounds`, `steps`, `inside`, `where` or `by` | Thym's own |
 | `nothing-invented` | every name a `C:reliance` carries in `lean` is one the reader found in the file's text, outside the file's own declarations; every `uses`, `used-by` and `leans-on` link is one the reader found; a known theorem is named only through a reliance | Thym's own; the host's syntax engine |
 | `reach-agrees` | every item's `reached`, `depth` and `carries` are those the rule gives from the reader's graph and `source.target` (MacroCOSM OES, its section 18.4.10) | Thym's own; the host's syntax engine |
 | `comments-covered` | every comment the reader lists has exactly one row of `audit`, with its lines, and no row names lines that hold no comment | Thym's own; the host's syntax engine |
 | `nothing-carried` | of a fabulam: no field but `lean` holds a run of more than 80 code points of the file's own text | MacroCOSM OES, which holds a fabulac kept for transconception to 200 (its section 18.4.9) |
 | `cites-resolve` | every id a pshort cites, in square brackets, names an item of its fabulam | Thym's own; the pshort is MacroCOSM OES's, its section 18.4.10 |
-| `every-sentence-cited` | a group of citations covers the sentence it closes and the sentences before it in the paragraph, back to the group before; every sentence of a pshort's body is covered, so every paragraph ends in a group. Sentences are read by the one rule of section 12.6 | Thym's own |
-| `yield-cited` | a pshort cites every `P:yield`, every `P:fit` and `P:claim/checking` | Thym's own |
+| `every-sentence-cited` | a group of citations covers the sentence it closes and the sentences before it in the paragraph, back to the group before; every sentence of a pshort's body is covered, so every paragraph ends in a group. A paragraph that ends in a colon, with a list straight after it, is one paragraph with that list, and the mark that opens a list line is no word and no sentence. Sentences are read by the one rule of section 12.6 | Thym's own |
+| `yield-cited` | a pshort cites every `P:yield`, every `P:fit`, every `P:hinge` and `P:claim/checking` | Thym's own |
 | `teaching-followed` | at `everyone`: every stage is cited, and the stages are first cited in the fabulam's teaching order, its `teaching`. At the other two densities it is reported as a note and refuses nothing | Thym's own |
+| `spine-cited` | at `expert`: the pshort cites every `C:lemma` of its fabulam with `role: spine`. At the other two densities it is reported as a note and refuses nothing | Thym's own |
 | `no-up-to` | no sentence of a pshort that a citation of a `P:yield` covers holds "up to" | Thym's own; MacroCOSM OES holds the fabulam to the same (its section 18.4.8) |
 | `example-worked` | at `everyone`: the pshort cites a worked `P:case`; at the other two it holds with nothing to check | Thym's own |
-| `checking-told` | "machine-checked", "verified", "certified" and "proved correct" stand in a pshort only in a sentence that a citation of `P:claim/checking` covers; and its heading, the two lines under it and its last line are the lines MacroCOSM OES gives (its section 18.4.10) | Thym's own |
+| `checking-told` | "machine-checked", "verified", "certified" and "proved correct" stand in a pshort only in a sentence that a citation of `P:claim/checking` covers; no heading of its body holds one of the four; and its heading, the three lines under it and its last line are the lines MacroCOSM OES gives (its section 18.4.10) | Thym's own |
 | `confidence-told` | a sentence covered only by items of `confidence: low` holds a hedge ("may", "perhaps", "seems", "appears", "we read"). It warns: it is reported in the check's verdict and refuses nothing | Thym's own |
 | `symbols-worded` | at `everyone`: the first sentence that holds a one-letter name also holds the words that say what it is ("call it", "written", "stands for", "is the", "the number"). It warns, and refuses nothing | Thym's own |
 
@@ -1526,11 +1527,20 @@ Text is read as a sequence of Unicode code points, and the reference runtime tre
   ends one;
 - the sentences of a text (section 7.3, `coverage`) are read over lines that end at a line feed, a carriage return and
   line feed, or a carriage return alone;
-- inside a paragraph a sentence ends at `.`, `!` or `?`, followed by white space and then a capital A to Z or a digit,
-  with an opening quotation mark or bracket (`"` `'` `“` `‘` `(` `[`) allowed before it. A closing quotation mark or
-  bracket after the stop (`"` `'` `”` `’` `)` `]`) stays with its sentence, so `He said "Go." Then he left.` is two
-  sentences, the first `He said "Go."`. A stop after a short form that the reference runtime lists (`Dr.` and `Mr.`
-  among them) ends no sentence. Every check and every move reads sentences by this one rule;
+- inside a paragraph a sentence ends at `.`, `!` or `?` followed by white space, whatever the next word starts with:
+  a capital, a lowercase letter, a digit, an opening mark (`"` `'` `“` `‘` `„` `«` `¿` `¡` `(` `[` `<`) or another
+  sign. A closing quotation mark or bracket after the stop (`"` `'` `”` `’` `“` `»` `)` `]`, and a `»` after one
+  space) stays with its sentence, so `He said "Go." Then he left.` is two sentences, the first `He said "Go."`. A
+  stop ends no sentence after a short form that the reference runtime lists (`Dr.`, `Mr.`, `e.g.`, `etc.` among
+  them, read with their stops taken out; `No.` only before a digit), or after a word of two or more single letters
+  each with its stop (`U.S.`); after a single capital other than `I`, before a capital, when the word before it is
+  capitalised or ends a sentence or there is none (`J. Smith`); inside inline code, as markdown marks it; straight after
+  `(` or `[` (`(?)`); behind a closing quotation mark before a lowercase letter (`the "is this a business?" face`);
+  before a closing mark (`”` `’` `»` `)` `]`); or as the last of three stops (`...`) unless a capital or a digit
+  follows. The character `…` is no stop. A stop with no white space after it (`3.5`, `0.9.2`, `file.py`) ends
+  nothing: a decimal, a version and a dotted name are whole. A capital is any letter Unicode calls upper case. Every
+  check and every move reads sentences by this one rule. A document told in Japanese or Chinese keeps its own
+  sentence ends, `。`, `！` and `？`;
 - a short or a text walked by `for each`, line by line, gives one member per line that is not blank, each a `string`, and its lines end
   at a line feed, a carriage return, the two together, U+000B, U+000C, U+001C, U+001D, U+001E, U+0085, U+2028 or
   U+2029;
@@ -2866,21 +2876,21 @@ one small thing at a time:
 
 | call | asks | what it gives, and what its contract holds |
 |---|---|---|
-| `survey t with h`, `h` the file's head, or, for a file that stands alone, a fabulam that is a catalog alone, which the host wrote by rule; rules only | no | the fabulam's outline: every declaration an item with its lines, the `C:file`, a `C:dependency` for each library, the makers and the licence, the rows of `audit` with no verdict, `P:claim/checking`, `P:assumption/read-as-text`, and the reach. `declarations-found`, `comments-covered`, `reach-agrees`, `code-span`, `licence-recorded` |
+| `survey t with h`, `h` the file's head, or, for a file that stands alone, a fabulam that is a catalog alone, which the host wrote by rule; rules only | no | the fabulam's outline: every declaration an item with its lines, the `C:file`, a `C:dependency` for each library, the makers and the licence, the rows of `audit` with no verdict, `P:claim/checking`, `P:assumption/read-as-text`, the reach, and, under a head, a `C:reliance` for each declaration of another part the file names, with `linked`. `declarations-found`, `comments-covered`, `reach-agrees`, `code-span`, `licence-recorded` |
 | `survey repo with h`, of a folder of Lean, `h` the head's catalog, which the host wrote by rule; rules only | no | a head's outline: a `C:component` for each file, the items that cross between files, with `uses` among them by rule, and the order the files are read in. It names no part: `parts`, and each component's `told-in`, are written when the host ties a landed part in. `files-found`, `code-span`, `licence-recorded`, a folder's contract |
-| `derive t as proof with f` | yes, once for each chunk of the file | the reading: the statement, in words, of every declaration that is reached; each lemma's `role`, `method` and `why`; the `C:step`, `C:reliance`, `L:term` and `K:concept` items. `lines-resolve`, `nothing-invented`, `nothing-carried`, `stance-closed` |
+| `derive t as proof with f` | yes, once for each chunk of the file | the reading: the statement, in words, of every declaration that is reached; each lemma's `role`, `method` and `why`, and, where a search tactic closes a proof, `followed` when the model gives it; the `C:step`, `C:reliance`, `L:term` and `K:concept` items. `lines-resolve`, `nothing-invented`, `nothing-carried`, `stance-closed` |
 | `construe t as comments with f` | yes | the verdict of every row of `audit`, and the claims; the E items and the `N:aim` that a comment names. `comments-covered`, `lines-resolve`, `nothing-lost` |
 | `construe w as fit with f`, `w` the public wording | yes | `E:work/wording`, a `P:fit` for each statement, and the claims the wording makes. `nothing-lost` |
 | `construe t as yield with f` | yes, once for each statement | the `P:yield`, the worked `P:case`, the `C:constant` items and `slack`. `lines-resolve`, `nothing-invented`, `nothing-lost` |
-| `construe t as stages with f` | yes | the stages, the teaching order (`teaching`), three to six `P:reading` items, the `N:decision` items and the atem. `lines-resolve`, `atem-shape`, `nothing-lost` |
-| `derive repo with h`, `h` a head | yes | the head's stages, its teaching order, its readings and its atem, from its parts' summaries. `fold-grounded`, `atem-shape`, `licence-recorded`, a folder's contract |
+| `construe t as stages with f` | yes | the stages, each with its `job` where it has one, the teaching order (`teaching`), the `P:hinge` items, which may be none, three to six `P:reading` items, the `N:decision` items and the atem. `lines-resolve`, `atem-shape`, `nothing-lost` |
+| `derive repo with h`, `h` a head | yes | the head's stages, its teaching order, its hinges, its readings and its atem, from its parts' summaries and the proof that rules copied up from them. `fold-grounded`, `atem-shape`, `licence-recorded`, a folder's contract |
 | `entail f as expert`, `as student` or `as everyone` | yes | a short: the pshort for that reader, under the checks of a pshort (below) |
 | `question f`, landed with `gather` | yes | the gaps, as the dialectic's questions to an expert (section 22) |
 
 Every contract here ends with `fabula-checks` and `provenance`, as section 6.3 lists them. `fabula-checks` holds the
 generic checks of a fabulam. Its own checks (MacroCOSM OES, its section 18.4.8, `parts-resolve` and `statements-agree`
 among them) are run by the host each time a program lands, and a landing that fails one is refused, with nothing
-written. Under `--rules`, `survey` runs and every other call of the table is refused at plan time, as `construe` of a
+written. Before it reads them the host writes the catalog's `counts`, by rule (MacroCOSM OES, its section 18.4.10). Under `--rules`, `survey` runs and every other call of the table is refused at plan time, as `construe` of a
 poem is. A host then runs the survey and stops, and the fabulam is its outline (MacroCOSM OES, its section 18.4.10).
 
 **The reader.** `survey` reads Lean through the host's syntax engine, as it reads Python, and the engine answers three
@@ -3012,8 +3022,9 @@ end
 Two more build a head: `survey-the-archive`, before the parts, and `fold-the-head`, after them. The first holds the
 folder to this edition's band, in the words the Python band uses. For a folder the host's job runs the archive's
 survey; then the six programs for each file that a target reaches, a file after everything it imports, tying each
-part in and copying its summary up into the head by rule as the part lands (MacroCOSM OES, its section 18.4.10); then
-the head's fold. A file no target reaches is surveyed and left as an outline. A job takes up again after the last
+part in and copying its summary up into the head by rule as the part lands, and with it, from a part whose own
+file declares a target, the proof: its spine lemmas, the steps inside them, the library results they lean on, its
+hinges and the claims the source contradicts (MacroCOSM OES, its section 18.4.10); then the head's fold. A file no target reaches is surveyed and left as an outline. A job takes up again after the last
 program that landed, while the file's sha256 is the one its fabulam recorded.
 
 ```thym
@@ -3054,20 +3065,26 @@ end
 neighbours. A file too long for one request is read in chunks, each cut at a declaration's first line. A declaration
 too long for one is read in windows, each given its statement again, and a last request, with the windows' notes and no
 Lean, writes its `method`. The neighbours' statements go one line each, the nearest first, and past a bound by name
-alone. A head's fold carries its parts' summaries and the crossing items that carry most, in rounds when one request
-cannot hold them. An implementation sets these bounds, and the size of a whole request, says what they are, and refuses
+alone. A head's fold carries its parts' summaries and the head's items, the spine first and then the crossing items
+that carry most, in rounds when one request cannot hold them. Where a request shows less of a field than the
+fabulam holds, it shows whole sentences, cut by the rule of section 12.6, or leaves the field out: nothing is cut
+inside a sentence. A hinge and the items it grounds on are never left out. No field that a model answers with
+may end in an ellipsis: such an answer is refused, and the model is asked again. An implementation sets these bounds, and the size of a whole request, says what they are, and refuses
 a request over them before it is sent.
 
 **Entailing the pshorts.** `entail f as expert`, `as student` and `as everyone` each give a short, the pshort for that
 reader, and the same fabulam is entailed at any of the three. The entailment is apart from the source: the host takes
 every `span`, every `lines` and the source's path out of the fabulam before a request is made, the Lean is never read,
 and `apart` holds that no request carried them. The contract is the checks of a pshort: `cites-resolve`,
-`every-sentence-cited`, `yield-cited`, `teaching-followed`, `no-up-to`, `example-worked`, `nothing-added` (every name,
-number and word outside FEED in the pshort is in the fabulam), `checking-told`, `confidence-told`, `symbols-worded`,
+`every-sentence-cited`, `yield-cited`, `teaching-followed`, `spine-cited`, `no-up-to`, `example-worked`,
+`nothing-added` (every name, number and word outside FEED in the pshort is in the fabulam; the mark that opens a
+list line is neither), `checking-told`, `confidence-told`, `symbols-worded`,
 `apart`, `length`, `footer` and `provenance` (section 7.3). The host saves a pshort beside its fabulam as
 `<name>.pshort-<density>-<YYYY-MM-DD-HHMM>.md`. `entail` at a pshort's density has no scaffold, so `--rules` refuses it
 at plan time. The model's answer is asked as YAML with one key, `body`, whose value is the body's markdown as a block:
-the host stamps the model's name only into an answer in YAML, and writes the lines that rules write around the body.
+the host stamps the model's name only into an answer in YAML, and writes the lines that rules write around the body:
+the heading, the three lines under it, the third of them from the fabulam's `counts`, and the last line. A fabulam
+with no `counts` is refused by `entail`; a host writes them first.
 
 ```thym
 thym 1
@@ -3482,6 +3499,22 @@ section it touched.
 ## 25. Changes
 
 <!-- atem: what each edition changed, newest first -->
+
+**Edition 0.9.2.** The one sentence rule is improved, and the fabulam's revision is read and held.
+
+1. **The sentence rule** (section 12.6), the owner's ruling of 2026-12-02. A stop followed by white space ends a
+   sentence whatever the next word starts with: a lowercase word and an opening mark such as `¿`, `¡`, `«` or `<`
+   begin a sentence as a capital does. A stop after a short form ends none, and dotted forms such as `e.g.` count. An
+   ellipsis before a lowercase word, a decimal or a version, a dotted name, an initial and inline code are not ends.
+   A text whose sentences were read by the older rule may read otherwise now, and its spans are made again by rule.
+2. **The checks of a pshort** (sections 6.3 and 7.3). New: `spine-cited`, an error at `expert` and a note at the other
+   two densities. `yield-cited` asks for every hinge. `every-sentence-cited` reads a line that leads into a list as
+   one paragraph with the list. `checking-told` holds three lines under the heading, and reads headings.
+   `lines-resolve` and `fold-grounded` read a hinge.
+3. **Decompiling a proof** (section 20.13). The fold gives hinges and a stage's `job`; the reading may say
+   `followed`; the survey says how a reliance on another part was `linked`. The host writes the catalog's `counts`
+   each time a program lands, and copies the proof of each target up into its head. A request shows whole sentences
+   or none, and never leaves out a hinge. No program changes.
 
 **Edition 0.9.0 · 2026-11-22.** A formal proof is decompiled into a fabulam and entailed as its pshorts, by the moves there were.
 

@@ -33,7 +33,7 @@ CHECKS = (
     "only-authored", "in-sandbox",
     # 0.9, the fabulam (Thym 20.13; enough/thym/moves/proof.py): against the source, then of a pshort
     "declarations-found", "lines-resolve", "nothing-invented", "reach-agrees", "comments-covered", "nothing-carried",
-    "cites-resolve", "every-sentence-cited", "yield-cited", "teaching-followed", "no-up-to", "example-worked",
+    "cites-resolve", "every-sentence-cited", "yield-cited", "teaching-followed", "spine-cited", "no-up-to", "example-worked",
     "checking-told", "confidence-told", "symbols-worded",
 )
 
@@ -41,9 +41,8 @@ CHECKS = (
 # yet, for the next revision of the specification at cosmoes.org. A test holds each to being no row of the table, so
 # that it leaves this list the day the text takes it. Empty since the 0.8 texts were synced (every check 0.8 built
 # is a row of the bundled 7.3), and again since the 0.9 texts were synced (the fabulam's fifteen).
-# 0.9.2: `spine-cited` (enough/thym/moves/proof.py; at `expert` a pshort cites every spine lemma). When the texts
-# are synced it becomes a row of `CHECKS`, after `teaching-followed`, and leaves this list.
-AHEAD: tuple[str, ...] = ("spine-cited",)
+# 0.9.2: `spine-cited` sat here until the 0.9.2 texts were synced (cosmoes-site e162d5d); it is a row of `CHECKS` now.
+AHEAD: tuple[str, ...] = ()
 
 # The moves a shipped declaration names ahead of the bundled text's 6.3 table. A test holds each to being no row of
 # that table, so it leaves this list the day the text is synced. Empty since the 0.8 sync.

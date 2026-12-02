@@ -380,23 +380,26 @@ def test_the_spec_terms_and_decisions(built):
     # old ones under 0.0.1. (Before the release wrote its day, 0.8.0's head read "(the day of its release)", and the reader
     # took no edition from it.)
     decisions = [it for it in vol.items.values() if it.data.get("type") == "decision"]
-    # 0.9.0 adds 8 (the fabulam). Its head carries no day until the release writes one: the edition is read, the
-    # date is not there yet.
-    assert len(decisions) == 78
+    # 0.9.0 adds 8 (the fabulam); 0.9.2 adds 7 (the fabulam's revision). An edition's head carries no day until the
+    # release writes one: the edition is read, the date is not there yet.
+    assert len(decisions) == 85
     assert decisions[-1].data["name"] == "All rights reserved for the specification and the manifests;"
-    assert decisions[52].data["name"] == "A document is enumerated in its own grammar"
-    assert Counter(d.data.get("edition") for d in decisions) == {"0.9.0": 8, "0.8.0": 9, "0.7.0": 8, "0.6.0": 15,
+    assert decisions[59].data["name"] == "A document is enumerated in its own grammar"
+    assert Counter(d.data.get("edition") for d in decisions) == {"0.9.2": 7, "0.9.0": 8, "0.8.0": 9, "0.7.0": 8, "0.6.0": 15,
                                                                  "0.5.4": 8, "0.0.2": 3, "0.0.1": 27}
     first = decisions[0].data
     assert (first["id"], first["name"], first.get("edition"), first.get("dated")) == \
-        ("S:decision/1", "The fabulam", "0.9.0", "2026-11-22")
-    authored = decisions[8].data
+        ("S:decision/1", "The hinge", "0.9.2", None)
+    fabulam = decisions[7].data
+    assert (fabulam["id"], fabulam["name"], fabulam.get("edition"), fabulam.get("dated")) == \
+        ("S:decision/8", "The fabulam", "0.9.0", "2026-11-22")
+    authored = decisions[15].data
     assert (authored["id"], authored["name"], authored.get("edition"), authored.get("dated")) == \
-        ("S:decision/9", "The authored fabulac", "0.8.0", "2026-11-20")
-    entail = decisions[17].data
+        ("S:decision/16", "The authored fabulac", "0.8.0", "2026-11-20")
+    entail = decisions[24].data
     assert (entail["id"], entail["name"], entail["edition"], entail["dated"]) == \
-        ("S:decision/18", "Entailment", "0.7.0", "2026-11-13")
-    assert [d.data["number"] for d in decisions] == [str(i) for i in range(1, 79)]
+        ("S:decision/25", "Entailment", "0.7.0", "2026-11-13")
+    assert [d.data["number"] for d in decisions] == [str(i) for i in range(1, 86)]
     assert decisions[-1].data["in"] == decisions[0].data["in"] == "S:section/21"           # 0.6: Changes is 21
 
 
@@ -644,7 +647,7 @@ def test_the_three_minicosm_specifications_enumerate(built):
     every term defined in a section of its own document."""
     # 0.8: Thym 20.10-20.12 and its Changes entry (16 items); Ascribe's and Comprise OES's 0.8.0 entries (4 and 2)
     # 0.9: Thym 20.13 (the fabulam and its pshorts) and its Changes entry (5 items)
-    for slug, counts in (("thym", {"section": 116, "term": 21, "example": 1, "decision": 74}),
+    for slug, counts in (("thym", {"section": 116, "term": 21, "example": 1, "decision": 77}),
                          ("ascribe", {"section": 55, "term": 24, "example": 1, "decision": 36}),
                          ("comprise-oes", {"section": 99, "term": 15, "example": 0, "decision": 35})):
         vol = built["vols"][(slug, "en")]
