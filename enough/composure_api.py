@@ -902,9 +902,13 @@ def build_scaffold_router(
             result = None
             if plan.ops:
                 result = comp_core.apply_ops(target, None, plan.ops, source="ui", project_dir=project_dir,
-                                             rel_path=rel, carried_plec_by=plan.plec_by)
+                                             rel_path=rel, carried_plec_by=plan.plec_by,
+                                             carried_as=plan.as_carried, carried_lock_at=plan.locked)
             after = result.composure if result is not None else comp
-            _sc.plectrum_path(target).write_text(_sc.state_module().dumps(model, "plectrum"), encoding="utf-8")
+            side = _sc.plectrum_path(target)
+            side_before = side.read_text(encoding="utf-8") if side.is_file() else None
+            side_after = _sc.state_module().dumps(model, "plectrum")
+            side.write_text(side_after, encoding="utf-8")
             brought = 0
             if model.findings:
                 checked = model.meta.get("checked")
@@ -913,6 +917,9 @@ def build_scaffold_router(
             return {"path": rel, "applied": True, "created": created or bool(result and result.created),
                     "rev": after.rev, "changed": result.changed if result is not None else [],
                     "ops": plan.ops, "undo": None if plan.locked or result is None else _sc.undo_ops(comp, after),
+                    # 0.9.2: the plectrum beside the composure, before and after, for the page's undo entry:
+                    # its undo sends `before` to …/scaffold/plectrum (null: there was none), its redo `after`.
+                    "plectrum": {"before": side_before, "after": side_after},
                     "model": comp_core.model(after), **plan.summary(), "findings_brought": brought}
 
         try:
@@ -925,6 +932,42 @@ def build_scaffold_router(
             await emit(EVENT, {"path": rel, "rev": out["rev"], "changed": out["changed"], "source": "ui",
                                "created": out["created"]})
         return out
+
+    @router.post("/api/composure/scaffold/plectrum")
+    async def api_scaffold_plectrum(request: Request) -> dict[str, Any]:
+        """`{path, text}` → `{path, written}` (0.9.2): put the plectrum beside the composure back as it was, for the
+        page's undo and redo of a state brought in. `text` must read as a plectrum (`plectrum: 1`); `null` takes the
+        side file away (there was none before). The side file's place comes from the composure's path, never the
+        body."""
+        body = await _body(request)
+        target = _target(str(body.get("path") or ""))
+        text = body.get("text")
+        if text is not None and not isinstance(text, str):
+            raise HTTPException(400, "'text' is the plectrum's text, or null to take it away")
+        if isinstance(text, str) and len(text) > _STATE_MAX_CHARS:
+            raise HTTPException(413, f"that is larger than a plectrum can be ({_STATE_MAX_CHARS:,} characters)")
+        if not target.is_file():
+            raise HTTPException(404, f"no composure at {_rel(target)}")
+        side = _sc.plectrum_path(target)
+        if text is not None:
+            try:
+                model = _sc.loads(text)
+            except Exception as e:  # noqa: BLE001 - the reader's StateError says why in a sentence
+                raise HTTPException(
+                    400, f"that is not a plectrum enough can read, so nothing was written. {e}") from None
+            if model.kind != "plectrum":
+                raise HTTPException(400, "that is a scaffold's state, not a plectrum: the file beside a composure "
+                                         "holds the layout and no words")
+
+        def work() -> bool:
+            if text is None:
+                side.unlink(missing_ok=True)
+                return False
+            side.write_text(text, encoding="utf-8")
+            return True
+
+        written = await asyncio.to_thread(work)
+        return {"path": _rel(side), "written": written}
 
     return router
 

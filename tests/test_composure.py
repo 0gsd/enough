@@ -725,7 +725,8 @@ def test_model_shape_is_the_frontend_contract(comp_path: Path):
     assert set(m) == {"version", "title", "form", "kind", "rev", "created",
                       "modified", "view", "council", "scaffold", "bounds",
                       "modules",
-                      "strokes", "meta", "warnings", "caps"}
+                      "strokes", "meta", "warnings", "clamped", "caps"}
+    assert m["clamped"] == 0
     mod = next(x for x in m["modules"] if x["id"] == mid)
     assert set(mod) == {"id", "type", "known_type", "x", "y", "w", "h", "z",
                         "bg", "known_bg", "scale", "title", "cur", "fields",
