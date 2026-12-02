@@ -23,7 +23,8 @@ Trigger phrases (route here from `text-planning`):
 - "create a readvisor…", "add a readvisor for…", "I want to talk to a…"
 - "write a paradigm for…", "make a new paradigm…"
 - "refine the AGENT.md", "update my motivation file", "edit the system prompt"
-- "set this up so you always…" (often a paradigm or AGENT.md edit)
+- "set this up so you always…" (a paradigm or AGENT.md edit when it is
+  how you work; a stated preference goes to `project-profile.md`)
 - "expand the workflow", "extend enough to…"
 
 Turn it on by adding `workflow-design` on a line of its own under
@@ -388,8 +389,9 @@ instantly.
 
 ### What's safe to add unilaterally
 
-- Concrete project conventions the user has stated in conversation
-  (file naming, output locations, terminology).
+- How you work here (your process, tools and workflow) as the user
+  has set it out in conversation. A person's stated preferences and
+  conventions go to `rness/knowledge/project-profile.md`, not here.
 - Clarifying notes that won't surprise the user (e.g. expanding a
   one-line motivation into a clearer two-line version with the user's
   agreement).

@@ -1,7 +1,7 @@
 ---
 members: text-planning workflow-design
 fingerprint.text-planning: sha256:b9e0eebb7ebe7be2
-fingerprint.workflow-design: sha256:6cc7a73ca374173c
+fingerprint.workflow-design: sha256:acf336640d8819d4
 ---
 
 # Text-Planning with Workflow-Design
