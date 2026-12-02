@@ -168,7 +168,7 @@ def add_highlight(
         "after_anchor": after_anchor or "",
         "src_start": int(src_start) if src_start is not None else None,
         "src_end": int(src_end) if src_end is not None else None,
-        "created_at": dt.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "created_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "stale": False,
     }
     items.append(entry)

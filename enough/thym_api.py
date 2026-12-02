@@ -36,6 +36,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import datetime as dt
+import inspect
 import logging
 import os
 import re
@@ -859,12 +860,25 @@ def read_through(output: Path) -> str | None:
     return str(name) if isinstance(name, str) and name.strip() else None
 
 
+def takes_route(canon_mode: Callable[..., Any]) -> bool:
+    """Whether `canon_mode` is called with a route (`canon_mode("local")`) or bare, read from its signature. A
+    `TypeError` raised inside a route-aware `canon_mode` is its own fault and surfaces; it is never read as "this
+    one knows no routes", which would quietly run it again without the route."""
+    try:
+        inspect.signature(canon_mode).bind("local")
+    except TypeError:
+        return False
+    except ValueError:                                       # no signature to read: give it the route
+        return True
+    return True
+
+
 # ---------------------------------------------------------------------------
 # The router
 # ---------------------------------------------------------------------------
 
 def build_router(*, project_dir: Path, llm_url: str | None, jobs: Any,
-                 canon_mode: Callable[[], Awaitable[tuple[str, str]]], start_job: Callable[..., dict],
+                 canon_mode: Callable[..., Awaitable[tuple[str, str]]], start_job: Callable[..., dict],
                  text_target: Callable[[str], dict], catalog_after: Callable[[str], None],
                  model_complete: Callable[..., Any], cosm_payload: Callable[..., dict]) -> APIRouter:
     """Build the Thym router. One call in `create_app` wires it all."""
@@ -936,12 +950,13 @@ def build_router(*, project_dir: Path, llm_url: str | None, jobs: Any,
                 raise HTTPException(400, f"calls is a ceiling of at least 1 model call, not {calls!r}")
         return raw, model, calls
 
+    routed = takes_route(canon_mode)
+
     async def local_mode() -> tuple[str, str]:
         """Model or rules on the local route, whatever slot the chat is on (`canon_mode("local")`)."""
-        try:
+        if routed:
             return await canon_mode("local")
-        except TypeError:                                    # a canon_mode that knows no routes: today's way
-            return await canon_mode()
+        return await canon_mode()                            # a canon_mode that knows no routes: today's way
 
     async def decide(body: dict, route: str = "local") -> tuple[str, str, bool]:
         """`(mode, why, scaffolds)`: the route's mode, decided once before anything runs (module docstring). On the
