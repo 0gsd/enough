@@ -902,6 +902,17 @@ def strip_tool_calls(text: str, speaker: str = "") -> tuple[str, int]:
     is worse than a council with one thin statement. Returns the cleaned text
     and how many blocks were removed, so the caller can log it."""
     out, n = _TOOL_BLOCK.subn("", text or "")
+    # Gemma's native form (0.9.2): `<|tool_call>call:NAME{...}<tool_call|>`,
+    # valid or not, unless it is an example in code or quotes; then a dangling
+    # opening delimiter outside code at the end of a cut stream.
+    from .tools import native_is_example, native_tool_blocks
+    for m in reversed(list(native_tool_blocks(out))):
+        out = out[:m.start()] + out[m.end():]
+        n += 1
+    dangling = out.rfind("<|tool_call>")
+    if dangling >= 0 and "<tool_call|>" not in out[dangling:] and not native_is_example(out, dangling):
+        out = out[:dangling]
+        n += 1
     out2, n2 = _TOOL_DANGLING.subn("", out)
     if n + n2:
         log.warning("council: stripped %d tool call(s) from %s's statement",
