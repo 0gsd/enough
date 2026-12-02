@@ -21609,7 +21609,7 @@
       if (e.detail && e.detail.headers) e.detail.headers[ENOUGH_API_HEADER] = '1';
     });
     window.addEventListener('enough:unlinked', () => {
-      const line = t('file.unlinked', 'Saved as this project\'s own copy; the shared file other projects use is unchanged.');
+      const line = t('file.unlinked', 'Saved as this project\'s own copy; the shared files other projects use are unchanged.');
       if (typeof convertNotice === 'function') convertNotice(line, '', 'done', { ttl: 8000 });
     });
 
@@ -52098,11 +52098,11 @@
         });
         if (!r.ok) {
           const d = await r.json().catch(() => ({}));
-          compNotice(t('comp.scaffold.plectrumUndoFailed', 'The plectrum beside this scaffold could not be put back: {why}')
+          compNotice(t('comp.scaffold.plectrumUndoFailed', 'the plectrum beside this scaffold was not put back: {why}')
             .replace('{why}', String(d.detail || r.status)));
         }
       } catch (err) {
-        compNotice(t('comp.scaffold.plectrumUndoFailed', 'The plectrum beside this scaffold could not be put back: {why}')
+        compNotice(t('comp.scaffold.plectrumUndoFailed', 'the plectrum beside this scaffold was not put back: {why}')
           .replace('{why}', String((err && err.message) || err)));
       }
     }
@@ -52116,7 +52116,7 @@
       COMP.clampTold = COMP.clampTold || {};
       if (COMP.clampTold[path]) return;
       COMP.clampTold[path] = true;
-      compNotice(t('comp.scaffold.clamped', '{n} box(es) stood outside their page or slide and were moved inside it. They are saved there the next time you change anything.')
+      compNotice(t('comp.scaffold.clamped', '{n} boxes stood outside their page or slide and were moved back onto it. the file keeps the new places the next time you change anything.')
         .replace('{n}', String(n)));
     }
 
