@@ -35,7 +35,7 @@ def build_router(ctx: AppContext) -> APIRouter:
             raise HTTPException(400, "not a .girraph path")
         if write:
             # 0.9.2: a linked shared folder on the way becomes the project's own copy before a node op writes.
-            ctx._own_linked_folders(path)
+            ctx._own_linked_folders(path, file=True)
         return target
 
     def _merirmaid_echo(path: str) -> str:

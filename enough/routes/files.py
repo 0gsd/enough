@@ -623,7 +623,7 @@ def build_router(ctx: AppContext) -> APIRouter:
         if not undo.is_file():
             raise HTTPException(404, "no undo stash for this path")
         # A stash left in a linked shared folder (by a save before 0.9.2) is restored into the project's own copy.
-        owned = _own_linked_folders(path)
+        owned = _own_linked_folders(path, file=True)
         try:
             prior = undo.read_bytes()
         except OSError as e:

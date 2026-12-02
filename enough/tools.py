@@ -750,6 +750,47 @@ def own_linked_folders(project_dir: Path, rel: str) -> list[str]:
     return owned
 
 
+def own_linked_file(project_dir: Path, rel: str) -> bool:
+    """The file rule for the routes that write a file's own content outside the page save (girraph node ops,
+    composure and council writes, convert's export over an original, undo): when `rel` is a link to a file under a
+    shared root (this install's `defaults/`), in a folder that is the project's own, replace the link with a copy
+    of the shared file, so the write that follows lands in the project. True when it did. The copy is written
+    beside the link under a hidden name and moved over it in one step (`os.replace`), so a failure leaves the link.
+    Links elsewhere are left alone (they write through, as the save's file rule does); call
+    `own_linked_folders` first."""
+    p = Path(rel).expanduser()
+    if ".." in p.parts or p.is_absolute() or not p.parts:
+        return False
+    if any(p.parts[:len(n)] == n for n in _NEVER_OWNED):
+        return False
+    root = project_dir.resolve(strict=False)
+    link = root / p
+    if not link.is_symlink() or link.parent.resolve(strict=False) != root / p.parent:
+        return False
+    dest = link.resolve(strict=False)
+    if not dest.is_file() or not any(dest.is_relative_to(s) for s in _shared_roots()):
+        return False
+    import shutil
+    fresh = link.parent / f".{link.name}.own-{os.getpid()}-{threading.get_ident()}"
+    try:
+        shutil.copy2(dest, fresh)
+        os.replace(fresh, link)
+    except OSError as e:
+        try:
+            fresh.unlink()
+        except OSError:
+            pass
+        raise LinkedFolderError(f"could not make {p.as_posix()} the project's own ({e}); nothing was written") from e
+    return True
+
+
+def in_shared_root(path: Path) -> bool:
+    """Is `path` (resolved) under a shared root, this install's `defaults/`? A write from a project never lands
+    there (0.9.2)."""
+    real = path.resolve(strict=False)
+    return any(real == s or real.is_relative_to(s) for s in _shared_roots())
+
+
 def run_write_file(project_dir: Path, call: ToolCall) -> ToolResult:
     if not call.path:
         return ToolResult("write_file", "", False, "error: missing <path>")

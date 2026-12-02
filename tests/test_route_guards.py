@@ -526,6 +526,92 @@ def test_a_girraph_or_composure_write_inside_a_linked_folder_makes_it_own(tmp_pa
     FT.configure()
 
 
+def _linked_shared_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, proj: Path, rel: str, text: str):
+    defaults = tmp_path / "install" / "defaults"
+    shared = defaults / "policies" / Path(rel).name
+    shared.parent.mkdir(parents=True, exist_ok=True)
+    shared.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(skeleton, "_install_defaults_root", lambda: defaults)
+    link = proj / rel
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(shared)
+    return defaults, shared, link
+
+
+def test_a_highlight_on_a_linked_shared_file_keeps_its_sidecar_in_the_project(tmp_path: Path,
+                                                                             monkeypatch: pytest.MonkeyPatch):
+    a, proj = _make(tmp_path, monkeypatch)
+    rel = "rness/policies/house-rules.md"
+    defaults, shared, link = _linked_shared_file(tmp_path, monkeypatch, proj, rel, "keep the house tidy\n")
+    with TestClient(a) as c:
+        hl = c.post("/api/highlights", data={"path": rel, "color": "yellow", "snippet": "tidy"})
+        assert hl.status_code == 200, hl.text
+        hid = hl.json()["highlight"]["id"]
+        # Nothing lands in defaults/; the sidecar sits beside the project's path; the file stays linked.
+        assert [p for p in defaults.rglob("*") if p.name.startswith(".")] == []
+        assert (link.parent / ".house-rules.md.highlights.json").is_file() and link.is_symlink()
+        assert [h["id"] for h in c.get("/api/highlights", params={"path": rel}).json()["highlights"]] == [hid]
+        assert c.patch("/api/highlights", data={"path": rel, "id": hid, "color": "green"}).status_code == 200
+        # A later save makes the file the project's own copy at the same path: the highlight is still there.
+        assert _save(c, rel, "keep the house tidy, please\n").headers.get(RF.UNLINKED_HEADER) == "1"
+        got = c.get("/api/highlights", params={"path": rel}).json()["highlights"]
+        assert [(h["id"], h["color"]) for h in got] == [(hid, "green")]
+        assert c.delete("/api/highlights", params={"path": rel, "id": hid}).status_code == 200
+    assert shared.read_text(encoding="utf-8") == "keep the house tidy\n"
+    assert [p for p in defaults.rglob("*") if p.name.startswith(".")] == []
+    FT.configure()
+
+
+@pytest.mark.parametrize("door", ["girraph", "composure", "undo"])
+def test_a_route_writing_a_linked_shared_files_content_makes_the_projects_copy(tmp_path: Path,
+                                                                              monkeypatch: pytest.MonkeyPatch,
+                                                                              door: str):
+    a, proj = _make(tmp_path, monkeypatch)
+    with TestClient(a) as c:
+        if door == "composure":
+            # Made once in the project, then moved into defaults and linked back: a shared composure.
+            _seed(c, rel="rness/io/composure/shared.comp")
+            text = (proj / "rness/io/composure/shared.comp").read_text(encoding="utf-8")
+            (proj / "rness/io/composure/shared.comp").unlink()
+            rel = "rness/io/composure/shared.comp"
+        elif door == "girraph":
+            rel = "maps/shared.girraph"
+            c.post("/api/girraph/node", data={"path": "maps/seed.girraph", "label": "Why", "type": "issue"})
+            text = (proj / "maps/seed.girraph").read_text(encoding="utf-8")
+        else:
+            rel = "rness/policies/undoable.md"
+            text = "shared\n"
+        defaults, shared, link = _linked_shared_file(tmp_path, monkeypatch, proj, rel, text)
+        if door == "girraph":
+            g = c.get("/api/girraph", params={"path": "maps/seed.girraph"})
+            assert g.status_code == 200, g.text
+            root = g.json()["nodes"][0]["id"]
+            r = c.post("/api/girraph/node", data={"path": rel, "label": "And", "type": "note", "parent": root})
+            assert r.status_code in (200, 201), r.text
+        elif door == "composure":
+            r = c.post("/api/composure/ops", json={"path": rel, "base_rev": 1,
+                                                   "ops": [{"op": "set_meta", "title": "Ours"}]})
+            assert r.status_code in (200, 409), r.text
+        else:
+            (link.parent / ".undoable.md.undo").write_text("older\n", encoding="utf-8")
+            assert c.post("/api/file/undo", data={"path": rel}).status_code == 200
+    assert shared.read_text(encoding="utf-8") == text
+    assert not link.is_symlink() and link.is_file()
+    FT.configure()
+
+
+def test_a_council_in_a_linked_shared_folder_becomes_the_projects_own(tmp_path: Path,
+                                                                     monkeypatch: pytest.MonkeyPatch):
+    a, proj = _make(tmp_path, monkeypatch)
+    _d, shared, link = _shared_folder(tmp_path, monkeypatch, proj)
+    with TestClient(a) as c:
+        r = c.post("/api/council/setup", json={"path": "rness/knowledge/primers/ask.comp", "input": "x"},
+                   headers={P.HEADER: "1"})
+        assert r.status_code == 200, r.text
+    assert not link.is_symlink() and (link / "ask.comp").is_file() and not (shared / "ask.comp").exists()
+    FT.configure()
+
+
 def test_the_page_says_so_in_one_line_in_six_languages():
     root = Path(__file__).resolve().parents[1] / "enough" / "static"
     page = (root / "index.html").read_text(encoding="utf-8")

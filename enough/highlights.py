@@ -67,8 +67,23 @@ def _sidecar_path(project_dir: Path, doc_rel: str) -> Path:
     same form the rest of the harness uses). The sidecar lives in the
     SAME directory as the doc with a `.<filename>.highlights.json`
     name — hidden + co-located so deleting the doc lets the user
-    delete one obvious sibling to clean up."""
+    delete one obvious sibling to clean up.
+
+    0.9.2: a document that is a link into a shared root (this install's
+    `defaults/`: a linked paradigm, a policy) keeps its sidecar beside the
+    PROJECT's path, not beside the shared file, so a highlight never writes
+    into what every project shares. The link itself is left alone (a
+    highlight is the project's note on a file, not an edit of it, and the
+    project keeps receiving the shipped text); when a later save makes the
+    file the project's own copy, the copy sits at that same path, so the
+    sidecar is already beside it and the highlights keep working."""
     doc = (project_dir / doc_rel).resolve()
+    if not Path(doc_rel).is_absolute():
+        logical = project_dir.resolve() / doc_rel
+        if doc != logical:
+            from .tools import in_shared_root  # late import: tools imports this module
+            if in_shared_root(doc):
+                return logical.parent / f".{logical.name}.highlights.json"
     return doc.parent / f".{doc.name}.highlights.json"
 
 

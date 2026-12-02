@@ -65,6 +65,10 @@ def build_router(ctx: AppContext) -> APIRouter:
             rel_original = path[: -len(".md")]
         else:
             rel_original = path
+        if write:
+            # The original (an export over it) and the twin may each be a link to a shared file: the project's copy.
+            ctx._own_linked_folders(rel_original, file=True)
+            ctx._own_linked_folders(f"{rel_original}.md", file=True)
         return original, twin, rel_original, f"{rel_original}.md"
 
     @router.get("/api/convert/formats")
