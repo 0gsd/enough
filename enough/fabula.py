@@ -77,7 +77,7 @@ SEVERITY = {"code-span": "error", "licence-recorded": "error", "question-about":
             "case-outcome": "error", "requirement-cased": "warning", "cases-entailed": "error",
             "parts-resolve": "error", "interfaces-agree": "error", **tc.SEVERITY, **fm.SEVERITY}
 # The thirteen checks of transconception (enough/transconception.py) run only on a fabulac whose catalog says
-# purpose: transconception; on every other fabula they run and find nothing. The fabulam's seventeen
+# purpose: transconception; on every other fabula they run and find nothing. The fabulam's twenty
 # (enough/fabulam.py, MacroCOSM OES 18.4.10) run only on a fabulam, with parts-resolve over fabulams.
 # An old contract name: `emf-checks` names `fabula-checks`, the fabula's checks passing with no error (18.1, 18.4.8).
 CONTRACT_NAMES = ("fabula-checks", "emf-checks")
