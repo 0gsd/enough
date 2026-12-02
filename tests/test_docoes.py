@@ -20,6 +20,7 @@ import pytest
 
 from enough import docoes as D
 from enough import macrocosm as mc
+from enough.thym import checks as C
 
 REPO = Path(__file__).resolve().parents[1]
 SPEC = REPO / "docs" / "MACROCOSM_OES.md"
@@ -215,6 +216,16 @@ def test_atem_marker_first_sentence_and_fallbacks(crafted):
     assert by["S:section/4.1"]["atem"] == "Nothing here, in Empty"                         # nor parts: its place
     for n in crafted["cat"]["nodes"]:
         assert D.atem_problems(n["atem"]) == [], (n["id"], n["atem"])
+
+
+def test_documents_read_sentences_by_thyms_one_rule():
+    assert D._sentences('He said "Go." Then he left.') == ['He said "Go."', "Then he left."]
+    assert D._sentences('He said "Go." Then he left.') == C.split_sentences('He said "Go." Then he left.')
+    assert D._sentences("Dr. Okafor came. She left.") == ["Dr. Okafor came.", "She left."]
+    # Japanese and Chinese keep their own ends, which Thym's rule does not hold
+    assert D._sentences("インストールします。次に開きます。", "ja") == ["インストールします。", "次に開きます。"]
+    assert D._sentences("先安装。再打开！", "zh") == ["先安装。", "再打开！"]
+    assert D._sentences('He said "Go." Then he left.', "ja") == ['He said "Go."', "Then he left."]
 
 
 def test_the_atem_lint():
@@ -535,7 +546,9 @@ the specification, read in section 18.4.
     assert [it["id"] for it in items] == ["B:bubble/wikisink", "B:bubble/docs"]
     w = items[0]
     assert w["name"] == "wikisink" and w["path"] == "~/enough/wikisink/" and w["about"] == "wikisink"
-    assert w["atem"] == "your local, offline copy of english wikipedia"
+    # Thym's one sentence rule: a stop before a lower-case word ends no sentence, so a bubble's lower-case second
+    # sentence stays in its first
+    assert w["atem"] == "your local, offline copy of english wikipedia. it is big"
     assert w["how"] == "see section 11 for <strong>setup</strong>, and section 11.2."
     assert w["ideas"] == "- save the articles a project leans on."
     assert w["see"] == ["S:section/11", "S:section/11.2"]

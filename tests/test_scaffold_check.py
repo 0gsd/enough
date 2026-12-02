@@ -74,6 +74,13 @@ def test_words_of_leaves_out_names_acronyms_and_addresses():
     assert words == ["Mill", "is", "near", "the", "See", "or", "more"]   # a sentence's first word is looked up
 
 
+def test_a_colon_is_not_a_sentence_end():
+    words = [w for _at, w in K.words_of("Stand-in text: Britain's first box")]
+    assert "Britain's" not in words and words == ["Stand-in", "text", "first", "box"]
+    for stop in ".!?":
+        assert "Britain's" in [w for _at, w in K.words_of(f"A box{stop} Britain's first box")]
+
+
 def test_feed_not_built_means_spelling_was_not_checked(deck: Path):
     findings, notes = K.rules_pass(C.load(deck), known=lambda _w: None)
     assert findings == [] and "FEED is not built" in notes["not_checked"]["spelling"]

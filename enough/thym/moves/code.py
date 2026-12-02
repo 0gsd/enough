@@ -39,7 +39,7 @@ from typing import Any
 
 from enough import macrocosm as mc
 from enough.thym.checks import CHECKS as _CHECKS
-from enough.thym.checks import check
+from enough.thym.checks import check, split_sentences
 from enough.thym.folder import Folder, digest_of, lines_in, path_key
 from enough.thym.moves import (LADDER, MoveError, answer_mapping, engine, fabula_doc, fold, item_kind, model_of,
                                short_value, entailment_of, text_blob, utc_day, words_in)
@@ -1241,7 +1241,7 @@ def _because(body: str) -> str | None:
     text = " ".join(str(body or "").split())
     if not text:
         return None
-    first = re.split(r"(?<=[.!?])\s", text, maxsplit=1)[0]
+    first = split_sentences(text)[0]                     # Thym's one sentence rule (THYM 7.3)
     return first if len(first) <= 200 else first[:199] + "…"
 
 

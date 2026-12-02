@@ -48,6 +48,7 @@ from typing import Any, Awaitable, Callable
 
 from . import composure as comp_core
 from .composure import ComposureError
+from .thym.checks import split_sentences
 
 log = logging.getLogger("enough.council")
 
@@ -752,13 +753,13 @@ def share_for(n_ctx: int, n_speakers: int) -> int:
 def first_sentence(text: str, limit: int = 220) -> str:
     """The mechanical summary: the first sentence of a statement. No second
     LLM call — a council that spends a completion summarizing itself is a
-    council paying twice for the same window."""
+    council paying twice for the same window. The sentence is cut by Thym's
+    one sentence rule (`enough.thym.checks.split_sentences`), as Canon and
+    the docs are."""
     body = " ".join((text or "").split())
     if not body:
         return ""
-    m = re.search(r"(?<=[.!?])\s", body)
-    out = body[:m.start() + 1] if m else body
-    return out[:limit].rstrip()
+    return split_sentences(body)[0][:limit].rstrip()
 
 
 def fold_summary(statements: list[Statement]) -> str:
