@@ -578,8 +578,9 @@ moves:                                  # Thym (docs/THYM.md, sections 6 and 17.
         - {as: [line, overview, manual], contract: [coverage, no-invention, quotes-held, uses-told, footer, provenance]}
         - {as: [cases], contract: [cases-whole, provenance]}
         - {as: [expert, student, everyone], contract: [cites-resolve, every-sentence-cited, yield-cited, teaching-followed,
-                                                       no-up-to, example-worked, nothing-added, checking-told,
-                                                       confidence-told, symbols-worded, apart, length, footer, provenance]}
+                                                       spine-cited, no-up-to, example-worked, nothing-added,
+                                                       checking-told, confidence-told, symbols-worded, apart, length,
+                                                       footer, provenance]}
       scaffold-when:                    # code has none: --rules refuses it; cases needs no model, so its scaffold is itself
         - {as: [expert, student, everyone], scaffold: none}
         - {as: [line, overview, manual], scaffold: uses-outline}
