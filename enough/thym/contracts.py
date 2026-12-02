@@ -41,7 +41,9 @@ CHECKS = (
 # yet, for the next revision of the specification at cosmoes.org. A test holds each to being no row of the table, so
 # that it leaves this list the day the text takes it. Empty since the 0.8 texts were synced (every check 0.8 built
 # is a row of the bundled 7.3), and again since the 0.9 texts were synced (the fabulam's fifteen).
-AHEAD: tuple[str, ...] = ()
+# 0.9.2: `spine-cited` (enough/thym/moves/proof.py; at `expert` a pshort cites every spine lemma). When the texts
+# are synced it becomes a row of `CHECKS`, after `teaching-followed`, and leaves this list.
+AHEAD: tuple[str, ...] = ("spine-cited",)
 
 # The moves a shipped declaration names ahead of the bundled text's 6.3 table. A test holds each to being no row of
 # that table, so it leaves this list the day the text is synced. Empty since the 0.8 sync.

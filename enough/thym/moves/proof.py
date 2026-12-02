@@ -17,11 +17,16 @@ dispatch line each (`code.survey`, `code.derive_branch`, `verse.construe`, `code
   claims; the fit with the public wording; the yield, the worked example, the constants and the slack; the stages,
   the teaching order, the readings and the atem.
 - `derive repo with h` (asks): a head's own stages, teaching order, readings and atem, from its parts' summaries.
-- `entail f as expert | student | everyone` (asks): a pshort. Rules write its three fixed lines and its footer.
+- `entail f as expert | student | everyone` (asks): a pshort. Rules write its four fixed lines and its footer.
+
+Since 0.9.2 the fold of a file or of a head may also write hinges (`P:hinge`, `parse_hinges`: a trade the proof
+makes on one quantity) and a stage's `job`; the read may say whether a searched step was `followed`; a pshort's
+fourth line says what was read, by rule, from the catalog's `counts` (the host writes those at every landing); and
+no request's view is cut inside a sentence (`whole`).
 
 The checks these calls keep are registered here: against the source, `declarations-found`, `lines-resolve`,
 `nothing-invented`, `reach-agrees`, `comments-covered`, `nothing-carried`; of a pshort, `cites-resolve`,
-`every-sentence-cited`, `yield-cited`, `teaching-followed`, `no-up-to`,
+`every-sentence-cited`, `yield-cited`, `teaching-followed`, `spine-cited`, `no-up-to`,
 `example-worked`, `checking-told`, `confidence-told`, `symbols-worded`, and the pshort's readings of
 `nothing-added`, `apart`, `length` and `footer`.
 
@@ -66,10 +71,14 @@ HEAD_CROSSING = 40
 #: The whole user message of any request. A request over it is refused before it is sent.
 CHUNK_TRIES = 3            # how often one chunk of a reading is asked before its failing extras are left out
 REQUEST_CHARS = 48_000
-#: What the prompt adds to a request's inputs in its user message: the labels and the shape of the answer.
-SHAPE_CHARS = 2_400
-#: The fabulam an entailment carries. Past it the bookkeeping lemmas are left out, then the support lemmas' method.
-PSHORT_CHARS = 60_000
+#: What the prompt adds to a request's inputs in its user message: the labels, the shape of the answer and what the
+#: fold is asked of a hinge, a stage's job and a followed step.
+SHAPE_CHARS = 4_000
+#: What an entailment's request holds beside the fabulam (the brief, the ids to cite): the room kept for it.
+PSHORT_ROOM = 5_000
+#: The fabulam an entailment carries: what one request sends, less the room kept beside it. Past it the bookkeeping
+#: lemmas are left out, then the support lemmas' method, and so on down `pshort_view`'s cuts.
+PSHORT_CHARS = REQUEST_CHARS - PSHORT_ROOM
 #: The band this build reads under one head.
 BAND_FILES = 60
 BAND_LINES = 12_000
@@ -100,6 +109,28 @@ UP_TO_ALLOWED = ("isomorphism", "order", "sign", "symmetry", "relabelling")
 #: What no sentence may say of a proof but the one that `P:claim/checking` covers.
 CHECK_WORDS = ("machine-checked", "machine checked", "verified", "certified", "proved correct")
 HEDGES = ("may", "perhaps", "seems", "appears", "we read")
+# -- the 0.9.2 revision's closed lists. A move imports only `enough.thym` and `enough.macrocosm`, so each is written
+# here a second time, as `UP_TO_AFTER` is; `enough/fabulam.py` holds the first, and a test holds each pair equal.
+HINGE_FIELDS = ("of", "quantity", "where", "says", "plain", "sides", "meets", "grounds", "regime", "confidence")
+SIDE_FIELDS = ("what", "wants", "gives", "grounds")
+WANTS = ("more", "less")
+COUNT_KEYS = ("files", "read", "declarations", "reached", "spine", "comments", "agrees", "claim", "nothing",
+              "contradicted")
+FOLLOWED = ("yes", "partial", "no")
+FALSE_AS_WRITTEN = ("yes", "no", "perhaps")
+LINKED = ("full", "last", "several")
+#: The pshort's fourth fixed line, written by rule from the catalog's `counts` (MacroCOSM OES 18.4.10 gives it word
+#: for word). No word of it changes with a number.
+READ_LINE = ("*What was read: {read} of {files} files by a model; {reached} of {declarations} declarations reached "
+             "from the final theorems, {spine} of them spine; {audited} of {comments} comments set against the "
+             "source, with {agrees} agreeing, {nothing} silent on the mathematics, {claim} kept as claims and "
+             "{contradicted} contradicted.* [P:assumption/read-as-text]")
+#: A list line of a pshort's body: its marker is no word and no sentence.
+_LIST_LINE = re.compile(r"^\s{0,3}(?:[-*+]|\d{1,3}[.)])\s+")
+_HEADING = re.compile(r"^\s{0,3}#{1,6}\s")
+#: A field that ends in an ellipsis, any closing quote or bracket after it aside: a cut sentence.
+_CUT_END = re.compile(r"(?:…|\.\.\.)[\s\"'”’»)\]]*$")
+CUT_SAYS = "a field ends in an ellipsis: write it whole"
 WORDED = ("call it", "written", "stands for", "is the", "the number")
 NOT_READ = "a model has not read this file"
 NOT_FOLDED = "a model has not read this argument as a whole"
@@ -240,6 +271,42 @@ def _first_sentence(s: Any) -> str:
     return parts[0] if parts else fold(s)
 
 
+def whole(text: Any, most: int) -> str | None:
+    """The leading whole sentences of `text` (Thym's one sentence rule) that fit in `most` characters; None when
+    the first does not fit. A request's view is shortened with this and never inside a sentence."""
+    out = ""
+    for s in split_sentences(fold(text)):
+        nxt = f"{out} {s.strip()}".strip()
+        if len(nxt) > most:
+            break
+        out = nxt
+    return out or None
+
+
+def ends_cut(s: Any) -> bool:
+    """Whether a text ends in an ellipsis: a sentence somebody cut. An ellipsis inside a sentence stands."""
+    return isinstance(s, str) and bool(_CUT_END.search(s))
+
+
+_UNCUT_KEYS = frozenset(("lean", "id", "span", "provenance"))
+
+
+def _whole_fields(x: Any) -> None:
+    """Refuse an answer's item, or any mapping of it, that holds a field ending in an ellipsis (`fields-whole` holds
+    the same of what is stored; here the model is asked again, and the landing is not what stops)."""
+    if isinstance(x, dict):
+        if mc.is_pending(x):
+            return
+        for k, v in x.items():
+            if k not in _UNCUT_KEYS:
+                _whole_fields(v)
+    elif isinstance(x, list):
+        for v in x:
+            _whole_fields(v)
+    elif ends_cut(x):
+        raise ValueError(CUT_SAYS)
+
+
 def _opinion(sources: list, confidence: Any) -> dict:
     word = str(confidence or "medium").strip().lower()
     return _code.prov(sources, CONFIDENCE.get(word, CONFIDENCE["medium"]))
@@ -261,6 +328,15 @@ def _yes_no(v: Any, what: str) -> str:
     word = str(v or "").strip().lower()
     if word not in ("yes", "no"):
         raise ValueError(f"{what} is \"yes\" or \"no\", not {v!r}")
+    return word
+
+
+def _one_of(v: Any, words: tuple[str, ...], what: str) -> str:
+    """One word of a closed list that holds "yes" and "no", read from the word or from what YAML makes of the bare
+    word."""
+    word = "yes" if v is True else "no" if v is False else str(v if v is not None else "").strip().strip('"').lower()
+    if word not in words:
+        raise ValueError(f"{what} is one of {', '.join(words)}, not {v!r}")
     return word
 
 
@@ -570,6 +646,28 @@ def outside_names(d: dict) -> dict[str, int]:
     return out
 
 
+def outside_how(d: dict) -> dict[str, str]:
+    """Beside `outside_names`: how the reader placed each of those names, `outside` or `ambiguous` (it found the
+    written name on more than one declaration). A name written twice keeps `ambiguous` if either is."""
+    out: dict[str, str] = {}
+    for r in d.get("refs") or []:
+        if isinstance(r, dict) and r.get("how") in ("outside", "ambiguous") and isinstance(r.get("name"), str):
+            if out.get(r["name"]) != "ambiguous":
+                out[r["name"]] = str(r["how"])
+    return out
+
+
+def linked_how(lean: str, written: str, how: str | None) -> str:
+    """How a reliance on another part was linked, by rule (one of `LINKED`): `several` when the reader placed the
+    written name on more than one declaration; `full` when the file writes the declaration's full name, or the full
+    name with a projection after it; `last` otherwise (the file writes the end of the name, and a namespace, an
+    `open` or a term and a dot supplies the rest)."""
+    if how == "ambiguous":
+        return "several"
+    bare = written[len("_root_."):] if written.startswith("_root_.") else written
+    return "full" if bare == lean or bare.startswith(lean + ".") else "last"
+
+
 def written_as(lean: str, names: Any) -> str | None:
     """The name among `names` that spells `lean`: the full name, its last parts after a dot, or the name with a
     projection after it."""
@@ -779,11 +877,10 @@ def _decl_item(d: dict, fname: str, targets: list[str], row: dict | None, used: 
         it["sorry"] = int(d.get("sorry") or 0)
         if d.get("automation"):
             it["automation"] = [str(x) for x in d["automation"]]
-        if d.get("scope") and kind == "lemma":
-            # the manifest opens `scope` (the lines of the variables that hold) on a lemma only; on a statement
-            # the shared closed list of a dependency's scope would refuse it, so a final theorem under a
-            # `variable` carries none (the reader of the proof is shown those lines with the rest of the file)
-            it["scope"] = plain(d["scope"])
+    if d.get("scope"):
+        # the lines of the variables that hold: the manifest opens `scope` on a statement, a definition and a
+        # lemma (0.9.2; a final theorem under a `variable` is where a reader most needs those lines)
+        it["scope"] = plain(d["scope"])
     it["provenance"] = _code.prov([_code.loc(fname, a, b)])
     return it
 
@@ -964,18 +1061,21 @@ def survey_text(ctx: Any, t: Value, **mods: Any) -> Value:
         theirs = set((comp or {}).get("uses") or [])
         others = {str(it["lean"]): it for it in _decls(hitems) if it["lean"] not in mine and it.get("id") in theirs}
         for d in defs:
-            written = outside_names(d)
+            written, hows = outside_names(d), outside_how(d)
             for lean, hit in others.items():
                 as_written = written_as(lean, written)
                 if as_written is None:
                     continue
                 rid = f"C:reliance/{lean_slug(lean)}"
                 rel = next((r for r in relied if r["id"] == rid), None)
+                link = linked_how(lean, as_written, hows.get(as_written))
+                if rel is not None and LINKED.index(link) > LINKED.index(rel["linked"]):
+                    rel["linked"] = link               # two declarations write it two ways: the weaker stands
                 if rel is None:
                     rel = {"id": rid, "type": "reliance", "name": lean,
                            "summary": f"This part relies on {lean}, which another part of the archive states.",
                            "stance": "deduced", "on": "part", "lean": [lean],
-                           "stated-in": item_uri(f"oes:{hcat.get('id')}", str(hit["id"])),
+                           "stated-in": item_uri(f"oes:{hcat.get('id')}", str(hit["id"])), "linked": link,
                            "digest": hit.get("digest"),
                            "gives": copy.deepcopy(hit.get("says")) if hit.get("says") is not None else
                            {"pending": f"what does {lean} state? its part has not been read"},
@@ -1167,7 +1267,9 @@ def survey_archive(ctx: Any, repo: Value, **mods: Any) -> Value:
         if theirs:
             comp["uses"] = theirs
         comp.update({"offers": offers[p], "stages": [],
-                     "counts": {"declarations": len(defs), "reached": n_reached, "spine": 0},
+                     "counts": {"declarations": len(defs), "reached": n_reached, "spine": 0,
+                                "comments": sum(1 for c in ol.get("comments") or [] if isinstance(c, dict)),
+                                "agrees": 0, "claim": 0, "nothing": 0, "contradicted": 0},
                      "completeness": "outline", "provenance": _code.prov([p])})
         out.append(comp)
     inside = set(module.values())
@@ -1259,15 +1361,18 @@ def _shown(it: dict) -> dict:
 
 
 def neighbours(items: list[dict]) -> str:
-    """The statements this file leans on in other parts, one line each, `name: says`, nearest first, each cut at
-    `NEIGHBOUR_LINE` characters; past `NEIGHBOUR_CHARS`, names only."""
+    """The statements this file leans on in other parts, one line each, `name: says`, nearest first, each held to
+    `NEIGHBOUR_LINE` characters by leaving out its later sentences (`whole`), the name alone when no sentence fits;
+    past `NEIGHBOUR_CHARS`, names only."""
     rows = [it for it in items if item_kind(it) == "reliance" and it.get("on") == "part"]
     out, size = [], 0
     for it in rows:
         name = ", ".join(it.get("lean") or []) if isinstance(it.get("lean"), list) else str(it.get("lean"))
         says = it.get("gives")
         line = f"{name}: {fold(says)}" if isinstance(says, str) else name
-        line = line if len(line) <= NEIGHBOUR_LINE else line[:NEIGHBOUR_LINE - 1] + "…"
+        if len(line) > NEIGHBOUR_LINE:                 # whole sentences only; the name alone when none fits
+            kept = whole(says, NEIGHBOUR_LINE - len(name) - 2) if NEIGHBOUR_LINE > len(name) + 2 else None
+            line = f"{name}: {kept}" if kept else name
         if size + len(line) + 1 > NEIGHBOUR_CHARS:
             line = name
         if size + len(line) + 1 > NEIGHBOUR_CHARS:
@@ -1310,10 +1415,15 @@ def _quantifiers(v: Any, what: str) -> list[dict]:
 
 
 def parse_reading(data: dict, *, fname: str, items: list[dict], defs: list[dict], cover: list[str], taken: set[str],
-                  feed: Any = None, needs: str = "all") -> list[dict]:
+                  feed: Any = None, needs: str = "all", stepped: set[str] | None = None) -> list[dict]:
     """A model's reading of one chunk as items (strict: a ValueError says what is wrong, and it is asked again).
     `cover` names the declarations the chunk must tell; `needs` is `all`, or `notes` for a window of a long
-    declaration, which tells none."""
+    declaration, which tells none. `stepped` names the declarations that hold a step from an earlier request of
+    the same reading (a long declaration's windows).
+
+    An entry of `declarations` may say `followed` (`FOLLOWED`): whether the reading followed, by hand, what the
+    search tactics of that proof close. It is never asked for. On a declaration with no `automation` it is left
+    out by rule; `"yes"` or `partial` stands only with a step written down inside the declaration."""
     by_lean = _by_lean(items)
     ids = {str(it.get("id")) for it in items}
     out: dict[str, dict] = {}
@@ -1352,6 +1462,8 @@ def parse_reading(data: dict, *, fname: str, items: list[dict], defs: list[dict]
                 add["why"] = fold(row["why"])
         if kind == "statement" and isinstance(row.get("method"), str) and row["method"].strip():
             add["method"] = fold(row["method"])
+        if kind in ("lemma", "statement") and row.get("followed") is not None and base.get("automation"):
+            add["followed"] = _one_of(row["followed"], FOLLOWED, f"{lean}: followed")
         if kind == "definition" and isinstance(row.get("fields"), list):
             add["fields"] = [{"name": str(x.get("name")), "says": fold(x.get("says"))} for x in row["fields"]
                              if isinstance(x, dict) and x.get("name") and x.get("says")]
@@ -1384,6 +1496,12 @@ def parse_reading(data: dict, *, fname: str, items: list[dict], defs: list[dict]
                     "inside": inside, "says": fold(row["says"]), "span": _code.span(fname, a, b),
                     "confidence": _confidence(row.get("confidence") or "medium", f"steps entry {i}"),
                     "provenance": _opinion([_code.loc(fname, a, b)], row.get("confidence"))})
+    inside = set(stepped or ()) | {x["inside"] for x in new} | {str(x.get("inside")) for x in items
+                                                               if item_kind(x) == "step"}
+    for add in out.values():
+        if add.get("followed") in ("yes", "partial") and add["id"] not in inside:
+            raise ValueError(f"{add['id']} says followed {add['followed']!r} and no step stands inside it: write "
+                             "the step that was followed under steps, with its lines, or say followed \"no\"")
     # -- reliances: library results, by the names the file writes
     by_def = {decl_name(d): outside_names(d) for d in defs}
     written = {n: ln for names in by_def.values() for n, ln in names.items()}
@@ -1442,6 +1560,7 @@ def parse_reading(data: dict, *, fname: str, items: list[dict], defs: list[dict]
             it["stance"] = "assumed"
             it["provenance"] = _code.prov([fname], 0.3)
             new.append(it)
+    _whole_fields(list(out.values()) + new)
     return list(out.values()) + new
 
 
@@ -1560,7 +1679,8 @@ def read_proof(ctx: Any, t: Value, **mods: Any) -> Request | Value:
                               "cover": _yaml(cover(a, b)), "neighbours": near or None}),
                     f"the method of the declaration at line {a} of {fname}")
         gain(ask(last, lambda d, a=a, b=b, used=used: parse_reading(
-            d, fname=fname, items=items, defs=defs, cover=cover(a, b), taken=used, feed=feed)))
+            d, fname=fname, items=items, defs=defs, cover=cover(a, b), taken=used, feed=feed,
+            stepped={str(x.get("inside")) for x in new if item_kind(x) == "step"})))
     return value(new)
 
 
@@ -1672,10 +1792,10 @@ def parse_comments(data: dict, *, fname: str, cat: dict, items: list[dict], rows
                     it["mismatch"] = v
                 elif k == "false-as-written":
                     if mc.is_pending(v) or v in (None, ""):
-                        raise ValueError(f"lines {row['lines']}: false-as-written is \"yes\" or \"no\", never "
-                                         "pending: where the lines shown cannot settle it, write \"no\" and say "
-                                         "in short-of what is not settled")
-                    it[k] = _yes_no(v, f"lines {row['lines']}: false-as-written")
+                        raise ValueError(f"lines {row['lines']}: false-as-written is \"yes\", \"no\" or perhaps, "
+                                         "never pending: where the lines shown cannot settle it, write perhaps and "
+                                         "say in short-of what is not settled")
+                    it[k] = _one_of(v, FALSE_AS_WRITTEN, f"lines {row['lines']}: false-as-written")
                 elif not (isinstance(v, str) and v.strip()):
                     raise ValueError(f"lines {row['lines']}: checked {word!r} needs {k}")
                 else:
@@ -1698,6 +1818,7 @@ def parse_comments(data: dict, *, fname: str, cat: dict, items: list[dict], rows
             new.append({"id": _fresh(base_id, used), "type": kind, "name": fold(row["name"])[:120],
                         "summary": fold(row["summary"]), "stance": "hearsay",
                         "provenance": _code.prov([_code.loc(fname, ab[0], ab[1])], 0.5)})
+    _whole_fields(new)
     return out_rows, new
 
 
@@ -2002,11 +2123,27 @@ def parse_yield(data: dict, *, fname: str, st: dict, items: list[dict], taken: s
         slack.setdefault(on, []).append({"hypothesis": fold(row["hypothesis"]),
                                          "would-suffice": fold(row["would-suffice"]), "lines": _lines_text(a, b),
                                          "confidence": _confidence(row.get("confidence"), f"slack entry {i}")})
+    _whole_fields(new)
+    _whole_fields(slack)
     return new, slack
 
 
 YIELD_CUTS = ("what no target reaches", "the bookkeeping lemmas", "the support lemmas' methods",
-              "every says and gives past 240 characters", "the support lemmas")
+              "the later sentences of a says or a gives past 240 characters", "the support lemmas")
+#: A `says` or a `gives` of a request's view is held to this many characters, by whole sentences (`whole`).
+VIEW_LINE = 240
+
+
+def _held_whole(row: dict, keys: tuple[str, ...], most: int = VIEW_LINE) -> None:
+    """A row of a request's view with each of `keys` past `most` characters shortened to its leading whole
+    sentences; the field is left out when not one sentence fits. Nothing is cut inside a sentence."""
+    for k in keys:
+        if isinstance(row.get(k), str) and len(row[k]) > most:
+            kept = whole(row[k], most)
+            if kept:
+                row[k] = kept
+            else:
+                row.pop(k)
 
 
 def yield_rows(items: list[dict], cut: int = 0) -> list[dict]:
@@ -2025,9 +2162,7 @@ def yield_rows(items: list[dict], cut: int = 0) -> list[dict]:
         if cut >= 3 and role == "support":
             row.pop("method", None)
         if cut >= 4:
-            for k in ("says", "gives"):
-                if isinstance(row.get(k), str) and len(row[k]) > 240:
-                    row[k] = row[k][:239].rstrip() + "…"
+            _held_whole(row, ("says", "gives"))
         if cut >= 5 and kind == "lemma" and role == "support":
             continue
         rows.append(row)
@@ -2105,9 +2240,128 @@ def tell_yield(ctx: Any, t: Value, **mods: Any) -> Request | Value:
 # construe t as stages with f, and derive repo with h: the argument folded (ask; no Lean)
 # ---------------------------------------------------------------------------
 
+def _grounds_of(rows: Any, by_lean: dict, ids: set[str], by_id: dict, what: str) -> list[dict]:
+    """`[{of, lines}]` as a model wrote it, each ground an item with lines and its lines inside that item."""
+    out = []
+    for g in rows if isinstance(rows, list) else []:
+        gof = _item_ref(g.get("of"), by_lean, ids) if isinstance(g, dict) else None
+        if gof is None or _span_of(by_id[gof]) is None:
+            raise ValueError(f"{what}: a ground names an item with lines, {{of, lines}}")
+        a, b = _inside_lines(g.get("lines"), by_id[gof], what)
+        out.append({"of": gof, "lines": _lines_text(a, b)})
+    if not out:
+        raise ValueError(f"{what} has no grounds: [{{of, lines}}], at least one")
+    return out
+
+
+def hinge_grounds(it: dict) -> list[dict]:
+    """Every ground of a hinge, its own and its sides', as `{of, lines}` rows."""
+    rows = [g for g in it.get("grounds") or [] if isinstance(g, dict)]
+    for side in it.get("sides") or []:
+        if isinstance(side, dict):
+            rows += [g for g in side.get("grounds") or [] if isinstance(g, dict)]
+    return rows
+
+
+def parse_hinges(rows: Any, *, items: list[dict], used: set[str], stages: dict[str, str] | None = None
+                 ) -> list[dict]:
+    """The fold's `hinges` as `P:hinge` items (MacroCOSM OES 18.4.10, "The hinge"): a trade the proof makes on one
+    quantity, with two or more sides that want it larger or smaller, what each side rests on, and where they meet.
+    A list left out, or empty, gives no hinge and no refusal: no rule can tell that a proof has one. Each entry is
+    held to the sentence of the own check `hinge-whole` and to lines inside the items it names, and refused with
+    the reason so that the model is asked again. `stages` maps the fold's own stages, by slug and by id, to their
+    ids; `of` names them, or a statement."""
+    if rows is None or rows == []:
+        return []
+    if not isinstance(rows, list):
+        raise ValueError("hinges is a list ([] where the proof makes no such trade)")
+    by_lean, ids = _by_lean(items), {str(it.get("id")) for it in items}
+    by_id = {str(it.get("id")): it for it in items}
+    stages = stages or {}
+    out: list[dict] = []
+    for i, row in enumerate(rows, 1):
+        what = f"hinges entry {i}"
+        if not isinstance(row, dict) or any(not (isinstance(row.get(k), str) and row[k].strip())
+                                            for k in ("name", "quantity", "says", "plain", "meets")):
+            raise ValueError(f"{what} needs name, quantity, says, plain, of, where, sides, meets, grounds and "
+                             "confidence")
+        of = []
+        for x in (row["of"] if isinstance(row.get("of"), list) else [row.get("of")]):
+            ref = stages.get(str(x or "").strip()) or stages.get(_clean_slug(x)) or _item_ref(x, by_lean, ids)
+            hit = by_id.get(str(ref))
+            if ref is None or (ref not in stages.values() and (hit is None or not (
+                    item_kind(hit) == "statement" or (item_kind(hit) == "part" and hit.get("division") == "stage")))):
+                raise ValueError(f"{what}: of names the statement it bears on, or the stages it joins")
+            of.append(ref)
+        where = [_item_ref(x, by_lean, ids) for x in (row["where"] if isinstance(row.get("where"), list)
+                                                     else [row.get("where")])]
+        if not where or None in where:
+            raise ValueError(f"{what}: where names the items that fix the quantity, at least one, by lean or id")
+        sides = []
+        got = row.get("sides")
+        if not isinstance(got, list) or len(got) < 2:
+            raise ValueError(f"{what} has two or more sides, each {{what, wants, gives, grounds}}")
+        for j, side in enumerate(got, 1):
+            if not isinstance(side, dict) or any(not (isinstance(side.get(k), str) and side[k].strip())
+                                                 for k in ("what", "gives")) or side.get("wants") not in WANTS:
+                raise ValueError(f"{what}, side {j}: a side is {{what, wants: {' | '.join(WANTS)}, gives, grounds}}")
+            sides.append({"what": fold(side["what"]), "wants": side["wants"], "gives": fold(side["gives"]),
+                          "grounds": _grounds_of(side.get("grounds"), by_lean, ids, by_id, f"{what}, side {j}")})
+        if len({x["wants"] for x in sides}) < 2:
+            raise ValueError(f"{what}: its sides all want {sides[0]['wants']}; a hinge has a side that does better "
+                             "with more of the quantity and a side that does better with less")
+        if len({g["of"] for x in sides for g in x["grounds"]}) < 2:
+            raise ValueError(f"{what}: its sides rest on one item only; ground each side on different items")
+        grounds = _grounds_of(row.get("grounds"), by_lean, ids, by_id, what)
+        conf = _confidence(row.get("confidence"), what)
+        it: dict = {"id": _fresh(f"P:hinge/{_clean_slug(row.get('slug') or row['name'])}", used), "type": "hinge",
+                    "name": fold(row["name"])[:120],
+                    "summary": fold(row["summary"]) if isinstance(row.get("summary"), str) and row["summary"].strip()
+                    else _first_sentence(row["plain"]), "stance": "opinion", "of": of,
+                    "quantity": fold(row["quantity"]), "where": where, "says": fold(row["says"]),
+                    "plain": fold(row["plain"]), "sides": sides, "meets": fold(row["meets"]), "grounds": grounds}
+        if isinstance(row.get("regime"), dict):
+            it["regime"] = plain(row["regime"])
+        it["confidence"] = conf
+        rests = [str(g["of"]) for g in hinge_grounds(it)]
+        if conf == "high":
+            loose = next((r for r in rests if by_id[r].get("automation") and by_id[r].get("followed") != "yes"), None)
+            if loose:
+                raise ValueError(f"{what}: confidence is high, and {loose} is closed by a search tactic that "
+                                 "nobody followed: say medium or low")
+        if any(holds_up_to(x) for x in _walk_strings(it)):
+            raise ValueError(f'{what} says "up to": say at least, at most, exactly or between')
+        _whole_fields(it)
+        it["provenance"] = _opinion(list(dict.fromkeys(
+            _code.loc(_span_of(by_id[g["of"]])[0], *lines_of(g["lines"]))       # type: ignore[index,misc]
+            for g in hinge_grounds(it))), conf)
+        out.append(it)
+    return out
+
+
+def hinge_signals(items: list[dict]) -> list[str]:
+    """Where to look for a hinge, by rule: sentences shown in the fold's request and never stored. No rule can
+    tell that a proof has a hinge; a rule can say what the proof chooses, what it fixes and what speaks of size."""
+    out: list[str] = []
+    for it in items:
+        kind = item_kind(it)
+        if kind == "yield":
+            for c in it.get("chooses") or []:
+                if isinstance(c, dict) and c.get("what"):
+                    out.append(f"the proof chooses {fold(c['what'])}, in {c.get('where')}")
+        elif kind == "constant":
+            where = it.get("where")
+            where = where if isinstance(where, list) else [where]
+            out.append(f"the proof fixes {it.get('name')}, in {', '.join(str(x) for x in where if x)}")
+        if isinstance(it.get("regime"), dict):
+            out.append(f"{it.get('id')} speaks of size")
+    return out or ["none: the proof chooses nothing, fixes no constant and speaks of no size"]
+
+
 def parse_stages(data: dict, *, items: list[dict], taken: set[str], sources: list[str], step_kinds: tuple[str, ...],
                  atem_of: str | None) -> tuple[list[dict], list[str], dict]:
-    """The fold's answer as `(new items, teaching, atem)`: the stages, three to six readings, the decisions."""
+    """The fold's answer as `(new items, teaching, atem)`: the stages (each may say its `job`), three to six
+    readings, the hinges where the answer gives any (`parse_hinges`), the decisions."""
     by_lean, ids = _by_lean(items), {str(it.get("id")) for it in items}
     by_id = {str(it.get("id")): it for it in items}
     rows = data.get("stages")
@@ -2149,6 +2403,10 @@ def parse_stages(data: dict, *, items: list[dict], taken: set[str], sources: lis
                     "summary": _first_sentence(row["says"]), "stance": "opinion", "division": "stage",
                     "number": row["number"], "stage": row["stage"], "says": fold(row["says"]),
                     "plain": fold(row["plain"]), "plain-if": fold(row["plain-if"])}
+        if isinstance(row.get("job"), str) and row["job"].strip():
+            if holds_up_to(row["job"]):
+                raise ValueError(f'stages entry {i}: job says "up to": say at least, at most, exactly or between')
+            it["job"] = fold(row["job"])                 # what the stage is for in the argument as a whole
         if row["stage"] == "reduction":
             it["obvious"] = fold(row["obvious"])
         it["steps"] = steps
@@ -2209,6 +2467,8 @@ def parse_stages(data: dict, *, items: list[dict], taken: set[str], sources: lis
         it["provenance"] = _opinion([_code.loc(_span_of(by_id[g["of"]])[0], *lines_of(g["lines"]))       # type: ignore[index,misc]
                                      for g in grounds], conf)
         new.append(it)
+    new += parse_hinges(data.get("hinges"), items=items, used=used,
+                        stages={**slugs, **{s: s for s in stage_ids}})
     for i, row in enumerate(data.get("decisions") or [], 1):
         if not isinstance(row, dict) or not row.get("name") or not row.get("summary"):
             raise ValueError(f"decisions entry {i} needs name and summary")
@@ -2230,6 +2490,8 @@ def parse_stages(data: dict, *, items: list[dict], taken: set[str], sources: lis
                          "of digits is one word, so (p/q) is two and 1/2 is two; say the statement in words, with "
                          "few symbols")
     atem = {**({"of": atem_of} if atem_of else {}), **{k: fold(a[k]) for k in ("line", "focus", "push", "pull")}}
+    _whole_fields(new)
+    _whole_fields(atem)
     return new, teaching, atem
 
 
@@ -2240,7 +2502,8 @@ def _atem_of(cat: dict, items: list[dict]) -> str | None:
 
 
 FOLD_CUTS = ("the comments' claims", "the definitions no target reaches", "the bookkeeping lemmas' methods",
-             "the bookkeeping lemmas", "the support lemmas' methods", "every says past 240 characters")
+             "the bookkeeping lemmas", "the support lemmas' methods",
+             "the later sentences of a says past 240 characters")
 
 
 def fold_rows(shown: list[dict], cut: int = 0) -> list[dict]:
@@ -2249,8 +2512,8 @@ def fold_rows(shown: list[dict], cut: int = 0) -> list[dict]:
     a pshort): the first `cut` of them are made."""
     kinds = ("statement", "lemma", "step", "definition", "reliance", "yield", "case", "constant", "claim", "fit")
     fields = ("lean", "name", "says", "quantifiers", "role", "method", "why", "depth", "carries", "reached",
-              "inside", "gives", "known-as", "case", "beyond", "as-statement", "bound", "chooses", "trivial",
-              "given", "expect", "value", "checked", "how", "differences")
+              "automation", "followed", "inside", "gives", "known-as", "case", "beyond", "as-statement", "bound",
+              "chooses", "trivial", "given", "expect", "value", "where", "regime", "checked", "how", "differences")
     rows = []
     for it, row in zip([x for x in shown if item_kind(x) in kinds],
                        _brief(shown, kinds, fields)):
@@ -2265,8 +2528,8 @@ def fold_rows(shown: list[dict], cut: int = 0) -> list[dict]:
             continue
         if cut >= 5 and role == "support":
             row.pop("method", None)
-        if cut >= 6 and isinstance(row.get("says"), str) and len(row["says"]) > 240:
-            row["says"] = row["says"][:239].rstrip() + "…"
+        if cut >= 6:
+            _held_whole(row, ("says",))
         rows.append(row)
     return rows
 
@@ -2283,7 +2546,8 @@ def fold_argument(ctx: Any, t: Value, **mods: Any) -> Request:
     inputs = None
     for cut in range(len(FOLD_CUTS) + 1):
         told = _yaml(fold_rows(shown, cut))
-        inputs = _strings({"fabulam": "stages", "name": name, "items": told})
+        inputs = _strings({"fabulam": "stages", "name": name, "items": told,
+                           "signals": "\n".join(hinge_signals(shown))})
         if request_chars(inputs) <= REQUEST_CHARS:
             break
     inputs = held(inputs, f"the fold of {fname}")
@@ -2309,10 +2573,11 @@ def _component_summary(it: dict) -> dict:
     for k in ("does", "stages", "counts", "completeness", "offers"):
         if k in it and not mc.is_pending(it[k]):
             row[k] = it[k]
-    text = _yaml(row)
-    if len(text) > SUMMARY_CHARS and isinstance(row.get("does"), str):
-        over = len(text) - SUMMARY_CHARS
-        row["does"] = row["does"][: max(40, len(row["does"]) - over - 1)] + "…"
+    # past `SUMMARY_CHARS` the lists are shown as how many they hold, `offers` first; `does` is one sentence and
+    # stays whole
+    for k in ("offers", "stages"):
+        if len(_yaml(row)) > SUMMARY_CHARS and isinstance(row.get(k), list):
+            row[k] = len(row[k])
     return row
 
 
@@ -2342,10 +2607,36 @@ def head_roles(data: dict, items: list[dict]) -> list[dict]:
     return out
 
 
+#: What a head's fold is shown less of, by rule, past one request, in this order.
+HEAD_CUTS = ("half of the other crossing items, from the least carries", "the other crossing items",
+             "the reliances", "the steps", "the later sentences of a says or a gives past 240 characters")
+
+
+def head_shown(items: list[dict]) -> tuple[list[dict], list[dict]]:
+    """A head's declarations in the order its fold is shown them, as `(first, rest)`. First: the statements; every
+    lemma that is spine in its part (`role-there`), crossing or copied up, by `depth`; the definitions and lemmas
+    those name in `uses`. Then the other crossing items by `carries`, at most `HEAD_CROSSING` of them. So a spine
+    lemma that carries nothing, as a size estimate does, is shown before a bookkeeping lemma that carries much."""
+    decls = _decls(items)
+    by_id = {str(it["id"]): it for it in decls}
+    first = [it for it in decls if item_kind(it) == "statement"]
+    first += sorted((it for it in decls if item_kind(it) == "lemma" and it.get("role-there") == "spine"),
+                    key=lambda it: int(it.get("depth") or 0))
+    seen = {str(it["id"]) for it in first}
+    for it in list(first):
+        for u in it.get("uses") or []:
+            if u in by_id and u not in seen:
+                seen.add(u)
+                first.append(by_id[u])
+    rest = sorted((it for it in decls if str(it["id"]) not in seen), key=lambda it: -int(it.get("carries") or 0))
+    return first, rest[:HEAD_CROSSING]
+
+
 def fold_head(ctx: Any, repo: Value, **mods: Any) -> Request | Value:
-    """`derive repo with h`: a head's own stages, teaching order, readings and atem (the design's 4.3), from its parts'
-    summaries and its crossing items. It never sees Lean. A head of more than `HEAD_PARTS` parts folds in rounds,
-    then once over the rounds' notes."""
+    """`derive repo with h`: a head's own stages, teaching order, readings, hinges and atem (the design's 4.3), from
+    its parts' summaries, its crossing items and what its target part gave it by rule (the spine, the steps, the
+    outside reliances, the hinges). It is shown the spine first (`head_shown`). It never sees Lean. A head of more
+    than `HEAD_PARTS` parts folds in rounds, then once over the rounds' notes."""
     h = mods.get("with")
     cat, items = _fabulam(h, "derive of a folder of Lean folds its head: derive repo with h")
     if not is_head(cat):
@@ -2355,9 +2646,43 @@ def fold_head(ctx: Any, repo: Value, **mods: Any) -> Request | Value:
     unread = [c["name"] for c in comps if mc.is_pending(c.get("does"))]
     if unread:
         raise MoveError(f"{unread[0]} has not been read: a head is folded when every reached part has landed")
-    crossing = sorted(_decls(items), key=lambda it: -int(it.get("carries") or 0))[:HEAD_CROSSING]
-    shown = _yaml(_brief(crossing, DECL_KINDS, ("lean", "says", "role-there", "why-there", "depth", "carries")))
-    yields = _yaml(_brief(items, ("yield", "case"), ("of", "says", "as-statement", "beyond", "given", "expect")))
+    first, rest = head_shown(items)
+    hinges = [it for it in items if item_kind(it) == "hinge"]
+    guard = {str(g.get("of")) for h in hinges for g in hinge_grounds(h)}
+    steps = [it for it in items if item_kind(it) == "step"]
+    relied = [it for it in items if item_kind(it) == "reliance" and it.get("on") == "dependency"]
+
+    def view(cut: int, alone: bool = False) -> dict:
+        """What the fold is shown of the head's items, less by rule past one request: the other crossing items
+        from the least `carries` (half, then all), the reliances, the steps, then whole sentences only. A hinge
+        and the items it grounds on are never left out."""
+        n = len(rest) if cut < 1 else (len(rest) // 2 if cut < 2 else 0)
+        rows = _brief(first + [it for k, it in enumerate(rest) if k < n or it["id"] in guard], DECL_KINDS,
+                      ("lean", "says", "role-there", "why-there", "depth", "carries", "automation", "followed"))
+        st = steps if cut < 4 else [it for it in steps if it["id"] in guard]
+        rl = relied if cut < 3 else []
+        srows = _brief(st, ("step",), ("name", "inside", "says"))
+        rrows = _brief(rl, ("reliance",), ("lean", "known-as", "case", "gives", "used-by"))
+        if cut >= 5:
+            for row in rows + srows + rrows:
+                _held_whole(row, ("says", "gives"))
+        if alone:
+            return {"crossing": _yaml(rows)}
+        return {"crossing": _yaml(rows), "steps": _yaml(srows) if srows else None,
+                "reliances": _yaml(rrows) if rrows else None}
+
+    def fitted(base: dict, what: str, alone: bool = False) -> dict:
+        ins: dict = {}
+        for cut in range(len(HEAD_CUTS) + 1):
+            ins = _strings({**base, **view(cut, alone)})
+            if request_chars(ins) <= REQUEST_CHARS:
+                break
+        return held(ins, what)
+
+    yields = _yaml(_brief(items, ("yield", "case"), ("of", "says", "as-statement", "beyond", "chooses", "given",
+                                                     "expect")))
+    told = _yaml([{k: v for k, v in it.items() if k not in ("provenance", "made", "told-in", "type", "stance")}
+                  for it in hinges])
     name = str(cat.get("name") or "")
     schema = {"format": "yaml", "stamp": "engine", "says": STAGES_SAYS}
     taken = {str(it.get("id")) for it in items}
@@ -2365,9 +2690,9 @@ def fold_head(ctx: Any, repo: Value, **mods: Any) -> Request | Value:
     notes: list[str] = []
     if len(rounds) > 1:
         for k, group in enumerate(rounds, 1):
-            ins = held(_strings({"fabulam": "head", "name": name, "round": f"{k} of {len(rounds)}",
-                                 "components": _yaml([_component_summary(c) for c in group]), "crossing": shown}),
-                       f"round {k} of the fold of {name}")
+            ins = fitted({"fabulam": "head", "name": name, "round": f"{k} of {len(rounds)}",
+                          "components": _yaml([_component_summary(c) for c in group])},
+                         f"round {k} of the fold of {name}", alone=True)
             err = None
             for _try in range(CHUNK_TRIES):
                 if err:
@@ -2385,17 +2710,18 @@ def fold_head(ctx: Any, repo: Value, **mods: Any) -> Request | Value:
                     err = str(e)
             else:
                 raise MoveError(f"round {k} of the fold could not be read: {err}")
-    inputs = held(_strings({"fabulam": "head", "name": name,
-                            "components": None if notes else _yaml([_component_summary(c) for c in rounds[0]]),
-                            "notes": _yaml(notes) if notes else None, "crossing": shown,
-                            "yields": yields if yields.strip() not in ("", "[]") else None}),
-                  f"the fold of {name}")
+    inputs = fitted({"fabulam": "head", "name": name,
+                     "components": None if notes else _yaml([_component_summary(c) for c in rounds[0]]),
+                     "notes": _yaml(notes) if notes else None,
+                     "yields": yields if yields.strip() not in ("", "[]") else None,
+                     "hinges": told if hinges else None, "signals": "\n".join(hinge_signals(items))},
+                    f"the fold of {name}")
 
     def read(out: Any) -> Value:
         data = answer_mapping(out)
         judged = head_roles(data, items)
         new, teaching, atem = parse_stages(data, items=judged, taken=taken, sources=[f"{name}.fabulam.cosm"],
-                                          step_kinds=DECL_KINDS, atem_of=_atem_of(cat, items))
+                                          step_kinds=DECL_KINDS + ("step",), atem_of=_atem_of(cat, items))
         model = model_of(data)
         c = _with_run(cat, ctx, model, at=_code.stamp_at(ctx), mode="model", completeness="full")
         c.update({"atem": atem, "teaching": teaching})
@@ -2454,8 +2780,6 @@ def _stripped(x: Any) -> Any:
     return x
 
 
-#: What an entailment's request holds beside the fabulam (the brief, the ids to cite): the room kept for it.
-PSHORT_ROOM = 5_000
 PSHORT_LINKS = ("uses", "used-by", "leans-on", "offers", "files", "relied-by")
 
 
@@ -2473,16 +2797,26 @@ def _said_once(it: dict) -> dict:
     return out
 
 
-def _cut_long(it: dict, most: int = 300) -> dict:
-    return {k: (v[: most - 1].rstrip() + "…" if k in ("says", "gives", "method", "why", "does") and
-                isinstance(v, str) and len(v) > most else v) for k, v in it.items()}
+#: A field of the entailer's view is held to this many characters at the last two cuts, by whole sentences.
+PSHORT_LINE = 300
+
+
+def _cut_long(it: dict, keys: tuple[str, ...], most: int = PSHORT_LINE) -> dict:
+    """An item with each of `keys` past `most` characters held to its leading whole sentences, or left out when
+    not one fits. A hinge is never shortened."""
+    if item_kind(it) == "hinge":
+        return it
+    out = dict(it)
+    _held_whole(out, keys, most)
+    return out
 
 
 def pshort_view(cat: dict, items: list[dict]) -> tuple[str, list[str]]:
     """The fabulam as an entailment carries it, as YAML, and what was left out for length: the bookkeeping lemmas
     first, then the support lemmas' method, and so on down `cuts`, one after another, until it is within
     `PSHORT_CHARS` and within what one request sends (`REQUEST_CHARS`, less `PSHORT_ROOM`). A head's fabulam is
-    the one that needs the later cuts. The footer names every cut made."""
+    the one that needs the later cuts. The footer names every cut made. No cut leaves out a `P:hinge` or an item
+    a hinge grounds on, and none ends a field inside a sentence."""
     keep = [it for it in items if item_kind(it) not in ("file", "question", "session")
             and not (item_kind(it) in DECL_KINDS and it.get("reached") == "no")]
     src = cat.get("source") if isinstance(cat.get("source"), dict) else {}
@@ -2500,8 +2834,14 @@ def pshort_view(cat: dict, items: list[dict]) -> tuple[str, list[str]]:
     def support(it: dict) -> bool:
         return item_kind(it) == "lemma" and it.get("role") == "support"
 
+    hinges = [it for it in keep if item_kind(it) == "hinge"]
+    guard = {str(it.get("id")) for it in hinges} | {str(g.get("of")) for h in hinges for g in hinge_grounds(h)}
+
+    def less(rows: list[dict], gone: Any) -> list[dict]:
+        return [it for it in rows if str(it.get("id")) in guard or not gone(it)]
+
     cuts = (
-        ("the bookkeeping lemmas", lambda rows: [it for it in rows if it.get("role") != "bookkeeping"]),
+        ("the bookkeeping lemmas", lambda rows: less(rows, lambda it: it.get("role") == "bookkeeping")),
         ("the support lemmas' method",
          lambda rows: [{k: v for k, v in it.items() if not (k == "method" and it.get("role") == "support")}
                        for it in rows]),
@@ -2509,9 +2849,12 @@ def pshort_view(cat: dict, items: list[dict]) -> tuple[str, list[str]]:
         ("the links between declarations",
          lambda rows: [{k: v for k, v in it.items() if k not in PSHORT_LINKS} for it in rows]),
         ("the definitions the spine does not name",
-         lambda rows: [it for it in rows if item_kind(it) != "definition" or it.get("fields")]),
-        ("the support lemmas", lambda rows: [it for it in rows if not support(it)]),
-        ("the end of every sentence past 300 characters", lambda rows: [_cut_long(it) for it in rows]),
+         lambda rows: less(rows, lambda it: item_kind(it) == "definition" and not it.get("fields"))),
+        ("the support lemmas", lambda rows: less(rows, support)),
+        ("every method, why, gives and does past 300 characters, held to its whole sentences or left out",
+         lambda rows: [_cut_long(it, ("method", "why", "gives", "does")) for it in rows]),
+        ("every says past 300 characters, held to its whole sentences or left out",
+         lambda rows: [_cut_long(it, ("says",)) for it in rows]),
     )
     text = dump(keep)
     for name, cut in cuts:
@@ -2530,23 +2873,45 @@ def fabulam_file(cat: dict, fab: Value | None) -> str:
 
 
 def must_cite(cat: dict, items: list[dict], density: str) -> list[str]:
-    """The ids a pshort at one density must cite (2.C): every yield, every fit, `P:claim/checking`; at `everyone`
-    every stage and a worked example."""
-    out = [it["id"] for it in items if item_kind(it) in ("yield", "fit")] + ["P:claim/checking"]
+    """The ids a pshort at one density must cite (2.C): every yield, every fit, every hinge, `P:claim/checking`; at
+    `expert` every spine lemma (`spine-cited`); at `everyone` every stage and a worked example."""
+    out = [it["id"] for it in items if item_kind(it) in ("yield", "fit", "hinge")] + ["P:claim/checking"]
+    if density == "expert":
+        out += spine_lemmas(items)
     if density == "everyone":
         out += [x for x in cat.get("teaching") or [] if isinstance(x, str)]
     return out
 
 
+def spine_lemmas(items: list[dict]) -> list[str]:
+    """The ids of the fabulam's spine lemmas: what `spine-cited` holds a pshort for experts to."""
+    return [str(it["id"]) for it in items if item_kind(it) == "lemma" and it.get("role") == "spine"]
+
+
+def read_line(counts: Any) -> str:
+    """The pshort's fourth fixed line, by rule from the catalog's `counts` (`READ_LINE`). A fabulam with no
+    `counts` (one built by 0.9.0 and not landed since) has no fourth line: a MoveError says so."""
+    if not isinstance(counts, dict) or any(isinstance(counts.get(k), bool) or not isinstance(counts.get(k), int)
+                                           for k in COUNT_KEYS):
+        raise MoveError("the fabulam holds no counts of what was read: the job writes them at every landing, and "
+                        "before it entails; entail it through the job, or build it again")
+    return READ_LINE.format(audited=counts["agrees"] + counts["claim"] + counts["nothing"],
+                            **{k: counts[k] for k in COUNT_KEYS})
+
+
 def pshort_fixed(cat: dict, items: list[dict], fab: Value | None, density: str) -> list[str]:
-    """The three lines rules write at the top of a pshort (the design's 5.4)."""
+    """The four lines rules write at the top of a pshort (the design's 5.4; the fourth since 0.9.2): the title, what
+    a pshort is, the checking sentence, and what was read."""
     checking = next((it for it in items if it.get("id") == "P:claim/checking"), None)
     if checking is None or not isinstance(checking.get("says"), str):
         raise MoveError("the fabulam holds no P:claim/checking: survey its source again")
+    if not any(it.get("id") == "P:assumption/read-as-text" for it in items):
+        raise MoveError("the fabulam holds no P:assumption/read-as-text: survey its source again")
     return [f"# {cat.get('name')}, for {READERS[density]}",
             f"*A pshort of {fabulam_file(cat, fab)} at {density}. It is a guide to a formal proof. It is not a "
             "proof.*",
-            f"*{checking['says']}* [P:claim/checking]"]
+            f"*{checking['says']}* [P:claim/checking]",
+            read_line(cat.get("counts"))]
 
 
 def pshort_footer(cat: dict, fab: Value | None, density: str, day: str, who: str, left: list[str] | None = None
@@ -2580,7 +2945,7 @@ def entail_pshort(ctx: Any, fab: Value, density: str, **mods: Any) -> Request:
         body = body.replace("\r\n", "\n").strip()
         first = body.split("\n", 1)[0].strip()
         if first.startswith("# ") or "A pshort of" in body or _FOOT.match(body.rsplit("\n", 1)[-1].strip()):
-            raise ValueError("write the body alone: the title, the two lines under it and the footer are written "
+            raise ValueError("write the body alone: the title, the three lines under it and the footer are written "
                              "by rule")
         who = model_of(data) or "model"
         text = pshort_text(fixed, body, pshort_footer(cat, fab, density, utc_day(ctx), who, left))
@@ -2600,11 +2965,31 @@ def entail_branch(ctx: Any, x: Value, mods: dict) -> Any:
 # -- reading a pshort back ------------------------------------------------------------------------------------------
 
 def pshort_parts(text: str) -> dict:
-    """A pshort's text taken apart: `{title, second, third, body: [paragraph], footer}`. A paragraph is its text."""
+    """A pshort's text taken apart: `{title, second, third, fourth, body: [paragraph], footer}`. A paragraph is its
+    text. A paragraph that ends in a colon and is followed at once by a list is one paragraph with that list, so
+    the group that closes the first item covers the lead-in, as it would had the writer left no blank line."""
     paras = [p.strip() for p in re.split(r"\n\s*\n", text.replace("\r\n", "\n").strip()) if p.strip()]
     get = lambda i: paras[i] if len(paras) > i else ""                     # noqa: E731
+    body: list[str] = []
+    for para in paras[4:-1] if len(paras) > 5 else []:
+        if body and body[-1].rstrip().endswith(":") and _LIST_LINE.match(para.split("\n", 1)[0]):
+            body[-1] += "\n" + para
+        else:
+            body.append(para)
     return {"title": get(0), "second": " ".join(get(1).split()), "third": " ".join(get(2).split()),
-            "body": paras[3:-1] if len(paras) > 4 else [], "footer": " ".join(paras[-1].split()) if paras else ""}
+            "fourth": " ".join(get(3).split()), "body": body,
+            "footer": " ".join(paras[-1].split()) if paras else ""}
+
+
+def _unlisted(line: str) -> str:
+    """A body line without its list marker: the marker is no word and no sentence."""
+    return _LIST_LINE.sub("", line, count=1)
+
+
+def pshort_headings(text: str) -> list[str]:
+    """The headings of a pshort's body, each without its marks."""
+    return [_HEADING.sub("", ln, count=1).strip() for para in pshort_parts(text)["body"] for ln in para.split("\n")
+            if _HEADING.match(ln)]
 
 
 def covered(paragraph: str) -> tuple[list[tuple[str, list[str]]], str]:
@@ -2627,11 +3012,11 @@ def covered(paragraph: str) -> tuple[list[tuple[str, list[str]]], str]:
 
 def pshort_rows(text: str) -> tuple[list[tuple[str, list[str]]], list[str]]:
     """Every covered sentence of a pshort's body with its citations, and every stretch of body no citation covers.
-    A heading is no sentence."""
+    A heading is no sentence, and a list line's marker is no part of one."""
     rows: list[tuple[str, list[str]]] = []
     bare: list[str] = []
     for para in pshort_parts(text)["body"]:
-        lines = [ln for ln in para.split("\n") if not re.match(r"^\s{0,3}#{1,6}\s", ln)]
+        lines = [_unlisted(ln) for ln in para.split("\n") if not _HEADING.match(ln)]
         if not lines:
             continue
         got, rest = covered(" ".join(lines))
@@ -2657,7 +3042,7 @@ def _pshort_of(output: Value, inputs: dict) -> tuple[dict, list[dict], str, Valu
 def _all_cites(text: str) -> list[str]:
     parts = pshort_parts(text)
     out: list[str] = []
-    for chunk in [parts["third"]] + parts["body"]:
+    for chunk in [parts["third"], parts["fourth"]] + parts["body"]:
         for m in _CITES.finditer(chunk):
             out += [c.strip() for c in re.split(r"[,;]", m.group(1)) if c.strip()]
     return out
@@ -2687,10 +3072,10 @@ def _every_sentence_cited(output: Value, inputs: dict, node: dict, decl: Any, ct
 
 @check("yield-cited")
 def _yield_cited(output: Value, inputs: dict, node: dict, decl: Any, ctx: Any) -> tuple[bool, str]:
-    """Every `P:yield`, every `P:fit` and `P:claim/checking` is cited (2.C)."""
+    """Every `P:yield`, every `P:fit`, every `P:hinge` and `P:claim/checking` is cited (2.C)."""
     _cat, items, _d, _fab = _pshort_of(output, inputs)
     cited = set(_all_cites(output.text()))
-    want = [it["id"] for it in items if item_kind(it) in ("yield", "fit")] + ["P:claim/checking"]
+    want = [it["id"] for it in items if item_kind(it) in ("yield", "fit", "hinge")] + ["P:claim/checking"]
     missing = [i for i in want if i not in cited]
     return (False, f"the pshort does not cite {', '.join(missing[:4])}") if missing else (True, "")
 
@@ -2715,6 +3100,21 @@ def _teaching_followed(output: Value, inputs: dict, node: dict, decl: Any, ctx: 
     if why and density == "everyone":
         return False, why
     return True, (f"a note: {why}" if why else "")
+
+
+@check("spine-cited")
+def _spine_cited(output: Value, inputs: dict, node: dict, decl: Any, ctx: Any) -> tuple[bool, str]:
+    """At `expert`, the pshort cites every `C:lemma` of the fabulam with `role: spine`; a note at the other two
+    densities, which refuses nothing. A citation costs no words: `length` counts the body with its citations
+    taken out, and a lemma's id is its name in the source."""
+    _cat, items, density, _fab = _pshort_of(output, inputs)
+    cited = set(_all_cites(output.text()))
+    missing = [i for i in spine_lemmas(items) if i not in cited]
+    if not missing:
+        return True, ""
+    why = (f"the pshort does not cite the spine lemma{'s' if len(missing) != 1 else ''} {', '.join(missing[:4])}"
+           + (f" (and {len(missing) - 4} more)" if len(missing) > 4 else ""))
+    return (False, why) if density == "expert" else (True, f"a note: {why}")
 
 
 @check("no-up-to")
@@ -2746,7 +3146,8 @@ def _said_of_check(s: str) -> str | None:
 @check("checking-told")
 def _checking_told(output: Value, inputs: dict, node: dict, decl: Any, ctx: Any) -> tuple[bool, str]:
     """"machine-checked", "verified", "certified" and "proved correct" appear only in a sentence covered by
-    `P:claim/checking`; the second line is the fixed line, and the third the checking sentence (2.C)."""
+    `P:claim/checking`, and in no heading; the second line is the fixed line, the third the checking sentence, and
+    the fourth what was read, as rules write it from `counts` (2.C)."""
     cat, items, density, fab = _pshort_of(output, inputs)
     parts = pshort_parts(output.text())
     try:
@@ -2759,8 +3160,13 @@ def _checking_told(output: Value, inputs: dict, node: dict, decl: Any, ctx: Any)
         return False, "the pshort's first two lines are not the fixed lines"
     if parts["third"] != " ".join(fixed[2].split()):
         return False, "the pshort's third line is not the sentence of P:claim/checking"
+    if parts["fourth"] != " ".join(fixed[3].split()):
+        return False, "the pshort's fourth line is not the sentence of what was read, as rules write it from counts"
     if not _FOOT.match(parts["footer"]):
         return False, "the pshort's last line is not its footer"
+    for h in pshort_headings(output.text()):            # a heading is no sentence, and still may not say it
+        if (w := _said_of_check(h)):
+            return False, f'"{w}" is said in a heading: {h[:120]}'
     rows, bare = pshort_rows(output.text())
     for s in bare:
         if (w := _said_of_check(s)):
@@ -2805,7 +3211,10 @@ def _symbols_worded(output: Value, inputs: dict, node: dict, decl: Any, ctx: Any
 
 
 def _body_words(text: str) -> str:
-    return _CITES.sub(" ", "\n\n".join(pshort_parts(text)["body"]))
+    """The body's words: its citations taken out, and each list line's marker (so "1." is neither a word for
+    `length` nor a number for `nothing-added`)."""
+    return _CITES.sub(" ", "\n\n".join("\n".join(_unlisted(ln) for ln in para.split("\n"))
+                                       for para in pshort_parts(text)["body"]))
 
 
 def _pshort_nothing_added(output: Value, inputs: dict, node: dict, decl: Any, ctx: Any) -> tuple[bool, str]:
@@ -3025,7 +3434,7 @@ def _reach_agrees(output: Value, inputs: dict, node: dict, decl: Any, ctx: Any) 
 
 #: The items that say something about the proof, and the fields through which each reaches a declaration.
 _REACHES = {"yield": ("grounds", "of"), "reading": ("grounds",), "part": ("steps",), "step": ("inside",),
-            "constant": ("where",)}
+            "constant": ("where",), "hinge": ("grounds", "sides")}
 
 
 @check("lines-resolve")
@@ -3062,6 +3471,8 @@ def _lines_resolve(output: Value, inputs: dict, node: dict, decl: Any, ctx: Any)
             if of is None or osp is None or sp is None or not (osp[1] <= sp[1] and sp[2] <= osp[2]):
                 return False, f"{iid}: its lines do not lie inside {it.get('inside')}"
         rows = list(it.get("grounds") or []) if isinstance(it.get("grounds"), list) else []
+        if kind == "hinge":                             # each side's grounds too, held as its own are
+            rows = hinge_grounds(it)
         rows += [{"of": iid, **s} for s in it.get("slack") or [] if isinstance(s, dict)]
         for g in rows:
             of = by_id.get(str(g.get("of"))) if isinstance(g, dict) else None
@@ -3079,7 +3490,10 @@ def _lines_resolve(output: Value, inputs: dict, node: dict, decl: Any, ctx: Any)
             for k in fields:
                 v = it.get(k)
                 for x in (v if isinstance(v, list) else [v]):
-                    refs.append(x.get("of") if isinstance(x, dict) else x)
+                    if isinstance(x, dict) and isinstance(x.get("grounds"), list):       # a hinge's side
+                        refs += [g.get("of") for g in x["grounds"] if isinstance(g, dict)]
+                    else:
+                        refs.append(x.get("of") if isinstance(x, dict) else x)
             if not any(decl_reached(r) for r in refs if r):
                 return False, f"{iid} reaches no declaration with lines through {', '.join(fields)}"
     del cat
@@ -3185,8 +3599,8 @@ def its_own_file(items: list[dict], fname: str) -> str | None:
 
 
 def fold_grounded(output: Value, inputs: dict) -> tuple[bool, str]:
-    """`fold-grounded` as a head's fold holds it: every stage's steps and every reading's grounds name items the
-    head held before the fold, and the atem restates one of them."""
+    """`fold-grounded` as a head's fold holds it: every stage's steps, every reading's grounds and every hinge's
+    grounds, its own and its sides', name items the head held before the fold, and the atem restates one of them."""
     w = inputs.get("with")
     before = {str(it.get("id")) for it in fabula_doc(w)[1]} if isinstance(w, Value) else set()
     cat, items = fabula_doc(output)
@@ -3195,7 +3609,9 @@ def fold_grounded(output: Value, inputs: dict) -> tuple[bool, str]:
         return False, "the fold gave no stage"
     for it in new:
         refs = list(it.get("steps") or []) + [g.get("of") for g in it.get("grounds") or [] if isinstance(g, dict)]
-        if item_kind(it) in ("part", "reading") and (not refs or any(r not in before for r in refs)):
+        if item_kind(it) == "hinge":                    # its own grounds and its sides'
+            refs = [g.get("of") for g in hinge_grounds(it)]
+        if item_kind(it) in ("part", "reading", "hinge") and (not refs or any(r not in before for r in refs)):
             return False, f"{it.get('id')} rests on something the head did not hold"
     of = (cat.get("atem") or {}).get("of") if isinstance(cat.get("atem"), dict) else None
     if of is not None and of not in before:
@@ -3203,10 +3619,14 @@ def fold_grounded(output: Value, inputs: dict) -> tuple[bool, str]:
     return True, ""
 
 
-__all__ = ["BAND_FILES", "BAND_LINES", "CHUNK_LINES", "DENSITIES", "HEAD_CROSSING", "HEAD_PARTS", "NEIGHBOUR_CHARS",
-           "PROOF_AXES", "PSHORT_CHARS", "REQUEST_CHARS", "SUMMARY_CHARS", "RequestTooLarge", "blank_comments",
-           "carried_run", "checking_says", "chunks_of", "construe", "covered", "crossing_in", "decl_kind",
-           "decl_name", "derive_branch", "entail_branch", "entail_pshort", "fold_grounded", "fold_head",
-           "head_roles", "held", "is_head", "is_lean_folder", "item_uri", "its_own_file", "lean_slug", "must_cite", "numbered", "part_path", "part_uri", "pshort_fixed",
-           "pshort_footer", "pshort_parts", "pshort_rows", "pshort_text", "pshort_view", "reach_of", "read_proof",
-           "respell", "survey_archive", "survey_branch", "survey_text", "targets_by_rule"]
+__all__ = ["BAND_FILES", "BAND_LINES", "CHUNK_LINES", "COUNT_KEYS", "DENSITIES", "FALSE_AS_WRITTEN", "FOLLOWED",
+           "HEAD_CROSSING", "HEAD_CUTS", "HEAD_PARTS", "HINGE_FIELDS", "LINKED", "NEIGHBOUR_CHARS", "PROOF_AXES",
+           "PSHORT_CHARS", "READ_LINE", "REQUEST_CHARS", "SIDE_FIELDS", "SUMMARY_CHARS", "WANTS", "RequestTooLarge",
+           "blank_comments", "carried_run", "checking_says", "chunks_of", "construe", "covered", "crossing_in",
+           "decl_kind", "decl_name", "derive_branch", "ends_cut", "entail_branch", "entail_pshort", "fold_grounded",
+           "fold_head", "head_roles", "head_shown", "held", "hinge_grounds", "hinge_signals", "is_head",
+           "is_lean_folder", "item_uri", "its_own_file", "lean_slug", "linked_how", "must_cite", "numbered",
+           "outside_how", "parse_hinges", "part_path", "part_uri", "pshort_fixed", "pshort_footer",
+           "pshort_headings", "pshort_parts", "pshort_rows", "pshort_text", "pshort_view", "reach_of", "read_line",
+           "read_proof", "respell", "spine_lemmas", "survey_archive", "survey_branch", "survey_text",
+           "targets_by_rule", "whole"]

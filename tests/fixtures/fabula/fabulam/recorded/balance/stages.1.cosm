@@ -1,0 +1,77 @@
+# HAND-RECORDED. A person wrote this answer for the tests on 2026-12-02, in the shape of a recorded candidate
+# (Thym 12.4). No model gave it. It stands in for the model's answer to the job `stages` over own/Balance.lean.
+engine: model:hand-recorded
+recorded: by hand
+job: stages
+tokens: 0
+seconds: 0
+output: |
+  stages:
+    - slug: what-must-be-bounded
+      name: What must be bounded
+      number: 1
+      stage: reduction
+      says: 'The error is a sum of two parts, so it is enough to bound each part by a multiple of the root of x.'
+      plain: 'The total is made of two amounts, so it is enough to put a ceiling on each one.'
+      plain-if: none
+      obvious: "none: the file's way is the obvious one"
+      steps: [C:statement/Balance.err_le, C:definition/Balance.Rounds]
+      confidence: high
+    - slug: the-saving
+      name: The saving
+      number: 2
+      stage: main
+      says: 'The part x over n is at most the root of x, because n is at least the root.'
+      plain: 'The first amount is small when there are many rounds.'
+      plain-if: 'There must be at least a certain number of rounds.'
+      steps: [C:lemma/Balance.saving_le, C:step/the-product]
+      confidence: high
+    - slug: the-cost
+      name: The cost
+      number: 3
+      stage: tool
+      says: 'The part n is at most twice the root of x, the upper end of the range the rounds are held to.'
+      plain: 'The second amount is small when there are few rounds.'
+      plain-if: 'There must be at most a certain number of rounds.'
+      job: 'It keeps the price of the rounds under the saving they bring.'
+      steps: [C:lemma/Balance.cost_le]
+      confidence: high
+    - slug: adding-the-ceilings
+      name: Adding the ceilings
+      number: 4
+      stage: close
+      says: 'The two bounds add to 3 times the root of x.'
+      plain: 'The two ceilings together make one ceiling for the total.'
+      plain-if: none
+      job: 'It puts the two ceilings together into the one the result names.'
+      steps: [C:step/adding-the-two]
+      confidence: high
+  teaching: [what-must-be-bounded, the-saving, the-cost, adding-the-ceilings]
+  readings:
+    - slug: two-parts-pull-apart
+      name: The two parts pull apart
+      summary: 'The proof works because the rounds are held to a range where neither part is large.'
+      of: [the-saving, the-cost]
+      grounds: [{of: C:lemma/Balance.saving_le, lines: "19-22"}, {of: C:lemma/Balance.cost_le, lines: "25-26"}]
+      confidence: high
+  hinges:
+    - slug: how-many-rounds
+      name: How many rounds
+      of: [C:statement/Balance.err_le]
+      quantity: 'the number of rounds n'
+      where: [C:definition/Balance.Rounds]
+      says: 'The saving, x over n, falls as n grows, so the saving does better with many rounds. The cost is n itself, so the cost does better with few. The file holds n between the root of x and twice the root of x, where each part is at most a fixed multiple of the root.'
+      plain: 'More rounds make the first amount smaller and the second amount larger. The proof takes a number of rounds where neither is large.'
+      sides:
+        - {what: 'the saving, the part that shrinks', wants: more, gives: 'x over n, at most the root of x once n is at least the root', grounds: [{of: C:lemma/Balance.saving_le, lines: "19-22"}]}
+        - {what: 'the cost, the part that grows', wants: less, gives: 'n, at most twice the root of x', grounds: [{of: C:lemma/Balance.cost_le, lines: "25-26"}]}
+      meets: 'At n equal to the root of x the saving and the cost are equal. That is where the root of x in the bound comes from.'
+      grounds: [{of: C:statement/Balance.err_le, lines: "30-31"}]
+      regime: {as: 'x grows without bound', fixed: 'the range of the rounds'}
+      confidence: medium
+  decisions: []
+  atem:
+    line: 'For positive x and n between the root of x and twice it, x over n plus n is at most 3 such roots.'
+    focus: 'One sum of two parts that pull against each other.'
+    push: 'The range of the rounds is where the two parts balance.'
+    pull: 'It says nothing of a number of rounds outside that range.'

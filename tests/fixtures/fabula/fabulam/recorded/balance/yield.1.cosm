@@ -1,0 +1,28 @@
+# HAND-RECORDED. A person wrote this answer for the tests on 2026-12-02, in the shape of a recorded candidate
+# (Thym 12.4). No model gave it. It stands in for the model's answer to the job `yield` over own/Balance.lean.
+engine: model:hand-recorded
+recorded: by hand
+job: yield
+tokens: 0
+seconds: 0
+output: |
+  yield:
+    name: What the proof delivers
+    beyond: "no"
+    says: 'The proof delivers the bound as stated. The saving is at most the root of x and the cost is at most twice the root, so their sum is at most 3 times the root. Nothing in it does better for one number of rounds than for another.'
+    needs: []
+    bound: at-most
+    chooses:
+      - {what: 'the number of rounds n', where: "Balance.Rounds", value: 'any n from the root of x to twice the root of x', gives: 'x over n plus n, which is at most 3 times the root of x on that range', best: 'n equal to the root of x, where the sum is 2 times the root of x', confidence: medium}
+    trivial:
+      - {case: 'x = 1 and n = 1', known: '1 over 1 plus 1 is 2', delivered: 'at most 3', compares: above}
+    grounds: [{of: "Balance.err_le", lines: "30-32"}]
+    confidence: high
+  case:
+    slug: x-four-n-two
+    name: 'x = 4 and n = 2'
+    given: 'x = 4, so the root of x is 2, and n = 2.'
+    expect: '4 over 2 plus 2 is 4, and 3 times 2 is 6.'
+  constants:
+    - {slug: the-factor-three, name: 'The factor 3', says: 'The bound is 3 times the root of x: 1 from the saving and 2 from the cost.', value: '3', where: ["Balance.err_le"], why: 'It is the sum of the two bounds.'}
+  slack: []

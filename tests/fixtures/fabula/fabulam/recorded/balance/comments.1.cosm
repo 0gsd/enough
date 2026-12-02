@@ -1,0 +1,23 @@
+# HAND-RECORDED. A person wrote this answer for the tests on 2026-12-02, in the shape of a recorded candidate
+# (Thym 12.4). No model gave it. It stands in for the model's answer to the job `comments` over own/Balance.lean.
+engine: model:hand-recorded
+recorded: by hand
+job: comments
+tokens: 0
+seconds: 0
+output: |
+  audit:
+    - {lines: "1", verdict: nothing}
+    - {lines: "3-8", verdict: agrees}
+    - {lines: "12", verdict: agrees}
+    - lines: "18"
+      verdict: claim
+      claim: {slug: the-saving-shrinks, name: 'The note says the saving shrinks with more rounds', says: 'The note says that with more rounds the part x over n is smaller.', about: "Balance.saving_le", checked: "partial", by: "Balance.saving_le", short-of: 'The lemma bounds the part by the root of x. It does not set two numbers of rounds against each other.', mismatch: inference, false-as-written: perhaps}
+    - lines: "24"
+      verdict: claim
+      claim: {slug: the-cost-is-at-most-the-root, name: 'The note says the cost is at most the root', says: 'The note says the part n is at most the square root of x.', about: "Balance.cost_le", checked: "contradicted", by: "Balance.cost_le", mismatch: formula}
+    - {lines: "28", verdict: agrees}
+  works: []
+  people: []
+  aims:
+    - {slug: a-balance-of-two-parts, name: 'A balance of two parts', summary: 'The module note says the saving and the cost together stay under three times the root.', lines: "3-8"}

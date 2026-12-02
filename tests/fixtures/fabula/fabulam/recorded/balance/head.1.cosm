@@ -1,0 +1,54 @@
+# HAND-RECORDED. A person wrote this answer for the tests on 2026-12-02, in the shape of a recorded candidate
+# (Thym 12.4). No model gave it. It stands in for the model's answer to the job `head` over the archive of own/Balance.lean alone.
+engine: model:hand-recorded
+recorded: by hand
+job: head
+tokens: 0
+seconds: 0
+output: |
+  stages:
+    - slug: what-must-be-bounded
+      name: What must be bounded
+      number: 1
+      stage: reduction
+      says: 'The error is a sum of two parts, so it is enough to bound each part by a multiple of the root of x.'
+      plain: 'The total is made of two amounts, so it is enough to put a ceiling on each one.'
+      plain-if: none
+      obvious: "none: the archive's way is the obvious one"
+      steps: [C:statement/Balance.err_le]
+      confidence: high
+    - slug: the-two-ceilings
+      name: The two ceilings
+      number: 2
+      stage: main
+      says: 'The saving is at most the root of x and the cost at most twice the root.'
+      plain: 'The first amount is small with many rounds, and the second is small with few.'
+      plain-if: 'The number of rounds must lie in a certain range.'
+      steps: [C:lemma/Balance.saving_le, C:lemma/Balance.cost_le, C:step/the-product]
+      confidence: high
+    - slug: adding-the-ceilings
+      name: Adding the ceilings
+      number: 3
+      stage: close
+      says: 'The two bounds add to 3 times the root of x.'
+      plain: 'The two ceilings together make one ceiling for the total.'
+      plain-if: none
+      job: 'It puts the two ceilings together into the one the result names.'
+      steps: [C:step/adding-the-two]
+      confidence: high
+  teaching: [what-must-be-bounded, the-two-ceilings, adding-the-ceilings]
+  readings:
+    - slug: two-parts-pull-apart
+      name: The two parts pull apart
+      summary: 'The argument works because the rounds are held to a range where neither part is large.'
+      of: [the-two-ceilings]
+      grounds: [{of: C:lemma/Balance.saving_le, lines: "19-22"}, {of: C:lemma/Balance.cost_le, lines: "25-26"}]
+      confidence: high
+  hinges: []
+  decisions: []
+  roles: []
+  atem:
+    line: 'For positive x and n between the root of x and twice it, x over n plus n is at most 3 such roots.'
+    focus: 'One sum of two parts that pull against each other.'
+    push: 'The range of the rounds is where the two parts balance.'
+    pull: 'It says nothing of a number of rounds outside that range.'

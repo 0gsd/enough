@@ -211,6 +211,20 @@ FIXTURE_MD = (
 )
 
 
+@pytest.fixture(autouse=True)
+def fabulam_counts_until_the_checks_hold_them(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch):
+    """0.9.2, while lanes FM and FS are apart: the fabulam's job writes `counts` with `enough.fabulam.counts_of`.
+    In a tree that does not hold that function yet, the fabulam's tests get the stand-in of
+    `tests/fabulam_counts.py`. With the real one there, this does nothing (and may go, with that file)."""
+    name = request.module.__name__ if request.module is not None else ""
+    if "fabulam" not in name and "pshort" not in name:
+        return
+    from enough import fabulam_job
+    if fabulam_job._counts_of is None:
+        from tests.fabulam_counts import counts_of
+        monkeypatch.setattr(fabulam_job, "_counts_of", counts_of)
+
+
 def build_docx_fixture(dest: Path, pandoc: str) -> Path:
     """Write a `.docx` at `dest` containing an image, a footnote, and a
     header/footer. `dest.parent` is used as scratch space."""

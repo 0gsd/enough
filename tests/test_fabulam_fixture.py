@@ -41,7 +41,7 @@ NOW = dt.datetime(2026, 11, 22, 12, 0, tzinfo=dt.timezone.utc)
 DENSITIES = ("expert", "student", "everyone")
 B_CHECKS = ("declarations-found", "lines-resolve", "nothing-invented", "reach-agrees", "comments-covered",
             "nothing-carried")
-C_CHECKS = ("cites-resolve", "every-sentence-cited", "yield-cited", "teaching-followed", "no-up-to",
+C_CHECKS = ("cites-resolve", "every-sentence-cited", "yield-cited", "teaching-followed", "spine-cited", "no-up-to",
             "example-worked", "nothing-added", "checking-told", "confidence-told", "symbols-worded", "apart",
             "length", "footer")
 TEXT_ONLY = "-- Read as text only: enough wrote this file for its tests, and Lean never built it."
@@ -195,6 +195,11 @@ def test_a_file_or_a_head_of_many_items_is_shown_less_by_rule_and_never_past_one
     assert left[:2] == ["the bookkeeping lemmas", "the support lemmas' method"] and len(left) > 2
     assert "what an item says twice" in left
     assert P.pshort_footer({"name": "x"}, None, "expert", "2026-11-22", "m", left).count("left out for length") == 1
+    # 0.9.2: no cut ends inside a sentence, so no view holds an ellipsis; a field whose first sentence does not
+    # fit is left out, and the cut's name says so
+    assert "…" not in text and "…" not in P._yaml(P.fold_rows(items, len(P.FOLD_CUTS)))
+    assert "…" not in P._yaml(P.yield_rows(items, len(P.YIELD_CUTS)))
+    assert P._FOOT.match(P.pshort_footer({"name": "x"}, None, "expert", "2026-11-22", "m", left))
 
 
 def test_one_claim_whose_verdict_cannot_be_taken_is_kept_as_not_checkable_and_a_claim_may_name_two_declarations():
@@ -216,9 +221,10 @@ def test_one_claim_whose_verdict_cannot_be_taken_is_kept_as_not_checkable_and_a_
     assert new[0]["by"] == ["C:lemma/a", "C:lemma/b"] and done[0]["claim"] == new[0]["id"]
 
 
-def test_a_final_theorem_under_a_variable_is_surveyed_and_only_a_lemma_carries_scope(tmp_path: Path):
-    """The manifest opens `scope` (the lines of the variables that hold) on a lemma. A final theorem under a
-    `variable` once carried it too, and the shared closed list of a dependency's scope refused the survey."""
+def test_a_final_theorem_under_a_variable_is_surveyed_and_carries_its_scope_as_a_lemma_does(tmp_path: Path):
+    """The manifest opens `scope` (the lines of the variables that hold) on a statement, a definition and a lemma
+    (0.9.2). In 0.9.0 it was open on a lemma only: a final theorem under a `variable` that carried it was refused by
+    the shared closed list of a dependency's scope, so the survey left it out, where a reader needs it most."""
     proj = tmp_path / "project"
     proj.mkdir()
     lean = proj / "Scoped.lean"
@@ -228,7 +234,7 @@ def test_a_final_theorem_under_a_variable_is_surveyed_and_only_a_lemma_carries_s
     assert [r["stage"] for r in out["ran"]] == ["survey"], out
     doc = mc.yaml_load((proj / "scoped.fabulam.cosm").read_text(encoding="utf-8"))
     its = {n["id"]: n for n in doc["nodes"]}
-    assert "scope" in its["C:lemma/helper"] and "scope" not in its["C:statement/final"]
+    assert its["C:lemma/helper"]["scope"] == its["C:statement/final"]["scope"] == [{"line": 3, "end": 3}]
     assert FAB.lint(proj / "scoped.fabulam.cosm").errors == []
 
 

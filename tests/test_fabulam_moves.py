@@ -190,7 +190,10 @@ def test_ids_follow_the_slug_rule_and_names_the_stem_rule():
 
 def test_the_budget_is_the_designs_and_a_request_past_it_is_refused_before_it_is_sent():
     assert (P.CHUNK_LINES, P.NEIGHBOUR_CHARS, P.SUMMARY_CHARS, P.HEAD_PARTS, P.HEAD_CROSSING, P.REQUEST_CHARS,
-            P.PSHORT_CHARS) == (300, 6000, 1200, 24, 40, 48000, 60000)
+            P.PSHORT_CHARS) == (300, 6000, 1200, 24, 40, 48000, 43000)
+    # 0.9.2: a pshort's fabulam is held to what one request sends less the room kept beside it, which is what the
+    # engine held it to already; and the prompt's own words have room for what the fold is asked of a hinge
+    assert P.PSHORT_CHARS == P.REQUEST_CHARS - P.PSHORT_ROOM and P.SHAPE_CHARS == 4000
     assert (P.BAND_FILES, P.BAND_LINES) == (60, 12000)
     small = {"code": Value("string", "x" * 100)}
     assert P.held(small, "the reading") is small
@@ -219,6 +222,29 @@ def test_every_system_prompt_is_under_two_thousand_characters_and_none_says_the_
             assert not any(w in low for w in ("machine-checked", "verified", "certified", "proved correct")), name
     assert "comments blanked" in FP.READ_SYSTEM and "do not see Lean" in FP.STAGES_SYSTEM
     assert "do not see Lean" in FP.FIT_SYSTEM and "have not seen the Lean" in FP.PSHORT_COMMON
+    # 0.9.2: what is asked of a hinge, a stage's job and a followed step is asked in the user message
+    said = {"name": Value("string", "x"), "items": Value("string", "[]"),
+            "signals": Value("string", "the proof chooses the point, in C:lemma/a")}
+    fold = FP.stages_messages({}, said)[-1]["content"]
+    head = FP.head_messages({}, {**said, "crossing": Value("string", "[]")})[-1]["content"]
+    for text in (fold, head):
+        assert FP.HINGE_ASK in text and FP.JOB_ASK in text and "the proof chooses the point" in text
+    assert "hinges: []" in FP.HINGE_ASK and "nobody followed" in FP.HINGE_ASK and "wants: more | less" in FP.HINGE_ASK
+    assert "P:hinge" not in FP.STAGES_SHAPE and "hinges:" in FP.STAGES_SHAPE         # one worked entry, of our own file
+    rounds = FP.head_messages({}, {**said, "crossing": Value("string", "[]"), "round": Value("string", "1 of 2")})
+    assert FP.HINGE_ASK not in rounds[-1]["content"]         # a round writes notes, not hinges
+    read = FP.read_messages({}, {"path": Value("string", "F.lean"), "name": Value("string", "f")})[-1]["content"]
+    assert FP.FOLLOWED_ASK in read and "nothing was run" in FP.FOLLOWED_ASK
+    window = FP.read_messages({}, {"path": Value("string", "F.lean"), "window": Value("string", "1 of 2")})
+    assert FP.FOLLOWED_ASK not in window[-1]["content"]
+    assert "or perhaps only where the lines shown cannot settle it" in FP.COMMENTS_SYSTEM
+    assert "never perhaps" in FP.COMMENTS_SYSTEM
+    assert "A list may follow a line that ends in a colon" in FP.PSHORT_COMMON
+    assert "every spine lemma cited, by its name in the source" in FP.PSHORT_BRIEFS["expert"]
+    assert "whether its step was followed" in FP.PSHORT_BRIEFS["expert"]
+    assert "may be told together in one paragraph, each by its job, each cited" in FP.PSHORT_BRIEFS["everyone"]
+    for d in P.DENSITIES:
+        assert "hinge" in FP.PSHORT_BRIEFS[d], d
 
 
 def test_survey_by_rule_gives_an_outline_that_passes_its_checks(project: Path):
@@ -349,6 +375,9 @@ def test_the_reader_of_the_proof_sees_no_comment_and_only_the_audit_does(whole):
     # the stages are folded from the items alone: no Lean at all
     st = whole.cp.asked("stages")[0]
     assert "code" not in st and "minFac" not in st["items"] and ":= by" not in st["items"]
+    # and the fold is told, by rule, where a hinge may be: what the proof chooses (this one chooses a point)
+    assert set(st) == {"fabulam", "name", "items", "signals"}
+    assert st["signals"].startswith("the proof chooses ") and f"in C:lemma/{SPINE}" in st["signals"]
     for key, ins in whole.cp.sent:
         if ins:
             assert FP.user_chars({k: Value("string", v) for k, v in ins.items()}) <= P.request_chars(
@@ -505,3 +534,279 @@ def test_a_declaration_longer_than_a_chunk_is_read_in_windows_and_its_method_fro
     st = items_of(doc)["C:statement/long_one"]
     assert st["method"].startswith("It restates what is already known") and [
         r["program"] for r in doc["derived"]["runs"]] == ["survey-the-proof", "read-the-proof"]
+
+
+# ---------------------------------------------------------------------------
+# The 0.9.2 revision: a hinge, a stage's job, a followed step, a reliance's link, no cut sentence
+# ---------------------------------------------------------------------------
+
+BALANCE = OWN / "Balance.lean"
+HINGE = "P:hinge/how-many-rounds"
+
+
+@pytest.fixture
+def balance(tmp_path: Path):
+    """The fabulam of `own/Balance.lean` (ours, never built), from hand-recorded answers whose fold holds a hinge."""
+    proj = tmp_path / "project"
+    proj.mkdir()
+    shutil.copy(BALANCE, proj / BALANCE.name)
+    cp = Recorded(REC / "balance")
+    out = J.run_file_build(proj, proj / BALANCE.name, mode="model", runtime=runtime(cp), now=NOW)
+    assert out["complete"], out
+    path = proj / "balance.fabulam.cosm"
+    return SimpleNamespace(project=proj, cp=cp, out=out, path=path,
+                           doc=mc.yaml_load(path.read_text(encoding="utf-8")))
+
+
+def test_the_own_file_for_a_hinge_says_it_is_read_as_text_only_and_its_answers_that_a_person_wrote_them():
+    assert BALANCE.read_text(encoding="utf-8").split("\n")[0] == (
+        "-- Read as text only: enough wrote this file for its tests, and Lean never built it.")
+    files = sorted((REC / "balance").glob("*.cosm"))
+    assert [p.name for p in files] == ["comments.1.cosm", "head.1.cosm", "pshort-expert.1.cosm", "read.1.cosm",
+                                       "stages.1.cosm", "yield.1.cosm"]
+    for p in files:
+        assert p.read_text(encoding="utf-8").startswith("# HAND-RECORDED. A person wrote this answer"), p.name
+
+
+def test_the_fold_of_the_own_file_lands_a_hinge_a_job_a_followed_step_and_the_count(balance):
+    rep = FAB.lint(balance.path)
+    assert rep.errors == [], [str(e) for e in rep.errors]
+    it = items_of(balance.doc)
+    h = it[HINGE]
+    assert (h["type"], h["stance"], h["confidence"]) == ("hinge", "opinion", "medium")
+    assert list(h)[:4] == ["id", "type", "name", "summary"] and [k for k in P.HINGE_FIELDS if k in h] == list(
+        P.HINGE_FIELDS)                                    # every field, in the order of the list
+    assert h["of"] == ["C:statement/Balance.err_le"] and h["where"] == ["C:definition/Balance.Rounds"]
+    assert [(s["wants"], s["grounds"]) for s in h["sides"]] == [
+        ("more", [{"of": "C:lemma/Balance.saving_le", "lines": "19-22"}]),
+        ("less", [{"of": "C:lemma/Balance.cost_le", "lines": "25-26"}])]
+    assert all(list(s) == list(P.SIDE_FIELDS) for s in h["sides"])
+    assert h["grounds"] == [{"of": "C:statement/Balance.err_le", "lines": "30-31"}]
+    assert h["provenance"]["confidence"] == 0.35 and h["provenance"]["sources"] == [
+        "Balance.lean#L30-L31", "Balance.lean#L19-L22", "Balance.lean#L25-L26"]
+    # a stage of word tool or close says its job; the reduction and the main stage carry none
+    assert it["C:part/the-cost"]["job"] == "It keeps the price of the rounds under the saving they bring."
+    assert list(it["C:part/the-cost"]).index("job") == list(it["C:part/the-cost"]).index("plain-if") + 1
+    assert "job" in it["C:part/adding-the-ceilings"] and "job" not in it["C:part/the-saving"]
+    # followed: kept where a search tactic closes the proof and a step is written down; left out by rule on a
+    # lemma with no automation, though the answer said it there too
+    assert it["C:lemma/Balance.saving_le"]["automation"] == ["nlinarith"]
+    assert it["C:lemma/Balance.saving_le"]["followed"] == "yes"
+    assert "automation" not in it["C:lemma/Balance.cost_le"] and "followed" not in it["C:lemma/Balance.cost_le"]
+    assert it["C:step/the-product"]["inside"] == "C:lemma/Balance.saving_le"
+    # the comments: one the source contradicts, one the lines cannot settle
+    assert it["P:claim/the-cost-is-at-most-the-root"]["checked"] == "contradicted"
+    assert it["P:claim/the-saving-shrinks"]["false-as-written"] == "perhaps"
+    # what was read, by rule, after audit
+    assert balance.doc["counts"] == {"files": 1, "read": 1, "declarations": 4, "reached": 4, "spine": 2,
+                                     "comments": 6, "agrees": 3, "claim": 2, "nothing": 1, "contradicted": 1}
+    keys = list(balance.doc)
+    assert keys.index("counts") == keys.index("audit") + 1
+    # the fold was shown where to look, and the checks against the source hold a hinge as they hold a yield
+    assert "the proof chooses the number of rounds n, in C:definition/Balance.Rounds" in \
+        balance.cp.asked("stages")[0]["signals"]
+    for name in ("lines-resolve", "nothing-invented", "nothing-carried", "declarations-found", "reach-agrees",
+                 "comments-covered"):
+        holds(name, balance.doc, lean=BALANCE)
+
+
+def test_lines_resolve_holds_a_hinge_to_its_own_grounds_and_to_its_sides(balance):
+    def side_out(d, it):
+        it[HINGE]["sides"][0]["grounds"][0]["lines"] = "19-26"
+    fails("lines-resolve", _broken(balance.doc, side_out), "do not lie inside", lean=BALANCE)
+
+    def own_out(d, it):
+        it[HINGE]["grounds"][0]["lines"] = "1-2"
+    fails("lines-resolve", _broken(balance.doc, own_out), "do not lie inside", lean=BALANCE)
+
+    def nowhere(d, it):
+        it[HINGE]["grounds"] = []
+        for s in it[HINGE]["sides"]:
+            s["grounds"] = []
+    fails("lines-resolve", _broken(balance.doc, nowhere), "reaches no declaration with lines through grounds, sides",
+          lean=BALANCE)
+
+
+def _lemma(name: str, lines: str, **more) -> dict:
+    return {"id": f"C:lemma/{name}", "type": "lemma", "lean": name, "reached": "yes",
+            "span": {"file": "X.lean", "lines": lines}, **more}
+
+
+def _hinge(**change) -> dict:
+    h = {"slug": "the-trade", "name": "The trade", "of": ["C:statement/top"], "quantity": "the length m",
+         "where": ["C:lemma/gain"], "says": "A longer chain gains and costs.", "plain": "More helps and more costs.",
+         "sides": [{"what": "the gain", "wants": "more", "gives": "1 over m",
+                    "grounds": [{"of": "C:lemma/gain", "lines": "3-4"}]},
+                   {"what": "the cost", "wants": "less", "gives": "m squared",
+                    "grounds": [{"of": "cost", "lines": "12"}]}],
+         "meets": "Near the square root.", "grounds": [{"of": "C:statement/top", "lines": "21-22"}],
+         "confidence": "medium"}
+    h.update(change)
+    return h
+
+
+def test_parse_hinges_takes_a_whole_hinge_and_refuses_each_thing_hinge_whole_would():
+    items = [_lemma("gain", "1-9"), _lemma("cost", "10-19", automation=["simp"]),
+             {"id": "C:statement/top", "type": "statement", "lean": "top", "span": {"file": "X.lean", "lines": "20-30"}}]
+
+    def parse(*rows, **kw):
+        return P.parse_hinges(list(rows), items=items, used=set(), **kw)
+
+    assert P.parse_hinges(None, items=items, used=set()) == [] and P.parse_hinges([], items=items, used=set()) == []
+    [h] = parse(_hinge())
+    assert h["id"] == "P:hinge/the-trade" and h["sides"][1]["grounds"] == [{"of": "C:lemma/cost", "lines": "12"}]
+    assert h["summary"] == "More helps and more costs." and "regime" not in h
+    assert parse(_hinge(regime={"as": "x grows"}))[0]["regime"] == {"as": "x grows"}
+    # of: a statement, or a stage of the fold by its slug or its id
+    assert parse(_hinge(of=["the-main-stage"]), stages={"the-main-stage": "C:part/the-main-stage"})[0]["of"] == [
+        "C:part/the-main-stage"]
+    one = lambda **c: [{**s, **c} if k == 0 else s for k, s in enumerate(_hinge()["sides"])]      # noqa: E731
+    for bad, words in (
+            ("not a list", "hinges is a list"),
+            (_hinge(quantity=""), "needs name, quantity, says, plain"),
+            (_hinge(of=["C:lemma/gain"]), "of names the statement it bears on, or the stages it joins"),
+            (_hinge(where=["nowhere"]), "where names the items that fix the quantity"),
+            (_hinge(sides=_hinge()["sides"][:1]), "two or more sides"),
+            (_hinge(sides=one(wants="larger")), "a side is {what, wants: more | less, gives, grounds}"),
+            (_hinge(sides=one(wants="less")), "its sides all want less"),
+            (_hinge(sides=one(grounds=[{"of": "C:lemma/cost", "lines": "11"}])), "its sides rest on one item only"),
+            (_hinge(sides=one(grounds=[{"of": "C:lemma/gain", "lines": "3-40"}])), "lie outside C:lemma/gain"),
+            (_hinge(sides=one(grounds=[])), "side 1 has no grounds"),
+            (_hinge(grounds=[]), "hinges entry 1 has no grounds"),
+            (_hinge(confidence="certain"), "confidence is high, medium or low"),
+            (_hinge(confidence="high"), "C:lemma/cost is closed by a search tactic that nobody followed"),
+            (_hinge(meets="Up to a constant, near the root."), 'says "up to"'),
+            (_hinge(says="A longer chain gains and ..."), "a field ends in an ellipsis: write it whole")):
+        with pytest.raises(ValueError) as e:
+            parse(bad) if isinstance(bad, dict) else P.parse_hinges(bad, items=items, used=set())
+        assert words in str(e.value), (words, str(e.value))
+    # high stands once the searched step was followed
+    items[1]["followed"] = "yes"
+    assert parse(_hinge(confidence="high"))[0]["confidence"] == "high"
+
+
+def test_the_signals_say_where_to_look_for_a_hinge_and_never_that_there_is_one():
+    assert P.hinge_signals([_lemma("a", "1-2")]) == [
+        "none: the proof chooses nothing, fixes no constant and speaks of no size"]
+    items = [{"id": "P:yield/y", "type": "yield", "chooses": [{"what": "the point b", "where": "C:lemma/a"}],
+              "regime": {"as": "n grows"}},
+             {"id": "C:constant/c", "type": "constant", "name": "The factor 3", "where": ["C:lemma/a"]}]
+    assert P.hinge_signals(items) == ["the proof chooses the point b, in C:lemma/a", "P:yield/y speaks of size",
+                                      "the proof fixes The factor 3, in C:lemma/a"]
+
+
+def test_whole_keeps_the_leading_whole_sentences_and_no_view_ends_inside_one():
+    text = "The first sentence stands. The second, e.g. this one, is longer. The third is left out."
+    assert P.whole(text, 30) == "The first sentence stands."
+    assert P.whole(text, 70) == "The first sentence stands. The second, e.g. this one, is longer."
+    assert P.whole(text, 500) == text and P.whole(text, 10) is None
+    assert P.ends_cut("and so it goes…") and P.ends_cut('he said "and so ..."') and P.ends_cut("(and more…)")
+    assert not P.ends_cut("The dots … stand inside a sentence.") and not P.ends_cut("A whole sentence.")
+    long = "It gives a bound. " + "It then says more than a line can hold, " * 8 + "and ends."
+    items = [{"id": "C:reliance/r", "type": "reliance", "on": "part", "lean": ["Lib.thing"], "gives": long},
+             {"id": "C:reliance/s", "type": "reliance", "on": "part", "lean": ["Lib.other"],
+              "gives": "One sentence with no stop that runs on and on, " * 8}]
+    assert P.neighbours(items).split("\n") == ["Lib.thing: It gives a bound.", "Lib.other"]   # the name alone
+    lemma = {"id": "C:lemma/a", "type": "lemma", "lean": "a", "reached": "yes", "role": "spine", "says": long,
+             "method": long, "gives": long}
+    for rows in (P.fold_rows([lemma], len(P.FOLD_CUTS)), P.yield_rows([lemma], len(P.YIELD_CUTS))):
+        assert rows[0]["says"] == "It gives a bound."
+    assert "the later sentences of a says past 240 characters" in P.FOLD_CUTS
+    assert "the later sentences of a says or a gives past 240 characters" in P.YIELD_CUTS
+    # a component's summary past its budget shows its lists as how many they hold; `does` stays whole
+    comp = {"id": "C:component/x", "name": "X", "does": "It proves the bound in one sentence that is kept whole.",
+            "offers": [f"C:lemma/a_long_name_{k}" for k in range(80)], "stages": ["One", "Two"], "counts": {}}
+    row = P._component_summary(comp)
+    assert row["offers"] == 80 and row["does"] == comp["does"] and len(P._yaml(row)) <= P.SUMMARY_CHARS
+    for text in (P._yaml(P.fold_rows([lemma], len(P.FOLD_CUTS))), P.neighbours(items), P._yaml(row)):
+        assert "…" not in text
+
+
+def test_an_answer_that_ends_a_field_in_an_ellipsis_is_asked_again(project: Path):
+    good = recorded(REC / "primes-congruent-one", "stages")
+    line = next(ln for ln in good.split("\n") if ln.strip().startswith("focus:"))
+    bad = good.replace(line, line.rstrip().rstrip("'") + " and so on…'")
+    assert bad != good
+    cp = Recorded(REC / "primes-congruent-one", {"stages": [bad, good]})
+    assert build(project, cp)["complete"]
+    assert len(cp.asked("stages")) == 2                     # refused with the reason, and asked again
+    assert "…" not in fab_path(project).read_text(encoding="utf-8")
+    with pytest.raises(ValueError) as e:
+        P._whole_fields([{"id": "C:step/s", "says": "It goes on ...", "lean": "a…", "span": {"file": "X…"}}])
+    assert str(e.value) == "a field ends in an ellipsis: write it whole"
+    P._whole_fields([{"id": "x…", "lean": "a…", "says": {"pending": "what does it say…"}}])     # not read
+
+
+def _reading(items: list[dict], data: dict, **kw) -> list[dict]:
+    defs = [{"kind": "theorem", "qual": it["lean"], "line": 1, "refs": []} for it in items]
+    return P.parse_reading(data, fname="X.lean", items=items, defs=defs, cover=[], taken=set(), **kw)
+
+
+def test_followed_is_taken_only_with_automation_and_with_a_step_written_down():
+    items = [_lemma("searched", "1-9", automation=["simp"]), _lemma("plain_one", "10-19")]
+    row = {"lean": "searched", "says": "It holds.", "role": "support", "method": "A search closes it."}
+    step = {"slug": "what-the-search-closes", "name": "What the search closes", "inside": "searched",
+            "says": "The two sides agree term by term.", "lines": "4-5", "confidence": "medium"}
+    got = _reading(items, {"declarations": [{**row, "followed": "yes"}], "steps": [step]})
+    assert got[0]["followed"] == "yes"
+    assert _reading(items, {"declarations": [{**row, "followed": False}]})[0]["followed"] == "no"   # the bare word
+    assert _reading(items, {"declarations": [{**row, "followed": "partial"}]}, stepped={"C:lemma/searched"})[0][
+        "followed"] == "partial"                           # the step came in an earlier window of the reading
+    assert "followed" not in _reading(items, {"declarations": [row]})[0]              # never asked for
+    plain_row = {"lean": "plain_one", "says": "It holds.", "role": "support", "method": "By the definition.",
+                 "followed": "yes"}
+    assert "followed" not in _reading(items, {"declarations": [plain_row]})[0]        # no automation: left out
+    for bad, words in (({**row, "followed": "mostly"}, "searched: followed is one of yes, partial, no"),
+                       ({**row, "followed": "yes"}, "says followed 'yes' and no step stands inside it"),
+                       ({**row, "followed": "partial"}, "says followed 'partial' and no step stands inside it")):
+        with pytest.raises(ValueError) as e:
+            _reading(items, {"declarations": [bad]})
+        assert words in str(e.value), str(e.value)
+
+
+def test_false_as_written_takes_perhaps_and_a_mismatch_is_never_softened_by_rule():
+    items = [_lemma("a", "1-2")]
+    rows = [{"lines": "6", "kind": "note", "on": ""}]
+
+    def claim(**more):
+        return {"audit": [{"lines": "6", "verdict": "claim",
+                           "claim": {"name": "a note", "says": "It says so.", "checked": "partial", "by": "a",
+                                     "short-of": "The lines shown do not hold the case.", "mismatch": "hypothesis",
+                                     **more}}]}
+    for said, kept in (("perhaps", "perhaps"), ("yes", "yes"), (False, "no")):
+        _done, new = P.parse_comments(claim(**{"false-as-written": said}), fname="X.lean", cat={}, items=items,
+                                      rows=rows, taken=set())
+        assert new[0]["false-as-written"] == kept
+    for said, words in (("maybe", "false-as-written is one of yes, no, perhaps"),
+                        ({"pending": "cannot tell"}, "write perhaps and say in short-of what is not settled")):
+        with pytest.raises(ValueError) as e:
+            P.parse_comments(claim(**{"false-as-written": said}), fname="X.lean", cat={}, items=items, rows=rows,
+                             taken=set())
+        assert words in str(e.value), str(e.value)
+    assert P.FALSE_AS_WRITTEN == ("yes", "no", "perhaps")
+
+
+def test_how_a_reliance_on_another_part_was_linked_is_said_by_rule():
+    assert P.LINKED == ("full", "last", "several")
+    assert P.linked_how("Lib.Thing.map_one", "Lib.Thing.map_one", "outside") == "full"
+    assert P.linked_how("Lib.Thing.map_one", "_root_.Lib.Thing.map_one", "outside") == "full"
+    assert P.linked_how("Lib.Thing.map_one", "Lib.Thing.map_one.mp", "outside") == "full"     # a projection after it
+    assert P.linked_how("Lib.Thing.map_one", "map_one", "outside") == "last"
+    assert P.linked_how("Lib.Thing.map_one", "Thing.map_one", "outside") == "last"
+    assert P.linked_how("Lib.Thing.map_one", "Lib.Thing.map_one", "ambiguous") == "several"
+    d = {"refs": [{"name": "map_one", "how": "outside", "line": 3}, {"name": "map_one", "how": "ambiguous", "line": 5},
+                  {"name": "own", "how": "namespace", "to": "Lib.own"}]}
+    assert P.outside_how(d) == {"map_one": "ambiguous"} and P.outside_names(d) == {"map_one": 3}
+
+
+def test_the_closed_lists_a_move_writes_a_second_time_are_the_designs():
+    assert P.HINGE_FIELDS == ("of", "quantity", "where", "says", "plain", "sides", "meets", "grounds", "regime",
+                              "confidence")
+    assert P.SIDE_FIELDS == ("what", "wants", "gives", "grounds") and P.WANTS == ("more", "less")
+    assert P.COUNT_KEYS == ("files", "read", "declarations", "reached", "spine", "comments", "agrees", "claim",
+                            "nothing", "contradicted")
+    assert P.FOLLOWED == ("yes", "partial", "no")
+    from enough import fabulam as FM
+    for name in ("HINGE_FIELDS", "SIDE_FIELDS", "WANTS", "COUNT_KEYS", "FOLLOWED", "FALSE_AS_WRITTEN", "LINKED"):
+        if hasattr(FM, name):                              # the own checks' lists, once they hold them
+            assert getattr(P, name) == getattr(FM, name), name

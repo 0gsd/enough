@@ -21,13 +21,17 @@ from enough.thym import declarations as dc
 from enough.thym.moves import proof as P
 from enough.thym.moves import short_value
 from enough.thym.values import read_value
-from tests.test_fabulam_moves import (DEFAULT_CHECKING, LEAN, NOW, REC, TARGET, Recorded, build, fab_path, fabulam,
-                                      project, recorded, runtime)  # noqa: F401 - project is a fixture
+from tests.test_fabulam_moves import (DEFAULT_CHECKING, HINGE, LEAN, NOW, REC, SPINE, TARGET, Recorded, balance,
+                                      build, fab_path, fabulam, project, recorded, runtime)  # noqa: F401 - fixtures
 
 CTX = SimpleNamespace(engines={}, now=NOW, coprocessor=None)
-PSHORT_CHECKS = ("cites-resolve", "every-sentence-cited", "yield-cited", "teaching-followed", "no-up-to",
-                 "example-worked", "nothing-added", "checking-told", "confidence-told", "symbols-worded", "apart",
-                 "length", "footer")
+PSHORT_CHECKS = ("cites-resolve", "every-sentence-cited", "yield-cited", "teaching-followed", "spine-cited",
+                 "no-up-to", "example-worked", "nothing-added", "checking-told", "confidence-told", "symbols-worded",
+                 "apart", "length", "footer")
+#: The fourth fixed line of the hand-recorded fabulam's pshorts, as rules write it from its counts.
+READ = ("*What was read: 1 of 1 files by a model; 3 of 4 declarations reached from the final theorems, 1 of them "
+        "spine; 4 of 4 comments set against the source, with 3 agreeing, 1 silent on the mathematics, 0 kept as "
+        "claims and 0 contradicted.* [P:assumption/read-as-text]")
 YIELD = "P:yield/what-the-proof-delivers"
 CASE = "P:case/k-three-n-two"
 STAGES = ["C:part/what-must-be-found", "C:part/a-number-built-to-have-the-right-factor", "C:part/from-one-to-many"]
@@ -86,6 +90,7 @@ def test_entail_the_pshorts_lands_three_pshorts_that_pass_every_check(built):
         assert lines[2] == (f"*A pshort of primes-congruent-one.fabulam.cosm at {s['density']}. It is a guide to a "
                             "formal proof. It is not a proof.*")
         assert lines[4] == f"*{DEFAULT_CHECKING}* [P:claim/checking]"
+        assert lines[6] == READ and lines[5] == lines[7] == ""        # the fourth fixed line, by rule (0.9.2)
         assert text.rstrip().split("\n")[-1] == (f"*a pshort of primes-congruent-one.fabulam.cosm, at {s['density']}, "
                                                  "entailed apart on 2026-11-22 by hand-recorded*")
         assert not any(w in text.lower() for w in P.CHECK_WORDS)
@@ -128,7 +133,9 @@ def test_the_entailer_is_sent_the_items_alone(built):
     fab = read_value(built.path, "fabula")
     cat, its = P._fabulam(fab, "a fabulam")
     assert P.must_cite(cat, its, "everyone") == [YIELD, "P:claim/checking", *STAGES]
-    assert P.must_cite(cat, its, "expert") == [YIELD, "P:claim/checking"]
+    assert P.must_cite(cat, its, "student") == [YIELD, "P:claim/checking"]
+    assert P.must_cite(cat, its, "expert") == [YIELD, "P:claim/checking", f"C:lemma/{SPINE}"]   # every spine lemma
+    assert f"C:lemma/{SPINE}" in sent["must"]
 
 
 def test_a_pshort_is_not_entailed_from_an_outline_or_without_a_model(project: Path):  # noqa: F811
@@ -232,6 +239,17 @@ def test_checking_told_catches_a_claim_of_checking_and_a_changed_fixed_line(buil
     softened = v.text().replace("so whether Lean accepts it is not known here", "and Lean accepts it")
     ok, why = verdict("checking-told", built, "expert", text=softened)
     assert not ok and "third line is not the sentence of P:claim/checking" in why
+    # the fourth line is the rule's, number for number
+    ok, why = verdict("checking-told", built, "expert", text=v.text().replace("3 of 4 declarations", "4 of 4 declarations"))
+    assert not ok and "fourth line is not the sentence of what was read" in why
+    ok, why = verdict("checking-told", built, "expert", text=v.text().replace(READ + "\n\n", ""))
+    assert not ok                                           # a pshort of three fixed lines is 0.9.0's
+    # a heading is no sentence, and still may not say it
+    body = body_of("expert") + f"\n\n## How this guide was verified\n\nIt was read as text. [{YIELD}]"
+    ok, why = verdict("checking-told", built, "expert", body)
+    assert not ok and '"verified" is said in a heading: How this guide was verified' in why
+    ok, why = verdict("checking-told", built, "expert", body.replace("was verified", "was read"))
+    assert ok, why
 
 
 def test_confidence_told_and_symbols_worded_warn_and_refuse_nothing(built):
@@ -277,3 +295,137 @@ def test_footer_catches_another_days_footer_and_another_fabulams(built):
     ok, why = verdict("footer", built, "student", text=v.text().rsplit("\n\n", 1)[0] + "\n")
     assert not ok and "not a pshort's footer" in why
     assert TARGET in v.text()
+
+
+# ---------------------------------------------------------------------------
+# 0.9.2: the fourth line, a lead-in and its list, the spine at expert, a hinge
+# ---------------------------------------------------------------------------
+
+def test_the_fourth_line_is_written_by_rule_from_counts_and_a_fabulam_with_none_is_not_entailed(built):
+    counts = fabulam(built.project)["counts"]
+    assert P.read_line(counts) == READ
+    assert P.READ_LINE.count("{") == 11 and "{audited}" in P.READ_LINE         # no word of it changes with a number
+    fab = read_value(built.path, "fabula")
+    cat, items = P._fabulam(fab, "a fabulam")
+    assert P.pshort_fixed(cat, items, fab, "student")[3] == READ
+    parts = P.pshort_parts(a_pshort(built, "student")[0].text())
+    assert parts["fourth"] == READ and parts["body"][0].startswith(body_of("student")[:40])
+    assert "P:assumption/read-as-text" in P._all_cites(a_pshort(built, "student")[0].text())
+    for bad in (None, {}, {**counts, "spine": "1"}, {k: v for k, v in counts.items() if k != "nothing"}):
+        with pytest.raises(P.MoveError) as e:
+            P.read_line(bad)
+        assert "holds no counts of what was read" in str(e.value)
+    with pytest.raises(P.MoveError):
+        P.pshort_fixed({k: v for k, v in cat.items() if k != "counts"}, items, fab, "student")
+    # the job counts first where a fabulam built by 0.9.0 holds none
+    doc = mc.yaml_load(built.path.read_text(encoding="utf-8"))
+    doc.pop("counts")
+    built.path.write_text(mc.dump(doc), encoding="utf-8")
+    out = entail(built, density="student")
+    assert fabulam(built.project)["counts"] == counts
+    assert (built.project / out["pshorts"][0]["path"]).read_text(encoding="utf-8").split("\n")[6] == READ
+
+
+def test_a_lead_in_and_the_list_under_it_are_one_paragraph(built):
+    lead = "Two things are worth keeping from all this:"
+    listed = (f"{body_of('student')}\n\n{lead}\n\n1. The proof finds the prime outright. [{YIELD}]\n"
+              f"2. It tells more than the statement keeps. [{YIELD}]")
+    ok, why = verdict("every-sentence-cited", built, "student", listed)
+    assert ok, why
+    v, _fab = a_pshort(built, "student", listed)
+    last = P.pshort_parts(v.text())["body"][-1]
+    assert last.startswith(lead) and last.count("\n") == 2      # the pair is one paragraph
+    rows, bare = P.pshort_rows(v.text())
+    assert bare == [] and rows[-1] == ("It tells more than the statement keeps.", [YIELD])
+    assert rows[-2][0].startswith(lead) and rows[-2][1] == [YIELD]     # the first item's group covers the lead-in
+    # a list line's marker is no word and no number
+    words = P._body_words(v.text())
+    assert "1. The proof" not in words and "2. It tells" not in words and "The proof finds the prime" in words
+    unmarked = (f"{body_of('student')}\n\n{lead}\n\nThe proof finds the prime outright. [{YIELD}]\n"
+                f"It tells more than the statement keeps. [{YIELD}]")
+    assert len(P.words_in(words)) == len(P.words_in(P._body_words(a_pshort(built, "student", unmarked)[0].text())))
+    # nothing else changed: a colon with prose after the blank line is still an uncited paragraph
+    loose = f"{body_of('student')}\n\n{lead}\n\nThe proof finds the prime outright. [{YIELD}]"
+    ok, why = verdict("every-sentence-cited", built, "student", loose)
+    assert not ok and f"no citation covers: {lead}" in why
+    # and a list whose last item is left uncited is still refused
+    ok, why = verdict("every-sentence-cited", built, "student", listed.rsplit(" [", 1)[0])
+    assert not ok and "no citation covers: It tells more than the statement keeps." in why
+
+
+def test_spine_cited_holds_every_spine_lemma_at_expert_and_notes_it_elsewhere(built):
+    cite = f"C:lemma/{SPINE}"
+    body = body_of("expert")
+    assert cite in body
+    dropped = body.replace(cite, "C:step/p-exceeds-n")
+    ok, why = verdict("spine-cited", built, "expert", dropped)
+    assert not ok and why == f"the pshort does not cite the spine lemma {cite}"
+    ok, why = verdict("spine-cited", built, "student", body_of("student").replace(cite, "C:step/p-exceeds-n"))
+    assert ok and why == f"a note: the pshort does not cite the spine lemma {cite}"
+    ok, why = verdict("spine-cited", built, "expert")
+    assert ok and why == ""
+    from enough.thym import contracts as ct
+    assert "spine-cited" in ct.AHEAD and "spine-cited" not in ct.CHECKS       # until the texts are synced
+    assert "spine-cited" in C.CHECKS.names()
+
+
+def test_a_pshort_of_the_own_file_cites_its_hinge_and_every_spine_lemma(balance):  # noqa: F811
+    out = J.run_entail(balance.project, balance.path, density="expert", mode="model", runtime=runtime(balance.cp),
+                       now=NOW)
+    text = (balance.project / out["pshorts"][0]["path"]).read_text(encoding="utf-8")
+    fab = read_value(balance.path, "fabula")
+    cat, items = P._fabulam(fab, "a fabulam")
+    assert P.must_cite(cat, items, "expert") == [YIELD, HINGE, "P:claim/checking", "C:lemma/Balance.saving_le",
+                                                 "C:lemma/Balance.cost_le"]
+    assert P.must_cite(cat, items, "everyone")[:3] == [YIELD, HINGE, "P:claim/checking"]
+    assert text.split("\n")[6] == (
+        "*What was read: 1 of 1 files by a model; 4 of 4 declarations reached from the final theorems, 2 of them "
+        "spine; 6 of 6 comments set against the source, with 3 agreeing, 1 silent on the mathematics, 2 kept as "
+        "claims and 1 contradicted.* [P:assumption/read-as-text]")
+    sent = [{"items": P.pshort_view(cat, items)[0], "density": "expert"}]
+    assert HINGE in sent[0]["items"] and "wants: more" in sent[0]["items"] and "followed: 'yes'" in sent[0]["items"]
+
+    def held(name: str, body_text: str):
+        v = short_value(body_text, fabula=fab, order="told", density="expert", requests=sent)
+        return C.verdict(name, v, {"f": fab}, {"modifiers": {"as": "expert"}}, {"name": "entail"}, CTX)
+    for name in PSHORT_CHECKS:
+        ok, why = held(name, text)
+        assert ok, (name, why)
+    assert held("spine-cited", text) == (True, "")
+    # its body holds a lead-in with a list under it, and headings
+    assert "The spine has two lemmas, and the argument turns on both:\n\n- Balance.saving_le" in text
+    assert P.pshort_headings(text) == ["The stages", "The hinge", "What the proof delivers", "The comments"]
+    ok, why = held("yield-cited", text.replace(f"[{HINGE}, ", "["))
+    assert not ok and why == f"the pshort does not cite {HINGE}"
+    ok, why = held("spine-cited", text.replace("C:lemma/Balance.cost_le", "C:step/adding-the-two"))
+    assert not ok and "C:lemma/Balance.cost_le" in why
+
+
+def test_no_cut_of_an_entailers_view_leaves_out_a_hinge_or_what_it_grounds_on(monkeypatch):
+    def lemma(k: int, role: str) -> dict:
+        return {"id": f"C:lemma/l{k}", "type": "lemma", "lean": f"l{k}", "reached": "yes", "role": role,
+                "says": "For every natural number n the thing holds. " + "It then says more. " * 20,
+                "method": "It unfolds the definition and counts. " + "Step after step. " * 20,
+                "uses": [f"C:lemma/l{j}" for j in range(max(0, k - 6), k)]}
+    items = [lemma(k, ("spine", "support", "bookkeeping")[k % 3]) for k in range(30)]
+    hinge = {"id": "P:hinge/h", "type": "hinge", "says": "One side gains. " + "The trade is told at length. " * 20,
+             "grounds": [{"of": "C:lemma/l2", "lines": "1"}],
+             "sides": [{"what": "a", "wants": "more", "gives": "g", "grounds": [{"of": "C:lemma/l1", "lines": "1"}]},
+                       {"what": "b", "wants": "less", "gives": "g", "grounds": [{"of": "C:lemma/l2", "lines": "1"}]}]}
+    whole_view, left = P.pshort_view({"name": "x"}, items + [hinge])
+    assert left == [] and "…" not in whole_view
+    monkeypatch.setattr(P, "PSHORT_CHARS", 1)               # nothing fits: every cut is made, in order
+    text, left = P.pshort_view({"name": "x"}, items + [hinge])
+    assert left[:2] == ["the bookkeeping lemmas", "the support lemmas' method"] and "the support lemmas" in left
+    assert left[-2:] == ["every method, why, gives and does past 300 characters, held to its whole sentences or "
+                         "left out", "every says past 300 characters, held to its whole sentences or left out"]
+    rows = {r["id"]: r for r in mc.yaml_load(text)["items"]}
+    assert {"P:hinge/h", "C:lemma/l1", "C:lemma/l2"} <= set(rows)       # l1 is support, l2 bookkeeping: both kept
+    assert "C:lemma/l4" not in rows and "C:lemma/l5" not in rows and "C:lemma/l3" in rows
+    assert rows["P:hinge/h"]["says"] == hinge["says"]                   # a hinge is never shortened
+    assert "…" not in text
+    says = rows["C:lemma/l0"]["says"]
+    assert says.startswith("For every natural number n the thing holds. It then says more.") and says.endswith(
+        "It then says more.") and len(says) <= 300 < len(items[0]["says"])
+    foot = P.pshort_footer({"name": "x"}, None, "expert", "2026-11-22", "m", left)
+    assert P._FOOT.match(foot)
