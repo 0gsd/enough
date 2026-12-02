@@ -51887,8 +51887,43 @@
       COMP.redo.push(e);
       compUpdateUndoBtns();
       const flushed = compFlush();
-      // A step the server built (a state brought in) reloads what it holds.
-      if (e.reload) void Promise.resolve(flushed).then(() => compReload());
+      // A step the server built (a state brought in) reloads what it holds,
+      // and puts the plectrum beside the composure back as it was (0.9.2).
+      if (e.reload) void Promise.resolve(flushed).then(() => compPlectrumPut(e, 'before')).then(() => compReload());
+    }
+
+    // 0.9.2: a bring's undo entry carries the plectrum file before and after
+    // (`plectrum: {before, after}`, `before` null when there was none); undo
+    // writes `before` back (null takes the file away), redo writes `after`.
+    async function compPlectrumPut(e, which) {
+      if (!e || !e.plectrum || !COMP.path) return;
+      try {
+        const r = await fetch('/api/composure/scaffold/plectrum', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: COMP.path, text: e.plectrum[which] == null ? null : e.plectrum[which] }),
+        });
+        if (!r.ok) {
+          const d = await r.json().catch(() => ({}));
+          compNotice(t('comp.scaffold.plectrumUndoFailed', 'The plectrum beside this scaffold could not be put back: {why}')
+            .replace('{why}', String(d.detail || r.status)));
+        }
+      } catch (err) {
+        compNotice(t('comp.scaffold.plectrumUndoFailed', 'The plectrum beside this scaffold could not be put back: {why}')
+          .replace('{why}', String((err && err.message) || err)));
+      }
+    }
+
+    // 0.9.2 (the owner: "Clamp on load too"): the server brought boxes that
+    // stood outside their frame inside it when it read the file (`clamped`, a
+    // count). Said once per file in this page; the next change saves it.
+    function compClampedNotice(path, model) {
+      const n = Number((model && model.clamped) || 0);
+      if (!n || !path) return;
+      COMP.clampTold = COMP.clampTold || {};
+      if (COMP.clampTold[path]) return;
+      COMP.clampTold[path] = true;
+      compNotice(t('comp.scaffold.clamped', '{n} box(es) stood outside their page or slide and were moved inside it. They are saved there the next time you change anything.')
+        .replace('{n}', String(n)));
     }
 
     function compRedo() {
@@ -51899,7 +51934,7 @@
       COMP.undo.push(e);
       compUpdateUndoBtns();
       const flushed = compFlush();
-      if (e.reload) void Promise.resolve(flushed).then(() => compReload());
+      if (e.reload) void Promise.resolve(flushed).then(() => compPlectrumPut(e, 'after')).then(() => compReload());
     }
 
     function compUpdateUndoBtns() {
@@ -52279,6 +52314,7 @@
       compApplyView(false);
       compRenderInspector();
       compUpdateUndoBtns();
+      compClampedNotice(path, model);
       // The sidecar, if there is a file for one to sit beside. It paints
       // the marks and the module pins as soon as it lands.
       compLoadComments();
@@ -58007,7 +58043,7 @@
         if (d.undo) {
           // One step: the whole bring. Undo sends its inverse through the one
           // door, then the page reloads the model the server holds.
-          COMP.undo.push({ ops: d.ops, undo: d.undo, reload: true });
+          COMP.undo.push({ ops: d.ops, undo: d.undo, reload: true, plectrum: d.plectrum || null });
           if (COMP.undo.length > COMP_UNDO_CAP) COMP.undo.shift();
           COMP.redo.length = 0;
         } else {

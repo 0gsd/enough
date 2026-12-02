@@ -1016,6 +1016,118 @@ def scenario_composure_scaffolder(d: Driver) -> list[str]:
     return fails
 
 
+_RAW_JS = """(async (p) => {
+  const r = await fetch('/api/file/raw?path=' + encodeURIComponent(p));
+  return r.ok ? await r.text() : null; })(%s)"""
+
+
+def _wait_status(d: Driver, rel: str, status: int, seconds: float = 10.0) -> bool:
+    """Until GET /api/file/raw of `rel` answers `status` (a fetch is a promise, which `poll` does not wait on)."""
+    js = "(async (p) => (await fetch('/api/file/raw?path=' + encodeURIComponent(p))).status)(%s)" % json.dumps(rel)
+    deadline = time.monotonic() + seconds
+    while True:
+        if d.js_await(js) == status:
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.1)
+
+
+def _move_box_in_file(d: Driver, rel: str, mid: str, x: float) -> str:
+    """Set a module's `data-x` in a composure file of the scratch project, as an edit outside enough would."""
+    if d.project is None:
+        return "this page has no scratch project"
+    root = d.project.resolve()
+    target = (d.project / rel).resolve()
+    if not target.is_relative_to(root) or not target.is_file():
+        return f"{rel} is not a file of the scratch project"
+    raw = target.read_text(encoding="utf-8")
+    pat = re.compile(r'(<section[^>]*data-id="%s"[^>]*?data-x=")[^"]*"' % re.escape(mid))
+    if not pat.search(raw):
+        return "no data-x on the box in the file"
+    target.write_text(pat.sub(lambda m: m.group(1) + f'{x:g}"', raw, count=1), encoding="utf-8")
+    return "ok"
+
+
+def scenario_composure_scaffold_undo_edges(d: Driver) -> list[str]:
+    """The scaffold's undo edges in the page (0.9.2, lane S).
+
+    A scaffold whose file has a box outside its frame opens with the box
+    brought inside and one sentence that says so, said once for that file;
+    bringing a state in is one undo step, and its undo and redo put the
+    plectrum beside the composure back as it was (none, then the state's).
+    """
+    fails: list[str] = []
+    _reset(d)
+    _comp_blank(d)
+    d.js_await("compOpenNew('scaffold')")
+    d.wait_for(SCAFFOLD_READY[1])
+    d.js_await("compAddModule('scaffold-box')")
+    bid = d.js("COMP.sel[0]")
+    d.js(f"compScaffoldField('{bid}', 'plec', 'What the box must say.')")
+    d.js_await(_COMP_SETTLE)
+    path = d.js("COMP.path")
+    if not bid or not path:
+        _comp_blank(d)
+        _reset(d)
+        return [f"a scaffold with a box was not written: {bid!r} {path!r}"]
+    # The file, edited outside enough (by hand, or an older harness): the box
+    # far past its frame. The page cannot write a .comp whole, so the scratch
+    # project's file is edited here.
+    edited = _move_box_in_file(d, path, bid, 90000)
+    if edited != "ok":
+        fails.append(f"could not move the box outside its frame in the file: {edited}")
+    d.js("compEl('comp-notice').hidden = true")
+    d.js_await(f"compOpenPath({json.dumps(path)})")
+    d.wait_idle()
+    got = d.js(f"(() => {{ const m = compModuleById('{bid}'); const f = compFrameOf(m);"
+               f" const n = compEl('comp-notice');"
+               f" return {{clamped: COMP.model.clamped, inside: !!f && m.x >= f.x && m.x + m.w <= f.x + f.w,"
+               f" shown: !n.hidden, text: n.textContent}}; }})()")
+    if got["clamped"] != 1 or not got["inside"]:
+        fails.append(f"the box outside its frame was not brought inside on open: {got}")
+    if not got["shown"] or "1" not in got["text"]:
+        fails.append(f"the load clamp was not said in a sentence: {got}")
+    raw = d.js_await(_RAW_JS % json.dumps(path))
+    if not raw or 'data-x="90000"' not in raw:
+        fails.append("opening the scaffold wrote its file")
+    d.js("compEl('comp-notice').hidden = true")
+    d.js_await(f"compOpenPath({json.dumps(path)})")
+    d.wait_idle()
+    if not d.js("compEl('comp-notice').hidden"):
+        fails.append("the load clamp's sentence was said twice for one file")
+    # A state brought into a fresh scaffold, undone and redone.
+    state = d.js_await("""(async (p) => (await (await fetch('/api/composure/scaffold/state?path='
+      + encodeURIComponent(p))).json()).text)(%s)""" % json.dumps(path))
+    d.js_await("compOpenNew('scaffold')")
+    d.wait_for(SCAFFOLD_READY[1])
+    d.js("window.__stateIn = compScaffoldStateIn(%s)" % json.dumps(state))
+    _confirm_ok(d)
+    _wait_js(d, "COMP.undo.length === 1 && !!COMP.path")
+    entry = d.js("(() => { const e = COMP.undo[0] || {}; return {path: COMP.path,"
+                 " plectrum: e.plectrum || null}; })()")
+    fresh = entry["path"] or ""
+    side = fresh[: -len(".comp")] + ".plectrum.md" if fresh.endswith(".comp") else ""
+    pl = entry["plectrum"] or {}
+    if not pl or pl.get("before") is not None or not pl.get("after"):
+        fails.append(f"the bring's undo entry does not carry the plectrum before and after: {pl}")
+    if d.js_await(_RAW_JS % json.dumps(side)) != pl.get("after"):
+        fails.append("the bring did not write its plectrum beside the composure")
+    d.js("compUndo()")
+    if not _wait_status(d, side, 404):
+        fails.append("undo did not take away the plectrum the bring wrote")
+    d.js_await(_COMP_SETTLE)
+    d.js("compRedo()")
+    if not _wait_status(d, side, 200):
+        fails.append("redo did not put the state's plectrum back")
+    elif d.js_await(_RAW_JS % json.dumps(side)) != pl.get("after"):
+        fails.append("redo put back another plectrum than the bring's")
+    d.js_await(_COMP_SETTLE)
+    _comp_blank(d)
+    _reset(d)
+    return fails
+
+
 def scenario_composure_comments(d: Driver) -> list[str]:
     """A quote anchor is marked once, however often it is re-rendered."""
     fails: list[str] = []
@@ -5819,6 +5931,7 @@ SCENARIOS: dict[str, Scenario] = {
     "composure-search": scenario_composure_search,
     "composure-journal": scenario_composure_journal,
     "composure-scaffolder": scenario_composure_scaffolder,
+    "composure-scaffold-undo-edges": scenario_composure_scaffold_undo_edges,
     "composure-comments": scenario_composure_comments,
     "composure-selection-shape": scenario_composure_selection_shape,
     "composure-council-pins-panel": scenario_composure_council_pins_panel,
