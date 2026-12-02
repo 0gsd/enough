@@ -1457,7 +1457,7 @@ arbitrary tool names — extra inner tags (beyond `<path>`, `<content>`,
 `<command>`, `<url>`) end up in `ToolCall.extra` so new tools don't need
 parser changes; `ask_pal`'s `<prompt>` is one of those, chosen because
 `_trace_args_for` carries an unknown inner tag into the broker journal
-verbatim and summarizes `<content>` as `<N chars>`.
+verbatim and summarizes `<content>` as `<N chars>`. Since 0.9.2 a second, strict pattern reads Gemma's native form, `<|tool_call>call:NAME{key:value,…}<tool_call|>`, for the tools in `_NATIVE_PARAMS` and their own parameters only; an unknown tool or key, and an example in a fence, inline code, a quote or an open `<tool>` block, stay text. A new tool that should be callable that way needs a row there; `tests/test_native_tool_calls.py` holds the table to the tools and to the prompt's examples. `first_tool_call_end` sees both forms.
 
 A runner that changes something the frontend has open returns a
 **`ToolResult.side_effects`** dict; `server._handle_tool` fans each key out
@@ -2643,6 +2643,7 @@ of: a page, a deck or a document. Manual: HELP_CENTER 4.10 and 20.8. Pins:
   state comes in locked with its findings and no undo). The file is the
   skill's own writer's (`scaffolder.state_text`, `read_state`); the page's
   items sit in the export menu under "the state file". Manual 20.8.
+- **Undo's edges and the clamp (0.9.2).** A box carries `data-as-by` (`person`, `readvisor`, or none), set from the op's source as `data-plec-by` is; an op that sends `as_by` or `plec_by` is refused. A record of authors (`_note_authors`, `_restore_authors`; in memory, per file, 4,000 entries) keeps a readvisor's plec or `as` as theirs when a `ui` batch sets the same value on the same box, so undo and redo do not make it the person's; it is lost on a restart. `scaffolder._patch_box` keeps an `as` the person set (`Plan.kept_as`, reported by the plectrum tool). `apply_ops(carried_as=, carried_lock_at=)` (Python only) serves the state-in door, whose reply carries `plectrum: {before, after}`; `POST /api/composure/scaffold/plectrum {path, text}` writes the plectrum beside the composure, or removes it for `null`, and the page's undo and redo of a bring call it. The clamp: `clamp_boxes` at the end of each batch and on every read (`finish()`), `_hold_resize` in `update_module`; a locked scaffold is not clamped; the model's `clamped` counts boxes moved on a read until a batch saves them. Tests: `tests/test_scaffold_undo_edges.py`.
 - **Tests.** `tests/test_scaffold_state_doors.py`, `tests/test_composure_scaffold.py`, `test_scaffold_lock.py`,
   `test_scaffold_check.py`, `test_scaffold_export.py`, `test_scaffolder.py`;
   uicheck screens `composure-scaffolder*` and the scenario of that name.
@@ -5343,6 +5344,8 @@ the older routes that start a model run without promising them; the page's one `
 in `MODEL_RUNS` (or under a prefix) and in the list in `docs/DEVELOPERS.md` section 6.3, which
 `test_api_promise.py` holds to it; `tests/test_route_guards.py` holds the gates themselves.
 
+**A write through a shared link (0.9; folders 0.9.2).** A project's `rness/` links into this install's `defaults/`, and no write from a project lands there. A save of a linked file makes the project's own copy first (the file rule). A write under a linked folder makes the folder the project's own first: `tools.own_linked_folders(project_dir, rel)` walks each folder above `rel` from the top, and one that is a link whose final target is under `defaults/` becomes a real folder holding copies of what it held (links inside are copied as links; a relative one that stays inside stays relative), copied beside the link and swapped in by rename, so a failure leaves the link standing and writes nothing. Skills, readvisors and roles are never made own. A folder over `OWN_FOLDER_LIMIT_BYTES` (256 MB) is not copied, and the write answers 409 with the sentence (`LinkedFolderError`). `tools.own_linked_file` does the same for a file link that the girraph, composure, scaffold, council, convert and undo routes write. Routes call `ctx._own_linked_folders(path, file=True)`; the save's answer carries `unlinked`, and undo, new file, new folder and highlights answer `X-Enough-Unlinked: 1`, on which the page shows `file.unlinked`. The readvisor's `write_file` makes the folder own and says so. A highlight on a linked shared file keeps its sidecar beside the link, in the project (`highlights._sidecar_path`), and copies nothing. A new route that writes under the project calls `_own_linked_folders` before it writes; `tests/test_route_guards.py` holds the rule.
+
 ### Adding a starter
 
 A file `defaults/fabulac-starters/<kind>/<name>.fabulac.cosm`, an authored fabulac whose `source.licence` is
@@ -5383,6 +5386,8 @@ readvisor's `fabulam` tool in `fabula_tools.py`); the programs `defaults/thym/de
 `entail-pshort.thym`; the card and the pshort reader in `index.html` (`fmOpen`, `fmPaint`, `fmStateLine`,
 `fmPshortOpen`). Spec: MacroCOSM OES at edition 0.9 and Thym's proof moves; the person's guide is HELP_CENTER 12.11;
 the reference, DEVELOPERS 6.2 and 6.3. Tests: `tests/test_fabulam*.py`, `test_pshort.py`, `test_lean_reader*.py`.
+
+**The revision (0.9.2).** Design `docs/v092-fabulam-design.md` (gitignored). New in the schema: the kind `P:hinge` (`quantity`, `sides` of `{what, wants: more|less, gives, grounds}`, `meets`; opinion, with a confidence), `job` on a stage, `followed` (`"yes"`, `partial`, `"no"`) on a lemma or statement that carries `automation`, `linked` (`full`, `last`, `several`) on a reliance on a part, `perhaps` in `false-as-written`, `scope` on all three declaration kinds, and the catalog's `counts`, written by rule at every landing (`fabulam.counts_of`; `fabulam_job.with_counts`, `recount`). A pshort's fourth fixed line is `proof.READ_LINE`, from `counts`. A target part gives its head its spine lemmas, their steps, its outside reliances, its hinges and its contradicted claims (`fabulam_head._copy_proof`, `HEAD_SPINE_FROM`, `HEAD_SPINE`; a copy is found again by `told-in`), and the head's fold is shown the spine first (`proof.head_shown`). New own checks `hinge-whole`, `fields-whole`, `counts-agree`; Thym's `spine-cited`, an error at `expert`, joins `contracts.CHECKS` after `teaching-followed` once the texts are synced (in `contracts.AHEAD` until then). The closed lists are written twice, in `fabulam.py` and `proof.py`, since a move imports only `enough.thym` and `enough.macrocosm`; `tests/test_fabulam_checks.py` holds each pair equal. The hinge's own fixture is `tests/fixtures/fabula/fabulam/own/Balance.lean` (never built), with hand-written answers under `recorded/balance/`.
 
 ---
 
