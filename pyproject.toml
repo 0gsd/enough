@@ -98,6 +98,11 @@ exclude-newer = "1 week"
 [dependency-groups]
 dev = ["pytest>=8"]
 
+# Every tracked test is under tests/. Without this, pytest walks the whole
+# tree and stops at collection on test files in gitignored scratch folders.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
 [build-system]
 requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
