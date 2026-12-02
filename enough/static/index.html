@@ -58790,6 +58790,9 @@
       slipT: 0,
       preSearch: null,         // where the reader was before a search
       lastFit: null,           // {start, fit} of the page on screen
+      jumps: 0,                // dictJumpTo calls in flight; a re-layout waits for them (0.9.2)
+      relayoutDue: false,      // a re-layout is on its timer, waiting on a jump, or drawing (0.9.2)
+      relayouts: 0,            // re-layouts started; the latest one clears relayoutDue (0.9.2)
     };
     const DICT_SORTS = ['alpha', 'length', 'domain', 'era', 'pos', 'frequency',
       'syllables', 'added', 'origin'];
@@ -59562,6 +59565,7 @@
         return false;
       }
       DICT.status = s;
+      if (s.ready && !s.building) window.__feedReady = true;
       if (!s.available) {
         dictStateShow('<span class="big">' + dictEsc(t('dict.unavailable.title', 'no dictionary in this install'))
           + '</span><p>' + dictEsc(t('dict.unavailable.body', 'the free enough enumerated dictionary ships in reflib/dict, and this copy of enough does not have it. a fresh install brings it back.')) + '</p>');
@@ -59698,7 +59702,16 @@
     // token and supersedes the last: two quick jumps (a link, then another
     // before the first position came back) end on the second word, never on
     // whichever answer arrived last.
+    // A re-layout that came due during a jump would draw the old start over
+    // the jump's page, and the jump would then select a word not on it: it
+    // waits, and runs when the last jump ends (0.9.2).
     async function dictJumpTo(word, opts = {}) {
+      DICT.jumps++;
+      try { return await dictJumpTo1(word, opts); } finally {
+        if (!--DICT.jumps && DICT.relayoutDue) dictRelayout();
+      }
+    }
+    async function dictJumpTo1(word, opts = {}) {
       if (!word) return;
       const jump = ++DICT.jump;
       const live = () => jump === DICT.jump;
@@ -60157,6 +60170,7 @@
       let rT = 0;
       new ResizeObserver(() => {
         clearTimeout(rT);
+        DICT.relayoutDue = true;
         rT = setTimeout(() => dictRelayout(), 90);
       }).observe(frame);
       new ResizeObserver(() => dictFitPlaceholder()).observe(q);
@@ -60193,12 +60207,18 @@
     window.dictOnLanguage = dictOnLanguage;
 
     function dictRelayout() {
+      DICT.relayoutDue = true;
+      if (DICT.jumps) return;   // dictJumpTo calls again when it ends
       const root = dictEl('dict-mode');
-      if (!root.classList.contains('open') || DICT.start == null || !dictEl('dict-state').hidden) return;
+      if (!root.classList.contains('open') || DICT.start == null || !dictEl('dict-state').hidden) {
+        DICT.relayoutDue = false;
+        return;
+      }
       // keepBack: a re-layout keeps the way back. Each remembered start is
       // re-rendered forward from itself, so a page that changed size in
       // between can never open a gap — at worst it repeats an entry.
-      dictShow(DICT.start, { keepBack: true });
+      const n = ++DICT.relayouts;
+      dictShow(DICT.start, { keepBack: true }).finally(() => { if (n === DICT.relayouts) DICT.relayoutDue = false; });
     }
 
     // Font or text-scale change (no resize of the frame): re-measure.
@@ -61013,6 +61033,17 @@
       dictEntryFor(word, where);
     });
     window.__dictWired = true;
+    // FEED's data is built and answers lookups (0.9.2). The server builds it
+    // in the background at start; until then the lightbox says "still being
+    // built". The page asks until it is ready, and stops on no dictionary,
+    // a failed build or a failed request. The sweep waits on this flag.
+    window.__feedReady = false;
+    (function feedReadyPoll() {
+      dictGet('/api/dict/status').then((s) => {
+        if (s && s.ready && !s.building) { window.__feedReady = true; return; }
+        if (s && s.available && (s.building || !s.error)) setTimeout(feedReadyPoll, 1000);
+      }).catch(() => {});
+    })();
 
   </script>
 
