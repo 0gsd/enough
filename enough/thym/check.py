@@ -53,7 +53,7 @@ import difflib
 import re
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath, PureWindowsPath
-from typing import Any, Callable, Iterator, Mapping
+from typing import Any, Callable, Iterator, Mapping, NoReturn
 
 from enough import macrocosm as mc
 
@@ -491,7 +491,7 @@ class _Checker:
 
     # -- refusals ----------------------------------------------------------
 
-    def fail(self, check: str, message: str, line: int | None, file: str | None = None) -> None:
+    def fail(self, check: str, message: str, line: int | None, file: str | None = None) -> NoReturn:
         raise _Fail(Refusal("compile", check, message, line, file or self.file))
 
     def trap(self) -> _Trap:

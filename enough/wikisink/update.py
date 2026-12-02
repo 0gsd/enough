@@ -83,13 +83,17 @@ def _client() -> httpx.Client:
 def _get_with_backoff(client: httpx.Client, url: str,
                       params: dict[str, Any] | None = None,
                       tries: int = 4) -> httpx.Response:
+    """One GET, tried again after each 429 with a doubling wait, `tries` times in all and never fewer than once."""
     delay = 1.0
-    for attempt in range(tries):
-        resp = client.get(url, params=params)
+    resp = client.get(url, params=params)
+    for _ in range(tries - 1):
         if resp.status_code != 429:
             return resp
         time.sleep(delay)
         delay *= 2
+        resp = client.get(url, params=params)
+    if resp.status_code == 429:                              # the last try waits as every try before it did
+        time.sleep(delay)
     return resp
 
 

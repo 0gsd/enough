@@ -21,6 +21,7 @@ Standalone like the rest of the package: the standard library, PyYAML and `enoug
 """
 from __future__ import annotations
 
+import builtins
 import dataclasses
 import datetime as _dt
 import hashlib
@@ -82,14 +83,14 @@ class Value:
     type: str
     payload: Any = None
     path: Path | None = None
-    raw: bytes | None = None
+    raw: builtins.bytes | None = None      # builtins.: the class's own bytes() would shadow the type
     made: dict | None = None
     origin: dict | None = None
     state: str | None = None
 
     # -- bytes and digests ------------------------------------------------------------------------------------------
 
-    def bytes(self) -> bytes:
+    def bytes(self) -> builtins.bytes:
         """The value's canonical bytes: what is written for it and what its digest is over (THYM.md 12.6)."""
         if self.raw is not None:
             return self.raw
@@ -131,7 +132,7 @@ class Value:
             return COSM_EXT.get(self.type, "cosm")
         return "txt"
 
-    def write_bytes(self) -> bytes:
+    def write_bytes(self) -> builtins.bytes:
         """What lands on disk: the canonical bytes, except that a list is written as a mapping of its members."""
         if self.type == "list" and self.raw is None:
             return canonical({"members": [plain(m) for m in (self.payload or [])]})

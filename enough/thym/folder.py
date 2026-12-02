@@ -34,6 +34,7 @@ could not do the same way (THYM 12.6).
 """
 from __future__ import annotations
 
+import builtins
 import hashlib
 import os
 from dataclasses import dataclass, field
@@ -226,7 +227,7 @@ class Folder:
         self._texts[path] = text
         return text
 
-    def raw(self, path: str) -> bytes:
+    def raw(self, path: str) -> builtins.bytes:        # builtins.: Folder.bytes would shadow the type
         """A file's bytes, checked against the digest the folder recorded: a text's from the folder's own copy, a
         binary file's from the disk (a snapshot holds none)."""
         e = self.entry(path)
