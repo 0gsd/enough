@@ -477,9 +477,7 @@ WRITTEN_TWICE = ("HINGE_FIELDS", "SIDE_FIELDS", "WANTS", "COUNT_KEYS", "FOLLOWED
 @pytest.mark.parametrize("name", WRITTEN_TWICE)
 def test_each_name_written_twice_is_the_same_in_proof_py(name):
     from enough.thym.moves import proof as P
-    if not hasattr(P, name):
-        pytest.skip(f"enough/thym/moves/proof.py has no {name} yet: lane FM writes its copy "
-                    "(docs/v092-fabulam-design.md, section 1)")
+    assert hasattr(P, name), f"proof.py has no copy of {name} (docs/v092-fabulam-design.md, section 1)"
     assert tuple(getattr(P, name)) == tuple(getattr(FM, name)), name
 
 
