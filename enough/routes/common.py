@@ -93,6 +93,25 @@ def build_shared(ctx: AppContext) -> None:
         except ValueError:
             return True, target
 
+    def _own_linked_folders(path: str) -> bool:
+        """0.9.2 (the owner: "Make the project's own copy"): call before any write under `path`. A folder on the
+        way that is a link into this install's `defaults/` becomes the project's own copy first
+        (`tools.own_linked_folders`), so a save from one project never changes what other projects share. True
+        when a folder was made own (the route then answers `X-Enough-Unlinked: 1`, as the linked-file save does).
+        A folder that cannot be made own refuses the write (409, a sentence): writing through is never the
+        fallback. Canon paths and traversal are left to the route's own guards."""
+        if not path or _store_prefix(path):
+            return False
+        p = Path(path)
+        if p.is_absolute() or ".." in p.parts:
+            return False
+        from .. import tools as _tools
+        try:
+            return bool(_tools.own_linked_folders(project_dir, path))
+        except _tools.LinkedFolderError as e:
+            raise HTTPException(409, str(e)) from None
+
+    ctx._own_linked_folders = _own_linked_folders
     ctx._is_external_symlink = _is_external_symlink
     ctx._is_request_file = _is_request_file
     ctx._is_role_file = _is_role_file
