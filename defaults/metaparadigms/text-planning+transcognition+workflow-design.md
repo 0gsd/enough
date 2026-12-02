@@ -2,7 +2,7 @@
 members: text-planning transcognition workflow-design
 fingerprint.text-planning: sha256:b9e0eebb7ebe7be2
 fingerprint.transcognition: sha256:84eb255c49deb27b
-fingerprint.workflow-design: sha256:6cc7a73ca374173c
+fingerprint.workflow-design: sha256:acf336640d8819d4
 ---
 
 # Text-Planning, Transcognition and Workflow-Design
