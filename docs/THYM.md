@@ -898,7 +898,7 @@ The checks the moves of `thym 1` add:
 | `source-named` | every case in the cases file that has what the original did names the source it was recorded from, its tree digest or its commit, or says it is stale and why; nothing the recorder wrote is lost | Thym's own |
 | `ruled` | of a fabulac kept for transconception: every ruling written says what its word needs (`alike` an allowance of the closed list, `changed` its `to`, `free` and `kept-wrong` a reason), and a question about a ruling that is open, skipped, or answered and not settled leaves what it is about unruled; of any other volume it holds with nothing to check. `settle` keeps it: an answer that would write a ruling short of what it needs is not written, and a counter question asks again. Every other check of MacroCOSM OES's section 18.4.9 is reported in a dialectic run and refuses only at a gate | MacroCOSM OES, its section 18.4.9 |
 | `surface-answered` | of a cshort in another language, in place of `interfaces-present`: `CSHORT.md` maps every interface ruled `kept` or `alike` to a file and a name, and the name is in that file; of a layout, the layout maps each such interface to a file and a name | MacroCOSM OES, its section 18.4.9; for a layout, Thym's own |
-| `apart` | of a cshort entailed apart: no request of the entailment carried a span, a source path or the source's text; of a pshort: no request carried a span's text, the source's path or the source's text | MacroCOSM OES, its sections 18.4.9 and 18.4.10 |
+| `apart` | of a cshort entailed apart: no request of the entailment carried a span, a source path or the source's text; of a pshort: no request carried a span's text, the source's path or the source's text. The source is the Lean files alone: a licence or a notice that the folder carries is not the source. A folder that sits beside its fabulam and gives it its name is no path in a request | MacroCOSM OES, its sections 18.4.9 and 18.4.10 |
 | `evidence-stated` | a cshort's `evidence`, once written, carries its level, from 0 to 6, its counts, no more steps agreeing than were counted, and its verdict file with that file's digest; `evidence: []`, not judged yet, holds | MacroCOSM OES, its section 18.4.9 |
 | `cases-entailed` | after an authored fabulac is entailed, every runnable case is a test in `tests/test_cases.py`, and every other case is either a test marked as written by a model or named in `ENTAILED.md` with the reason it was not entailed; of a cshort it holds with nothing to check | MacroCOSM OES, its section 18.4.8 |
 | `authored-source` | the fabulac's `source` is the authored form (MacroCOSM OES, its section 18.4.1), its `licence` a value or `{pending: …}`, and its catalog's `program` names a `kind`; every item a move of authoring writes is `stance: axiom`, its `provenance.mode` `structured-intake` when a brief gave it, `manual` when `add` wrote it and `dialectic` when an answer did; an item read from a brief says only what the brief says, and what the brief leaves open is a question | Thym's own |
@@ -3065,10 +3065,15 @@ end
 neighbours. A file too long for one request is read in chunks, each cut at a declaration's first line. A declaration
 too long for one is read in windows, each given its statement again, and a last request, with the windows' notes and no
 Lean, writes its `method`. The neighbours' statements go one line each, the nearest first, and past a bound by name
-alone. A head's fold carries its parts' summaries and the head's items, the spine first and then the crossing items
-that carry most, in rounds when one request cannot hold them. Where a request shows less of a field than the
+alone. A head's fold carries its parts' summaries, in rounds when one request cannot hold them, and the head's
+items: the spine first, and then every other crossing item that fits in the request, those that carry most first,
+in the order MacroCOSM OES gives (its section 18.4.10). No count bounds them: what does not fit is left out from
+the last shown, as few as it takes. Where a request shows less of a field than the
 fabulam holds, it shows whole sentences, cut by the rule of section 12.6, or leaves the field out: nothing is cut
-inside a sentence. A hinge and the items it grounds on are never left out. No field that a model answers with
+inside a sentence. A hinge and the items it grounds on are never left out. A head's fold is also shown each part's
+hinges that the head does not hold, one row each, as places to look; and when its request still does not fit, the
+last thing left out is what the spine names, every statement and spine lemma kept (MacroCOSM OES, its section
+18.4.10). No field that a model answers with
 may end in an ellipsis: such an answer is refused, and the model is asked again. An implementation sets these bounds, and the size of a whole request, says what they are, and refuses
 a request over them before it is sent.
 

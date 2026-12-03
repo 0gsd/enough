@@ -1,8 +1,8 @@
 {
   "source": "cosmoes-site",
-  "commit": "e162d5d",
+  "commit": "54d034b",
   "dirty": false,
-  "synced": "2026-12-02",
+  "synced": "2026-12-03",
   "client": {
     "path": "enough/cosmoes_client.py",
     "source": "client/cosmoes_client.py",
@@ -23,7 +23,7 @@
       "reference": true,
       "path": "docs/MACROCOSM_OES.md",
       "source": "specs/macrocosm-oes.md",
-      "sha256": "b70f27ccb7ed0dc05c702bab8f140a499c10d3842b57586184c732a3cf1c292e"
+      "sha256": "081d11277da0a620187e66156e04314866839b2e9745f9092f0e01889d71d07a"
     },
     {
       "slug": "thym",
@@ -37,7 +37,7 @@
       "revised": "2026-11-22",
       "path": "docs/THYM.md",
       "source": "specs/thym.md",
-      "sha256": "032dae250d4f1703058cac83fb867e650a77602ac005d8f2f63dcba16a1f4e04"
+      "sha256": "90d2e9a92964a4f25d14b9138e31028f0e76a448450823a1bff3e949ec6e0ce3"
     },
     {
       "slug": "ascribe",

@@ -1855,8 +1855,11 @@ and the authored form when a person wrote the fabulac first, with no program beh
 source, and the program is entailed from it (section 18.4.7). An authored fabulac whose parts were later taken back
 from code keeps the authored form; the items taken back say so in their own `stance` and `provenance`. A fabulam's
 source is the one file it was read from. A head fabulam's is the folder its parts' files lie in, in the folder form,
-with `toolchain`, `target`, `target-by`, `wording`, `read` and `checking` as a proof's file has them (section
-18.4.10).
+with `lines`, and with `toolchain`, `target`, `target-by`, `wording`, `read` and `checking` as a proof's file has
+them (section 18.4.10). Its `files` counts every file of the folder that the survey read, each one a `C:file`:
+a licence, a notice and the file that names the Lean version count with the Lean files. Its `lines` is the Lean
+files' alone. The catalog's `counts` holds another `files`, which counts the Lean files alone, one for each
+component (section 18.4.10).
 
 **`derived`** says how the fabula was made. Its single keys describe the last run that derived the fabula from its
 source; a run that only settles the dialectic's answers (section 18.6.4) changes none of them:
@@ -2014,7 +2017,7 @@ is an item of the fabula, and a literal otherwise.
 | `C:rhyme` | one rhyme sound shared by lines | p | `lines` | `stance`, `scheme`, `sound`, `quality`, `placement` |
 | `C:form` | the form a poem keeps: a sonnet, a villanelle, a ballad stanza, free verse | p | `parts`, `metre`, `departures.at` | `stance`, `form`, `scheme`, `rules`, `intended` |
 | `C:file` | one file of the tree; in a fabulam, the proof's file | c m | `component` | `stance`, `path`, `language`, `holds`, `length`, `sha256`, `entry`, `opens`, `limits` |
-| `C:component` | a package, module or group of files with one responsibility; in a head fabulam, one part | c m | `files`, `of`, `exposes`, `uses`, `offers` | `stance`, `does`, `told-in`, `stages`, `counts`, `completeness` |
+| `C:component` | a package, module or group of files with one responsibility; in a head fabulam, one part | c m | `files`, `of`, `exposes`, `uses`, `offers` | `stance`, `does`, `told-in`, `stages`, `counts`, `hinges`, `completeness` |
 | `C:interface` | something another program or a person calls, types, reads or writes | c | `defined-in` | `stance`, `surface`, `signature`, `takes`, `gives`, `raises`, `exported`, `plain`, `stated-in`, `ruling` |
 | `C:structure` | a shape of data: a class of records, a file format's record, a table | c | `defined-in` | `stance`, `shape`, `fields`, `invariants`, `ruling` |
 | `C:behaviour` | what happens, for which input | c | `of` | `stance`, `when`, `does`, `edges`, `errors`, `intended`, `ruling` |
@@ -2031,7 +2034,7 @@ is an item of the fabula, and a literal otherwise.
 | `P:reading` | an interpretation the text supports and does not state; in a fabulam, a key idea: why the proof works | n p m | `of`, `grounds.of` | `stance`, `whose`, `grounds`, `intended`, `span`, `regime`, `confidence` |
 | `P:case` | an example: what is given and what is expected; in a fabulam, a worked example in numbers | c m | `of` | `stance`, `given`, `expect`, `span`, `stands`, `from`, `allowing`, `ruling` |
 | `P:assumption` | what the program takes to be true of its surroundings without checking it (section 18.4.9); in a fabulam, what a final theorem takes as given, and that the file was read as text (section 18.4.10) | c m | `relied-by` | `stance`, `about`, `checked`, `if-false`, `carries` |
-| `C:statement` | a final theorem of a proof: what the file sets out to prove | m | `uses`, `leans-on`, `relates.to` | `stance`, `lean`, `says`, `quantifiers`, `form`, `slack`, `scope`, `followed`, `reached`, `depth` |
+| `C:statement` | a final theorem of a proof: what the file sets out to prove | m | `uses`, `leans-on`, `relates.to` | `stance`, `lean`, `says`, `quantifiers`, `form`, `slack`, `proof`, `sorry`, `automation`, `scope`, `followed`, `reached`, `depth` |
 | `C:definition` | a declaration of a proof's file that defines something: a definition, a structure, a class, an instance, a notation | m | `uses`, `used-by` | `stance`, `lean`, `says`, `form`, `fields`, `scope`, `reached`, `depth`, `carries`, `private` |
 | `C:lemma` | any other proved declaration of the file: a theorem or a lemma on the way to a final one | m | `uses`, `used-by`, `leans-on` | `stance`, `lean`, `says`, `form`, `role`, `method`, `why`, `slack`, `automation`, `followed`, `scope`, `reached`, `depth`, `carries`, `private`, `proof`, `sorry` |
 | `C:constant` | a constant or a choice of parameter that the proof fixes: a threshold, an exponent, a multiplier | m | `where` | `stance`, `says`, `value`, `why` |
@@ -2097,7 +2100,7 @@ literal; *integer*, *bool*, *date*; a list in square brackets is closed. A bold 
 | `P:reading` | **`of`** *refs* (the `C:line`, `L:term`, E item, `C:part` or `P:claim` it reads); **`whose`** `{by: [author expert critic model reader], name, work, session, model}`; `grounds`, a list of `{of, because}`, what in the text supports it; `intended` *bool*, whether the author meant it, absent until asked (section 18.4.6) |
 | `P:case` | **`of`** *refs* (`C:interface`, `C:behaviour`, `N:requirement`, `N:use`); **`given`**, a mapping of `calls`, `arguments`, `input`, `env`, `file`, `files`, `steps`; **`expect`**, a mapping of `value`, `output`, `error-output`, `exit`, `files`, `raises`, `steps`; written as data, a case can be run (section 18.4.7); `stands` [`outside` `inside`], whether the case is judged at the program's boundary or by calling inside it; `from` [`test` `document` `recorded` `ruled` `worked`], where it came from, `worked` for a fabulam's worked example; `allowing`, an allowance from the closed list of section 18.4.9; `ruling` (below) |
 | `P:assumption` | **`about`** *text*, what is taken to be true; **`checked`** *bool*, whether the program checks it; `if-false` *text*, what happens when it does not hold; `relied-by` *refs*, the items that take it; `carries` [`must` `need-not`], whether an entailment must take it too |
-| `C:statement` | **`lean`** *text*, the declaration's full name as the source has it, always written in quotes; **`says`** *text*, the statement in full, in words and ordinary notation: every quantifier, hypothesis and constant in the order the source gives them, nothing left out and nothing added; **`quantifiers`**, the list in order, each `{kind, what}`, `kind` from [`for-all` `exists` `infinitely-many` `eventually`]; `form`, the keyword it is declared with; `uses` *refs*, the declarations it names, and `leans-on` *refs* `C:reliance`, both by rule; `relates`, only when the fabulam has two statements, `{to, how, says}`, `how` from [`implies` `special-case-of` `equivalent` `independent`]; `scope` and `followed`, as on a lemma; `slack`, `reached` and `depth` (below) |
+| `C:statement` | **`lean`** *text*, the declaration's full name as the source has it, always written in quotes; **`says`** *text*, the statement in full, in words and ordinary notation: every quantifier, hypothesis and constant in the order the source gives them, nothing left out and nothing added; **`quantifiers`**, the list in order, each `{kind, what}`, `kind` from [`for-all` `exists` `infinitely-many` `eventually`]; `form`, the keyword it is declared with; `uses` *refs*, the declarations it names, and `leans-on` *refs* `C:reliance`, both by rule; `relates`, only when the fabulam has two statements, `{to, how, says}`, `how` from [`implies` `special-case-of` `equivalent` `independent`]; by rule, as on a lemma: `proof` [`tactic` `term` `none`], how its proof is written, `sorry` *integer*, how often its proof holds an admitted gap, and `automation`, the search tactics its proof calls; `scope` and `followed`, as on a lemma; `slack`, `reached` and `depth` (below) |
 | `C:definition` | **`lean`**; **`form`**, by rule, the keyword it is declared with, from the closed list below; `says` *text*, what it defines, in words; `fields`, for a structure or a class, a list of `{name, says}`; `uses`, `used-by` *refs*; `scope`, as on a lemma; `reached`, `depth`, `carries` and `private` *bool*, all by rule |
 | `C:lemma` | **`lean`**; `says` *text*, its statement in words; `form` [`theorem` `lemma` `instance` `example`]; `role` [`spine` `support` `bookkeeping`], `method` *text*, one sentence on how it is proved, `why` *text* and `slack`, a model's, and only on a lemma that is reached (section 18.4.10); by rule: `uses`, `used-by` *refs*; `leans-on` *refs* `C:reliance`; `reached`; `depth` and `carries` *integer*; `private` *bool*; `proof` [`tactic` `term` `none`]; `sorry` *integer*, how often its proof holds an admitted gap; `automation`, the search tactics its proof calls, so that its `uses` may be short; `scope`, the lines of the variables declared around it, a field this kind, a statement and a definition leave open (section 7.3); and, a model's, `followed` [`yes` `partial` `no`], only where the item carries `automation`: whether the reading followed, by hand, what those tactics close (section 18.4.10) |
 | `C:constant` | **`says`** *text*; **`where`** *refs*, the item or items that hold it; `value` *text*, as the file gives it; `why` *text*. It never carries `lean` |
@@ -2107,7 +2110,7 @@ literal; *integer*, *bool*, *date*; a list in square brackets is closed. A bold 
 | `P:hinge` | **`of`** *refs*, the statement it bears on, or the stages it joins; **`quantity`** *text*, the one quantity traded; **`where`** *refs*, at least one, the items that fix it; **`says`** *text*; **`plain`** *text*; **`sides`**, a list of two or more `{what, wants, gives, grounds}`, `wants` from [`more` `less`], `grounds` a list of `{of, lines}`, at least one; **`meets`** *text*; **`grounds`**, a list of `{of, lines}`, at least one; `regime`; **`confidence`** [`high` `medium` `low`]. Section 18.4.10 says what each holds |
 | `C:part`, in a fabulam | `division: stage`; `number`, its place in the logic, from 1 with no gap; `stage` [`reduction` `main` `tool` `side` `close`]; `says`, `plain`, `plain-if` and `obvious` *text*; `job` *text*, one plain sentence on what the stage is for in the argument as a whole, where the stage has one; `steps` *refs*, the lemmas, steps and statements that make it up, in the argument's order; `regime` (section 18.4.10) |
 | `C:file`, in a fabulam | `opens`, the namespaces the file opens; `limits`, a list of *text*, what the reader could not read |
-| `C:component`, in a head fabulam | `told-in`, the part's URI; `does`, the part's atem line; `offers` *refs*, the head's items told in the part; `uses` *refs*, the head's crossing items of other parts that this part's declarations name, by rule; `stages`, the names of the part's stages, in its teaching order; `counts` `{declarations, reached, spine, comments, agrees, claim, nothing, contradicted}` (below); `completeness`, the part's own (section 18.4.10) |
+| `C:component`, in a head fabulam | `told-in`, the part's URI; `does`, the part's atem line; `offers` *refs*, the head's items told in the part; `uses` *refs*, the head's crossing items of other parts that this part's declarations name, by rule; `stages`, the names of the part's stages, in its teaching order; `counts` `{declarations, reached, spine, comments, agrees, claim, nothing, contradicted}` (below); `hinges`, by rule, the part's hinges, one row each, `{id, quantity, says}`, `says` the hinge's first sentence; `completeness`, the part's own (section 18.4.10) |
 | `C:dependency`, in a fabulam | one for each library the file imports from, Lean's own modules counting as one; `version`, the library's commit or the Lean version the source names; `scope: standard` |
 | `C:reliance`, in a fabulam | **`lean`**, a name or a list of names, as the file writes them, asked of a fabulam's reliance alone (`declared-once`); `on: dependency` with `of` *ref* `C:dependency` for a library's result, or `on: part` for a result of another part, with `stated-in` *text*, the URI of the head's item, and `digest`, that item's; `gives`, what the result says, in words; `known-as` *text*, the name the result is known by; `field` *text*, the part of mathematics it belongs to; `case` *text*, which case or form of a known theorem is used; `linked` [`full` `last` `several`], by rule, on a reliance with `on: part` alone: how the name the file writes was matched to the declaration (section 18.4.10) |
 | `P:claim`, in a fabulam | `about`, *ref* the item the claim is about, or a few words when no item holds it; `checked` [`yes` `partial` `contradicted` `not-checkable`]; `by`, the item or items whose statements bear it out; `short-of` *text*; `mismatch` [`formula` `hypothesis` `name` `numbering` `inference`]; `false-as-written` [`yes` `no` `perhaps`] (section 18.4.10) |
@@ -4047,25 +4050,26 @@ fabulam holds one hinge, shown here without its `name`, `summary` and `provenanc
   type: hinge
   stance: opinion
   of: [C:statement/Balance.err_le]
-  quantity: the number of rounds, n
+  quantity: the number of rounds n
   where: [C:definition/Balance.Rounds]
-  says: The error has two parts. The first is x divided by n, and it falls as n grows. The second is n itself. The
-    file fixes n between √x and 2·√x, where each part is at most a fixed multiple of √x.
-  plain: More rounds make what is left over smaller, and each round has a price. The proof takes the number of rounds
-    at which the two are about the same size.
+  says: The saving, x over n, falls as n grows, so the saving does better with many rounds. The cost is n itself, so
+    the cost does better with few. The file holds n between the root of x and twice the root of x, where each part
+    is at most a fixed multiple of the root.
+  plain: More rounds make the first amount smaller and the second amount larger. The proof takes a number of rounds
+    where neither is large.
   sides:
-    - what: what is left over after the rounds
+    - what: the saving, the part that shrinks
       wants: more
-      gives: at most x divided by n
-      grounds: [{of: C:lemma/Balance.saving_le, lines: "14-17"}]
-    - what: the price of the rounds
+      gives: x over n, at most the root of x once n is at least the root
+      grounds: [{of: C:lemma/Balance.saving_le, lines: "19-22"}]
+    - what: the cost, the part that grows
       wants: less
-      gives: n itself
-      grounds: [{of: C:lemma/Balance.cost_le, lines: "19-21"}]
-  meets: At n near √x both parts are about √x. That is where the √x of the statement comes from, and its 3 is
-    1 from the first part and 2 from the second.
-  grounds: [{of: C:definition/Balance.Rounds, lines: "8-11"}]
-  regime: {as: x grows without bound}
+      gives: n, at most twice the root of x
+      grounds: [{of: C:lemma/Balance.cost_le, lines: "25-26"}]
+  meets: At n equal to the root of x the saving and the cost are equal. That is where the root of x in the bound
+    comes from.
+  grounds: [{of: C:statement/Balance.err_le, lines: "30-31"}]
+  regime: {as: x grows without bound, fixed: the range of the rounds}
   confidence: medium
 ```
 
@@ -4194,7 +4198,7 @@ its lines and its reach, and nothing read for meaning. The moves are Thym's (Thy
 
 | Key of `counts` | Counts |
 |---|---|
-| `files` | the files the fabulam covers: 1 for a file; for a head, its components |
+| `files` | the Lean files the fabulam covers: 1 for a file; for a head, its components. A head's `source.files` is another count, of every file of the folder the survey read (section 18.4.1) |
 | `read` | of them, those a model has read: for a file, 1 when a declaration is reached and every reached declaration has its `says`, else 0; for a head, the components whose `completeness` is `full` |
 | `declarations` | the statements, definitions and lemmas that are the fabulam's own, those with no `told-in` |
 | `reached` | of them, those with `reached: yes` |
@@ -4203,7 +4207,8 @@ its lines and its reach, and nothing read for meaning. The moves are Thym's (Thy
 | `agrees`, `claim`, `nothing` | the rows by verdict; a row with no verdict yet is in none |
 | `contradicted` | the `P:claim` items that a row names and whose `checked` is `contradicted` |
 
-A head's `C:component` carries the eight from `declarations` on, copied from its part's catalog when the part lands;
+A head's `C:component` carries eight of the ten: `declarations`, `reached` and `spine`, and the five from `comments` on,
+`comments`, `agrees`, `claim`, `nothing` and `contradicted`. They are copied from its part's catalog when the part lands;
 for a file no model has read, `comments` is counted from the reader's outline and the four after it are 0. A head's
 own `counts` are its components' summed, with `files` and `read` as the table says. The check `counts-agree` holds
 each number to a recount (section 18.4.8). A pshort says the counts in a line of its own (below).
@@ -4226,9 +4231,10 @@ The head states once whatever a part needs of another, so that each part reads a
 | the targets, the Lean version, the licence, the wording, and what is said about checking | its `source`, `E:work/wording`, `P:claim/checking` and `R:licence`; each part repeats `toolchain`, `target` and `checking`, by rule |
 | every declaration that crosses: one that a reached declaration of another part names | an item of its own of the same id, a `C:statement`, `C:lemma` or `C:definition`, with `lean`, `says` and `digest` copied from the part by rule, `told-in`, the URI of the part's item, its `depth` and its `carries` over the whole archive, `uses`, by rule, among the head's own items, and `role-there`, its role in its own part |
 | the members of a structure or a class that crosses | `fields` on the head's `C:definition`, copied from the part |
-| what each part is, and what was read of it | one `C:component` for each part: `told-in`, `does`, `offers`, `uses`, `stages`, `counts` and `completeness` (section 18.4.2) |
+| what each part is, and what was read of it | one `C:component` for each part: `told-in`, `does`, `offers`, `uses`, `stages`, `counts`, `hinges` and `completeness` (section 18.4.2) |
+| every hinge of each part, as a place to look | a row of the component's `hinges`, `{id, quantity, says}`, by rule. It is no item of the head and is never cited: a hinge is copied whole only by the rule of the next row |
 | the proof of each target: from each part whose own file declares a target | by rule, items of the same ids, each with `told-in`: every reached spine lemma that does not cross already, in the shape a crossing item has; every `C:step` inside an item the head now holds; every `C:reliance` with `on: dependency` that an item the head now holds leans on; every `P:hinge` all of whose grounds name items the head now holds, its `of` naming the head's statement |
-| the claims the source contradicts, from the same parts | each `P:claim` whose `checked` is `contradicted`, or `partial` with `false-as-written: yes`, copied by rule, with `told-in` |
+| the claims the source contradicts, from the same parts | each `P:claim` whose `checked` is `contradicted`, or `partial` with `false-as-written: yes`, copied by rule, with `told-in`. Its `by` names the items the head holds among those the part's claim named; where the head holds none of them, it names the part's component |
 | the yield of each target | the `P:yield` of the part that holds the target, copied by rule, with `told-in` |
 
 A part that uses a declaration from another part holds a `C:reliance` for it: `on: part`, `stated-in` naming the head's
@@ -4246,19 +4252,29 @@ The files are read in an order that puts each file after every file it imports, 
 neighbour's statement is already in the head. A file that no target reaches is surveyed by rule and left as an
 outline: no model reads it, and its component in the head says `completeness: outline`. Summaries go upward:
 
-1. When a part lands, rules copy into the head the part's crossing items, its component's `does`, `stages` and
-   `counts`, and a target's yield. From a part whose own file declares a target they also copy the proof: its
+1. When a part lands, rules copy into the head the part's crossing items, its component's `does`, `stages`,
+   `counts` and `hinges`, and a target's yield. From a part whose own file declares a target they also copy the proof: its
    spine lemmas, the steps inside them, the library results they lean on, its hinges, and the claims the source
    contradicts, as the table says. An id the head already holds from another part takes `-2`, and a part that is
    built again replaces its own copies.
 2. When every reached part has landed, the head is folded: a model is asked once. It sees the components and the
    head's items, never the source, in a fixed order: the statements; every spine lemma, crossing or copied, by
    `depth`; the definitions and lemmas those name; then the other crossing items, those that carry most first;
-   then the copied steps, reliances and hinges, and the yields. It writes the head's own stages, whose `steps` are
+   then the copied steps, reliances and hinges, and the yields. Among crossing items that carry the same, the
+   one that is fewer steps of `uses` from the nearest statement or spine lemma comes first, and one that none of
+   them reaches comes last; then the one of lesser `depth`; then the head's own order. No count bounds these
+   items: the fold is shown every one that fits in one request, and when they do not all fit it leaves out
+   from the last shown, as few as it takes. When even that does not fit, it leaves out, in turn, the
+   reliances, the steps, the later sentences of a long field, and last the definitions and lemmas the spine
+   names: every statement and every spine lemma is always shown. It is also shown the rows of the components'
+   `hinges` for the hinges the head does not hold, each as a part's hinge, seen from one file: a place to
+   look, which nothing cites. It writes the head's own stages, whose `steps` are
    the head's items, a copied step among them where the argument needs it, with their `plain` and `plain-if`, its
    teaching order, its hinges, its readings and its atem. Every spine lemma the head holds stands in a stage's
    `steps` (`spine-told`), so a head tells the proof, and not only its archive. A hinge and the items it grounds
-   on are never left out of what the fold is shown.
+   on are never left out of what the fold is shown. One hinge has one id: a hinge the fold writes with the same
+   `of` and `quantity` as one the head holds, or under that one's slug, is its revision. It takes the held id and
+   its `told-in`, the held item gives way to it, and the run records which ids were revised.
 3. A head that is itself a part hands the same summary to the head above it.
 
 A pshort entailed from a head tells the proof across the archive, at the head's grain: the spine, the hinges and the
@@ -4315,7 +4331,8 @@ every `span`, every `lines` and the source's path are taken out of what it is se
 implementation may bound the size of the fabulam one entailment carries. Past its bound it leaves out the bookkeeping
 lemmas, by rule, then the `method` of the support lemmas, and the pshort says so in its last line. What it
 shortens after that it cuts at a sentence's end (Thym, its section 12.6), never inside a sentence, and it never
-leaves out a `P:hinge` or an item a hinge grounds on. `<day>` in that
+leaves out a `P:hinge`, an item a hinge grounds on, or an item the pshort must cite. Where no whole sentence of a
+field fits, the field's first sentence stays whole. A view sent to an entailer never holds a component's `hinges`. `<day>` in that
 line is the day of the run, in UTC, as in a cshort's footer.
 
 The checks that hold a pshort to its fabulam are Thym's (its section 7.3): `cites-resolve`, `every-sentence-cited`,
@@ -4337,10 +4354,12 @@ edition.
 **An example.** One file of Mathlib, the library of mathematics written in Lean:
 `Mathlib/NumberTheory/PrimesCongruentOne.lean`, read as text at one commit of the library, under its Apache-2.0
 licence. Its 75 lines prove that for every k that is not 0 there are infinitely many primes that leave remainder 1
-when divided by k. The catalog of its fabulam and five of its items follow, cut down:
-the envelope's `name`, `summary` and `provenance` are left out for room, and so are the other items and some
-fields of these. The conformance
-corpus carries a fabulam whole (section 20.3).
+when divided by k. The catalog of its fabulam and five of its items follow, as the conformance corpus holds them
+(section 20.3), cut down: the catalog's `derived` and `shorts`, the atem's `focus`, `push` and `pull`, and each
+item's `name`, `summary`, `provenance` and `made` are left out for room. So are the other items, some fields of
+these, and all but the first entry of the yield's `chooses` and of its `trivial`. The corpus holds the file alone,
+with no file beside it that names a Lean version, so its `toolchain` is a question. The file's header is a claim,
+its credit to an author, which no declaration can bear out:
 
 ```yaml
 oes: fabula/1
@@ -4348,91 +4367,131 @@ flavour: fabulam
 id: fabula/primes-congruent-one
 name: primes-congruent-one
 source:
-  path: mathlib4/Mathlib/NumberTheory/PrimesCongruentOne.lean
+  path: PrimesCongruentOne.lean
   kind: text
   language: lean
-  toolchain: leanprover/lean4:v4.37.0-rc1
-  module: Mathlib.NumberTheory.PrimesCongruentOne
+  toolchain: {pending: "which Lean version does the source name? no lean-toolchain file was found at or above it"}
+  module: PrimesCongruentOne
   lines: 75
   size: 3151
   sha256: 5130258351145d9fef49db0c6ef1f6146fbbb3fbb59e75380c281bdc6da47678
   imports: [Mathlib.RingTheory.Polynomial.Cyclotomic.Eval]
-  commit: 6ebcce37335bcb6bca64596e5d57bb3035648030
   licence: Apache-2.0
+  obtained: public
   target: ["Nat.infinite_setOfPred_prime_modEq_one"]
   target-by: rule
   read: {by: rules, elaborated: "no", comments: blanked}
   checking: {sorry: 0, axioms: 0, native-decide: 0, built-here: "no"}
 atem:
   of: C:statement/Nat.infinite_setOfPred_prime_modEq_one
-  line: For every whole number k that is not zero, infinitely many primes leave remainder 1 when divided by k.
-teaching: [C:part/what-must-be-found, C:part/a-number-built-to-have-the-right-factor, C:part/from-one-to-many]
+  line: For every nonzero natural number k, infinitely many prime numbers p satisfy p congruent to 1 modulo k.
 audit:
-  - {lines: "1-5", kind: header, on: "", verdict: nothing}
+  - {lines: "1-5", kind: header, on: "", verdict: claim, claim: P:claim/authorship-credit}
   - {lines: "10-15", kind: module-note, on: "", verdict: agrees}
   - {lines: "26-27", kind: note, on: C:lemma/Nat.exists_prime_gt_modEq_one, verdict: agrees}
   - {lines: "67", kind: note, on: C:statement/Nat.infinite_setOfPred_prime_modEq_one, verdict: agrees}
+counts: {files: 1, read: 1, declarations: 4, reached: 3, spine: 1, comments: 4, agrees: 3, claim: 1, nothing: 0,
+         contradicted: 0}
+teaching: [C:part/one-beyond-every-bound, C:part/the-candidate-prime, C:part/past-the-bound,
+           C:part/order-exactly-k, C:part/the-modulus-one, C:part/back-to-infinitely-many]
 nodes:
   - id: P:claim/checking
     type: claim
     stance: observed
+    about: whether Lean accepts the source
     says: The file's text holds no `sorry` and declares no axiom of its own. It was read here as text. Nothing was
       built or run, so whether Lean accepts it is not known here.
+    checked: not-checkable
   - id: C:lemma/Nat.exists_prime_gt_modEq_one
     type: lemma
     stance: observed
     lean: "Nat.exists_prime_gt_modEq_one"
     form: theorem
     span: {file: PrimesCongruentOne.lean, lines: "28-59"}
-    says: For every n and every k that is not 0 there is a prime p with p > n and p ≡ 1 (mod k).
+    says: For every natural number k and every natural number n, if k is not 0, then there is a natural number p
+      such that p is prime, n < p, and p is congruent to 1 modulo k.
     reached: "yes"
     depth: 2
     carries: 0
     proof: tactic
+    sorry: 0
     automation: [simp]
     role: spine
-    why: Without it nothing produces a prime of the right kind. It turns "infinitely many" into "one beyond any n".
-  - id: C:part/a-number-built-to-have-the-right-factor
+    why: Without it there is no source of primes congruent to 1 modulo k at all; it is the whole construction. It
+      gives, for each bound n, one such prime beyond n, which turns into infinitely many with only a change of
+      language.
+    slack:
+      - {hypothesis: p is the least prime factor of the value, would-suffice: p is any prime dividing the value,
+         lines: "41-48", confidence: high}
+  - id: C:part/the-candidate-prime
     type: part
     stance: opinion
     division: stage
-    number: 2
+    number: 3
     stage: main
-    says: A number is built from k and n whose least prime factor is larger than n and leaves remainder 1 when
-      divided by k. The last stage needs one such prime beyond every n.
-    plain: Multiply the divisor by every whole number from one through the number you were given. Put the result
-      into a formula made for that divisor. The smallest prime that divides what comes out lies beyond the number
-      you were given, and dividing it by the divisor leaves one.
-    plain-if: The divisor is two or more.
-    steps: [C:lemma/Nat.exists_prime_gt_modEq_one]
+    says: For k > 1 put b = k times n factorial, which is at least 2. The absolute value of the k-th cyclotomic
+      polynomial at b exceeds b - 1, so it exceeds 1 and its least prime factor p exists; because p divides that
+      value, b is a root of the k-th cyclotomic polynomial modulo p. The next stages read off the two properties
+      of p from this root.
+    plain: For a fixed number above one, the proof builds a starting number by multiplying the fixed number by
+      every whole number from one to the named number, then feeds it into a fixed formula made of its powers and
+      finds that the outcome is larger than one. The smallest divisor of that outcome other than one is then a
+      whole number that only one and itself divide, and the formula gives nothing over when the starting number
+      is put in and everything is counted by remainders on division by that divisor.
+    plain-if: the fixed number is greater than one, so that the outcome of the formula is greater than one
+    steps: [C:lemma/Nat.exists_prime_gt_modEq_one, C:step/value-exceeds-one, C:step/least-prime-factor,
+            C:step/root-mod-p]
+    regime: {as: "exact, for each k > 1 and each n", uniform-in: n, fixed: k, worst-over: none}
+    confidence: high
   - id: P:yield/what-the-proof-delivers
     type: yield
     stance: opinion
     of: C:statement/Nat.infinite_setOfPred_prime_modEq_one
     beyond: "yes"
-    says: The proof names the prime. For k at least 2 it is the least prime factor of the k-th cyclotomic
-      polynomial at k · n!, and it is larger than n.
-    as-statement: For every k ≥ 2 and every n, the least prime factor p of the k-th cyclotomic polynomial's value
-      at k · n! satisfies p > n and p ≡ 1 (mod k).
-    needs: []
-    bound: none
+    says: For each k other than 0 and each bound n the proof names one prime congruent to 1 modulo k above n. For
+      k = 1 it is any prime at least n + 1. For k > 1 it is the least prime factor of the absolute value of the
+      k-th cyclotomic polynomial at b = k times n factorial, and the argument uses only that p is a prime dividing
+      that value, so every prime factor of that value is above n and congruent to 1 modulo k. The least one is at
+      most the value itself. The statement keeps only that the set of such primes is infinite.
+    as-statement: For every natural number k > 1 and every natural number n, every prime factor p of the absolute
+      value of the k-th cyclotomic polynomial over the integers at k times n factorial satisfies n < p and p
+      congruent to 1 modulo k; in particular there is such a prime p with n < p, and p at most that absolute value.
+    needs:
+      - Replace the least prime factor by an arbitrary prime factor; the steps at lines 43-59 use only that p is
+        prime and divides the value.
+      - Add that the least prime factor of a number greater than 1 is at most that number, for the upper end.
+    bound: between
     chooses:
-      - {what: the point the polynomial is evaluated at, where: C:lemma/Nat.exists_prime_gt_modEq_one,
-         value: k · n!, best: the file's choice, confidence: medium,
-         gives: a prime ≡ 1 (mod k) dividing no factor of the point; it exceeds n when n! divides the point}
+      - what: the point b at which the cyclotomic polynomial is evaluated
+        where: C:lemma/Nat.exists_prime_gt_modEq_one
+        value: k times n factorial
+        gives: with b = k times m for any m at least 1 divisible by every number from 1 to n, each prime factor of
+          the value is above n and congruent to 1 modulo k; the factor k keeps k nonzero modulo p, the factor m
+          keeps p above n
+        best: k times the least common multiple of 1 to n, which gives a smaller value and so a smaller upper end;
+          the file takes n factorial
+        confidence: medium
     trivial:
-      - {case: k = 1, known: every prime qualifies, compares: equal,
-         delivered: a prime beyond n by the known infinitude of primes}
-    grounds: [{of: C:lemma/Nat.exists_prime_gt_modEq_one, lines: "33-59"}]
-    confidence: medium
-  - id: P:case/k-three-n-two
+      - case: k = 1
+        known: there are infinitely many primes, and every number is congruent to 1 modulo 1
+        delivered: any prime at least n + 1, for each n
+        compares: equal
+    grounds:
+      - {of: C:lemma/Nat.exists_prime_gt_modEq_one, lines: "28-59"}
+      - {of: C:lemma/Nat.frequently_atTop_modEq_one, lines: "61-65"}
+      - {of: C:statement/Nat.infinite_setOfPred_prime_modEq_one, lines: "68-70"}
+    confidence: high
+  - id: P:case/three-and-two
     type: case
     stance: opinion
     of: P:yield/what-the-proof-delivers
     from: worked
     stands: inside
-    given: k = 3 and n = 2. The point is 3 · 2! = 6. The third cyclotomic polynomial is x² + x + 1.
-    expect: At 6 it gives 43. Its least prime factor is 43, which is larger than 2 and equals 3 · 14 + 1.
+    given: b = 3 times 2 factorial = 6, and the third cyclotomic polynomial is x squared plus x plus 1, so its
+      value at 6 is 43.
+    expect: 43 is prime, so p = 43; 43 > 2, and 43 - 1 = 42 = 3 times 14, so 43 is congruent to 1 modulo 3; 6 cubed
+      = 216 = 5 times 43 plus 1, so 6 has order exactly 3 modulo 43.
+    confidence: high
 ```
 
 The pshort for everyone, entailed from it, opens and closes with the lines rules write. One paragraph of its body
@@ -4443,14 +4502,13 @@ stands between them here, with its citation:
 
 *A pshort of primes-congruent-one.fabulam.cosm at everyone. It is a guide to a formal proof. It is not a proof.*
 
-*The file's text holds no `sorry` and declares no axiom of its own. It was read here as text. Nothing was built or run,
-so whether Lean accepts it is not known here.* [P:claim/checking]
+*The file's text holds no `sorry` and declares no axiom of its own. It was read here as text. Nothing was built or run, so whether Lean accepts it is not known here.* [P:claim/checking]
 
-Take the divisor 3 and the number 2. Three times two times one is 6. The formula made for 3 turns 6 into 43, and the
-smallest prime that divides 43 is 43 itself. It lies beyond 2, and dividing it by 3 leaves 1.
-[P:case/k-three-n-two, P:yield/what-the-proof-delivers]
+*What was read: 1 of 1 files by a model; 3 of 4 declarations reached from the final theorems, 1 of them spine; 4 of 4 comments set against the source, with 3 agreeing, 0 silent on the mathematics, 1 kept as claims and 0 contradicted.* [P:assumption/read-as-text]
 
-*a pshort of primes-congruent-one.fabulam.cosm, at everyone, entailed apart on 2026-11-22 by vendor/large-model*
+A worked case: take k as 3 and n as 2. Then b is 3 times 2 factorial, which is 6, and the third formula, a number squared plus that number plus one, gives 43 at 6. As 43 is prime, p is 43, beyond 2. Next, 43 minus 1 is 42, which is 3 times 14, so 43 leaves remainder one when divided by 3; and 6 cubed is 216, which is 5 times 43 plus 1, so 6 returns to one after exactly 3 rounds. [P:case/three-and-two]
+
+*a pshort of primes-congruent-one.fabulam.cosm, at everyone, entailed apart on 2026-11-22 by blind-entailer*
 ```
 
 ### 18.5 doc: documents (DocOES)
@@ -5507,10 +5565,12 @@ disagreed and one was corrected, the entry says which.
    asks for one, and a fabulam with none is whole.
 2. **A head tells the proof** (section 18.4.10). From each part whose own file declares a target, rules copy into the
    head the spine lemmas, the steps inside them, the library results they lean on, the hinges and the claims the
-   source contradicts. The head's fold is shown the spine first. A component's `uses` is said.
+   source contradicts. The head's fold is shown the spine first. A component's `uses` is said, and it gains
+   `hinges`, its part's hinges as places for the fold to look. A hinge the fold writes again keeps its id.
 3. **What was read** (sections 18.4.1, 18.4.2 and 18.4.10). The catalog gains `counts`, ten whole numbers written by
    rule each time a stage lands, and a head's component carries eight of them. A pshort gains a third line under its
-   heading, written by rule from the counts.
+   heading, written by rule from the counts. A head's `source.files` counts every file the survey read, and
+   `counts.files` the Lean files alone.
 4. **A stage's `job`, and what a pshort for everyone may tell together** (section 18.4.10). A stage may carry `job`,
    one plain sentence on what it is for. At `everyone`, `tool`, `side` and `close` stages that carry one may be told
    together.
