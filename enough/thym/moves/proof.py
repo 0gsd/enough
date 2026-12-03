@@ -3404,6 +3404,10 @@ def _pshort_apart(output: Value, inputs: dict, node: dict, decl: Any, ctx: Any) 
     # a file's own name counts too (`Basic.lean`); a folder's last name does not: it is a word of the mathematics
     # as often as not (`LSeries`), and a head's source is a folder
     paths |= {p.rsplit("/", 1)[-1] for p in paths if "." in p.rsplit("/", 1)[-1]}
+    # a folder that sits beside its fabulam has a path of one name, its last name: the fabulam is named after it
+    # (`grh-slice/` and `grh-slice`), so every request holds it as the fabulam's own name, and it is no path
+    if src.get("kind") == "folder":
+        paths -= {p for p in paths if "/" not in p and p == str(src.get("path") or "").rstrip("/")}
     for req in sent:
         for name, text in (req or {}).items():
             text = str(text)

@@ -485,3 +485,24 @@ def test_a_head_that_tells_its_proof_fits_an_entailment_by_four_more_cuts_and_lo
     monkeypatch.setattr(P, "PSHORT_CHARS", 10 ** 9)
     monkeypatch.setattr(P, "REQUEST_CHARS", 10 ** 9)
     assert P.pshort_view(cat, items)[1] == []
+
+
+def test_a_folder_beside_its_fabulam_gives_the_fabulam_its_name_and_that_name_is_no_path(built):
+    """A head's source is a folder, and a folder's last name is no path (0.9's rule). A folder that sits beside its
+    fabulam has a path of that one name, and the fabulam is named after it, so every request holds the name. The
+    check takes it for the name it is. A path of more than one name, and a file's name, still count."""
+    from enough.thym.values import Value
+    v, fab = a_pshort(built, "expert")
+    doc = {**fab.payload, "source": {**fab.payload["source"], "kind": "folder", "path": "grh-slice/"},
+           "nodes": [n for n in fab.payload["nodes"] if n.get("type") != "file"]}
+    sent = [{"name": "grh-slice", "items": "name: grh-slice"}]
+
+    def apart(requests: list[dict], d: dict) -> tuple[bool, str]:
+        f2 = Value("fabula", d)
+        out = short_value(v.text(), fabula=f2, order="told", density="expert", requests=requests)
+        return C.verdict("apart", out, {"f": f2}, {"modifiers": {"as": "expert"}}, {"name": "entail"}, CTX)
+    assert apart(sent, doc) == (True, "")
+    deep = {**doc, "source": {**doc["source"], "path": "Lib/grh-slice/"}}
+    ok, why = apart([{"items": "of: Lib/grh-slice"}], deep)
+    assert not ok and why == "the request's items carries the source's path Lib/grh-slice"
+    assert apart([{"items": "name: grh-slice"}], deep) == (True, "")        # the last name alone: a word

@@ -381,6 +381,9 @@ PART_HINGES = ("A part's hinge, seen from one file. These are not the archive's 
                "archive's argument makes a trade on the same quantity, write a hinge of your own for it, grounded "
                "on the items shown above")
 
+#: Beside the head's shape: a lemma's role is one of three words, and a stage's word is not one of them.
+ROLE_WORDS = "a role is spine, support or bookkeeping, never a stage's word such as tool or reduction"
+
 #: What the fold is asked of a stage's job.
 JOB_ASK = ("A stage of word tool, side or close also takes job: one plain sentence on what the stage is for in the "
            "argument as a whole, not how it works. No symbol and no one-letter name.")
@@ -429,7 +432,7 @@ def head_messages(contract: dict, inputs: dict) -> list[dict]:
         user += "\nAnswer with the YAML mapping only:\nnotes:\n  - '…'\n"
         return _with_failed([{"role": "system", "content": ROUND_SYSTEM}, {"role": "user", "content": user}], inputs)
     user += (f"\nAnswer in this shape (the values are examples), with roles: [] where you judge no lemma "
-             f"differently:\n```yaml\n{STAGES_SHAPE}\nroles: []\n```\n{QUOTING}\n{ATEM_COUNT}\n{_asks(inputs)}")
+             f"differently ({ROLE_WORDS}):\n```yaml\n{STAGES_SHAPE}\nroles: []\n```\n{QUOTING}\n{ATEM_COUNT}\n{_asks(inputs)}")
     return _with_failed([{"role": "system", "content": HEAD_SYSTEM}, {"role": "user", "content": user}], inputs)
 
 
@@ -521,7 +524,7 @@ def user_chars(inputs: dict) -> int:
 #: fabulam job, so that the host asks the next builder.
 PROMPTS: dict[str, Any] = {"derive": messages, "construe": messages, "entail": messages}
 
-__all__ = ["BUILDERS", "COMMENTS_SYSTEM", "FIT_SYSTEM", "FOLLOWED_ASK", "HEAD_SYSTEM", "HELD_HINGES", "HINGE_ASK", "PART_HINGES", "JOBS", "JOB_ASK",
+__all__ = ["BUILDERS", "COMMENTS_SYSTEM", "FIT_SYSTEM", "FOLLOWED_ASK", "HEAD_SYSTEM", "HELD_HINGES", "HINGE_ASK", "PART_HINGES", "ROLE_WORDS", "JOBS", "JOB_ASK",
            "PROMPTS", "PSHORT_BRIEFS",
            "PSHORT_COMMON", "READ_SYSTEM", "SHAPE_CHARS", "STAGES_SYSTEM", "STEPS", "SYSTEMS", "YIELD_SYSTEM",
            "blank_comments", "messages", "pshort_system", "step", "user_chars"]
