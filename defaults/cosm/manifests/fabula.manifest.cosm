@@ -322,7 +322,7 @@ modules:
       file: {refs: [component], checked: [path, language, holds, length, sha256, entry, opens, limits, stance],
              flavours: [fabulac, fabulam],
              required: [id, type, name, summary, provenance, stance, path]}
-      component: {refs: [files, of, exposes, uses], checked: [does, told-in, offers, stages, counts, completeness, stance],
+      component: {refs: [files, of, exposes, uses], checked: [does, told-in, offers, stages, counts, hinges, completeness, stance],
                   flavours: [fabulac, fabulam],
                   required: [id, type, name, summary, provenance, stance]}
       interface: {refs: [defined-in, ruling.made-for, ruling.by], checked: [surface, signature, takes, gives, raises, exported,
