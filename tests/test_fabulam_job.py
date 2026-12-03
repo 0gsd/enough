@@ -862,7 +862,8 @@ def test_a_heads_fold_is_shown_the_spine_before_what_carries_most():
     first, rest = P.head_shown(items)
     assert [it["lean"] for it in first] == ["target", "star", "size_estimate", "Data"]
     assert len(rest) == 60 and [it["lean"] for it in rest[:2]] == ["book0", "book1"]     # every one, no count
-    assert "the steps" in P.HEAD_CUTS and P.HEAD_CUTS[-1].startswith("the later sentences")
+    assert "the steps" in P.HEAD_CUTS and P.HEAD_CUTS[-2].startswith("the later sentences")
+    assert P.HEAD_CUTS[-1].endswith("the spine lemmas themselves kept")     # the last: a head given many spines
 
 
 def test_a_heads_fold_breaks_a_tie_of_carries_by_what_the_spine_and_the_statements_reach():
@@ -914,6 +915,32 @@ def test_a_heads_fold_shows_every_crossing_item_that_fits_and_leaves_out_from_th
     many = shown(400)
     assert many[0] == "target" and 60 < len(many) < 401
     assert many[1:] == [f"l{k}" for k in range(len(many) - 1)]              # left out from the end only
+
+
+def test_a_head_given_many_spine_lemmas_still_folds_in_one_request():
+    """Under `HEAD_SPINE_FROM = "reached"` every reached part gives its spine, and the spine with all it names can
+    pass one request by itself. The fold's last cut leaves out what the spine names and keeps every spine lemma
+    and every statement."""
+    from enough.thym.moves import proof as P
+    says = "It bounds the loss at one level by the budget of that level, for every level of the chain. " * 5
+    nodes = [{"id": "C:component/A", "type": "component", "name": "A", "file": "A.lean",
+              "counts": {"reached": 3}, "does": "It holds the bounds.", "offers": []},
+             {"id": "C:statement/target", "type": "statement", "lean": "target", "reached": "yes", "depth": 0,
+              "carries": 9, "says": "The target holds.", "span": {"file": "A.lean", "lines": "1-2"}}]
+    for k in range(60):
+        nodes.append({"id": f"C:lemma/s{k}", "type": "lemma", "lean": f"s{k}", "reached": "yes", "depth": 2,
+                      "carries": 0, "says": says, "role-there": "spine", "why-there": "It carries the bound.",
+                      "uses": [f"C:definition/d{k}", f"C:definition/e{k}"], "span": {"file": "A.lean", "lines": "3-4"}})
+        for x in "de":
+            nodes.append({"id": f"C:definition/{x}{k}", "type": "definition", "lean": f"{x}{k}", "reached": "yes",
+                          "depth": 3, "carries": 0, "says": says, "span": {"file": "A.lean", "lines": "5-6"}})
+    head = Value("fabula", {"oes": "macrocosm", "flavour": "fabulam", "id": "fabula/h", "name": "h",
+                            "parts": ["fabula/h--A"], "source": {"kind": "folder"}, "nodes": nodes})
+    req = P.fold_head(SimpleNamespace(engines={}, now=None, coprocessor=None), Value("folder", {}), **{"with": head})
+    assert P.request_chars(req.inputs) <= P.REQUEST_CHARS
+    rows = mc.yaml_load(req.inputs["crossing"].text() if isinstance(req.inputs["crossing"], Value)
+                        else str(req.inputs["crossing"]))
+    assert [r["lean"] for r in rows] == ["target"] + [f"s{k}" for k in range(60)]
 
 
 def test_which_parts_give_their_spine_is_one_constant(monkeypatch):

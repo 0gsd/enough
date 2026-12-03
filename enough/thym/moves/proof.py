@@ -2622,7 +2622,8 @@ def head_roles(data: dict, items: list[dict]) -> list[dict]:
 
 #: What a head's fold is shown less of, by rule, past one request, in this order.
 HEAD_CUTS = ("the other crossing items from the last shown, as many as it takes", "the other crossing items",
-             "the reliances", "the steps", "the later sentences of a says or a gives past 240 characters")
+             "the reliances", "the steps", "the later sentences of a says or a gives past 240 characters",
+             "the definitions and lemmas the spine names, the spine lemmas themselves kept")
 
 
 def head_shown(items: list[dict]) -> tuple[list[dict], list[dict]]:
@@ -2693,7 +2694,9 @@ def fold_head(ctx: Any, repo: Value, **mods: Any) -> Request | Value:
         from the last shown (the first `keep` stay; then none), the reliances, the steps, then whole sentences
         only. A hinge and the items it grounds on are never left out."""
         n = len(rest) if cut < 1 else (keep if cut < 2 else 0)
-        rows = _brief(first + [it for k, it in enumerate(rest) if k < n or it["id"] in guard], DECL_KINDS,
+        lead = first if cut < 6 else [it for it in first if item_kind(it) == "statement" or it["id"] in guard
+                                      or (item_kind(it) == "lemma" and it.get("role-there") == "spine")]
+        rows = _brief(lead + [it for k, it in enumerate(rest) if k < n or it["id"] in guard], DECL_KINDS,
                       ("lean", "says", "role-there", "why-there", "depth", "carries", "automation", "followed"))
         st = steps if cut < 4 else [it for it in steps if it["id"] in guard]
         rl = relied if cut < 3 else []
