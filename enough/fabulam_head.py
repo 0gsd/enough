@@ -488,6 +488,15 @@ def copy_upward(head: Path, part: Path) -> dict:
         if isinstance(line, str) and line.strip():
             target["does"] = line
         target["stages"] = [str(stages[s].get("name")) for s in pdoc.get("teaching") or [] if s in stages]
+        # the part's hinges, each in one line: what the head's fold is shown as "a part's hinge, seen from one
+        # file". They are signals, no items of the head; which hinge is copied up is `_copy_proof`'s rule.
+        found = [{"id": str(it["id"]), "quantity": it.get("quantity"),
+                  "says": (_proof.split_sentences(_proof.fold(it.get("says"))) or [""])[0].strip()}
+                 for it in pitems if _kind(it) == "hinge"]
+        if found:
+            target["hinges"] = found
+        else:
+            target.pop("hinges", None)
         target["counts"] = {"declarations": len(mine), "reached": len(reached),
                             "spine": sum(1 for it in reached if it.get("role") == "spine"), **_verdicts(pdoc)}
         target["completeness"] = str((pdoc.get("derived") or {}).get("completeness") or "outline")

@@ -269,6 +269,21 @@ def _first_sentence(s: Any) -> str:
     return parts[0] if parts else fold(s)
 
 
+#: The longest run of a file's own text a field other than `lean` may hold (Thym 7.3, `nothing-carried`).
+CARRIED_CHARS = 80
+
+
+def doc_line(ol: Any) -> str | None:
+    """What a by-rule summary says of a Lean file from its opening comment: the comment's leading whole sentences
+    within `CARRIED_CHARS` code points, so that the summary carries no run of the file's text that
+    `nothing-carried` refuses; None when the first sentence is longer, and the summary is then the rule's words."""
+    doc = ol.get("doc") if isinstance(ol, dict) else None
+    if not (isinstance(doc, str) and doc.strip()):
+        return None
+    kept = whole(doc, CARRIED_CHARS)
+    return kept.rstrip(".") if kept else None
+
+
 def whole(text: Any, most: int) -> str | None:
     """The leading whole sentences of `text` (Thym's one sentence rule) that fit in `most` characters; None when
     the first does not fit. A request's view is shortened with this and never inside a sentence."""
@@ -1012,7 +1027,7 @@ def survey_text(ctx: Any, t: Value, **mods: Any) -> Value:
     out: list[dict] = []
     file_id = _fresh(f"C:file/{_code.slug(fname)}", used)
     file_it: dict = {"id": file_id, "type": "file", "name": fname,
-                     "summary": f"{fname}: " + (str(ol.get("doc")) if ol.get("doc") else "a Lean file") + ".",
+                     "summary": f"{fname}: " + (doc_line(ol) or "a Lean file") + ".",
                      "stance": "observed", "path": fname, "language": "lean",
                      "length": {"lines": n, "bytes": len(t.bytes())}, "sha256": t.sha256}
     opens = sorted({str(x) for o in ol.get("opens") or [] if isinstance(o, dict) for x in o.get("names") or []})
@@ -1186,7 +1201,7 @@ def survey_archive(ctx: Any, repo: Value, **mods: Any) -> Value:
     for e in f.entries:
         ol = outlines.get(e.path)
         it: dict = {"id": file_ids[e.path], "type": "file", "name": e.path,
-                    "summary": f"{e.path}: " + (str(ol.get("doc")) if ol and ol.get("doc") else
+                    "summary": f"{e.path}: " + (doc_line(ol) or
                                                 ("a Lean file" if ol else "a file the folder carries")) + ".",
                     "stance": "observed", "path": e.path,
                     "language": "binary" if e.binary else ("lean" if ol else _code._language(e.path))}
@@ -1252,7 +1267,7 @@ def survey_archive(ctx: Any, repo: Value, **mods: Any) -> Value:
         defs = [decl_name(d) for d in ol.get("defs") or []]
         n_reached = sum(1 for q in defs if rows.get(q, {}).get("reached") == "yes")
         comp: dict = {"id": _fresh(f"C:component/{_code.name_slug(module[p])}", used), "type": "component",
-                      "name": module[p], "summary": f"The Lean module {module[p]}" + (f": {ol.get('doc')}" if ol.get("doc")
+                      "name": module[p], "summary": f"The Lean module {module[p]}" + (f": {doc_line(ol)}." if doc_line(ol)
                                                                              else "."),
                       "stance": "observed", "files": [file_ids[p]]}
         comp["does"] = ({"pending": f"what does {module[p]} prove on the way to the targets? ({NOT_READ})"}
@@ -2667,6 +2682,11 @@ def fold_head(ctx: Any, repo: Value, **mods: Any) -> Request | Value:
     guard = {str(g.get("of")) for h in hinges for g in hinge_grounds(h)}
     steps = [it for it in items if item_kind(it) == "step"]
     relied = [it for it in items if item_kind(it) == "reliance" and it.get("on") == "dependency"]
+    # what the parts found, each seen from one file: where to look, never the head's own (the copying rule stays)
+    copied = {str(it.get("told-in") or "").rsplit("/", 1)[-1] for it in hinges}
+    seen_in_parts = [{"part": c.get("name"), **{k: row[k] for k in ("id", "quantity", "says") if row.get(k)}}
+                     for c in comps for row in c.get("hinges") or []
+                     if isinstance(row, dict) and str(row.get("id") or "").rsplit("/", 1)[-1] not in copied]
 
     def view(cut: int, alone: bool = False, keep: int = 0) -> dict:
         """What the fold is shown of the head's items, less by rule past one request: the other crossing items
@@ -2742,18 +2762,60 @@ def fold_head(ctx: Any, repo: Value, **mods: Any) -> Request | Value:
                      "components": None if notes else _yaml([_component_summary(c) for c in rounds[0]]),
                      "notes": _yaml(notes) if notes else None,
                      "yields": yields if yields.strip() not in ("", "[]") else None,
-                     "hinges": told if hinges else None, "signals": "\n".join(hinge_signals(items))},
+                     "hinges": told if hinges else None,
+                     "part-hinges": _yaml(seen_in_parts) if seen_in_parts else None,
+                     "signals": "\n".join(hinge_signals(items))},
                     f"the fold of {name}")
+    held_hinges = {str(it["id"]): it for it in hinges}
+
+    def one_id(new: list[dict], judged: list[dict]) -> tuple[list[dict], list[dict], list[str]]:
+        """One hinge keeps one id. A hinge the fold writes that is a held one again (the same `of` and the same
+        `quantity`, or the held one's own slug) is the held one's revision: it takes the held id and its
+        `told-in`, the held item gives way to it, and every mention of the new id among the fold's items follows."""
+        def key(it: dict) -> tuple:
+            return (tuple(sorted(str(x) for x in it.get("of") or [])), " ".join(fold(it.get("quantity")).lower().split()))
+        by_key = {key(h): hid for hid, h in held_hinges.items()}
+        swap: dict[str, str] = {}
+        for it in new:
+            if item_kind(it) != "hinge":
+                continue
+            iid = str(it["id"])
+            base = re.sub(r"-\d+$", "", iid)
+            hid = by_key.get(key(it)) or (base if base in held_hinges and base != iid else None)
+            if hid and hid not in swap.values():
+                swap[iid] = hid
+        if not swap:
+            return new, judged, []
+
+        def renamed(v: Any) -> Any:
+            if isinstance(v, str):
+                return swap.get(v, v)
+            if isinstance(v, list):
+                return [renamed(x) for x in v]
+            if isinstance(v, dict):
+                return {k: renamed(x) for k, x in v.items()}
+            return v
+        out = []
+        for it in new:
+            was = str(it["id"])
+            it = renamed(it)
+            if was in swap and held_hinges[swap[was]].get("told-in"):
+                it["told-in"] = held_hinges[swap[was]]["told-in"]
+            out.append(it)
+        gone = set(swap.values())
+        return out, [it for it in judged if str(it.get("id")) not in gone], sorted(gone)
 
     def read(out: Any) -> Value:
         data = answer_mapping(out)
         judged = head_roles(data, items)
         new, teaching, atem = parse_stages(data, items=judged, taken=taken, sources=[f"{name}.fabulam.cosm"],
                                           step_kinds=DECL_KINDS + ("step",), atem_of=_atem_of(cat, items))
+        new, judged, revised = one_id(new, judged)
         model = model_of(data)
         c = _with_run(cat, ctx, model, at=_code.stamp_at(ctx), mode="model", completeness="full")
         c.update({"atem": atem, "teaching": teaching})
-        return Value("fabula", {**c, "nodes": judged + new}, origin={"fold": {"before": sorted(taken)}})
+        return Value("fabula", {**c, "nodes": judged + new},
+                     origin={"fold": {"before": sorted(taken), "revised": revised}})
 
     if len(rounds) == 1:
         return Request(contract={"schema": schema, "repair": []}, inputs=inputs, parse=read)
@@ -2839,6 +2901,25 @@ def _cut_long(it: dict, keys: tuple[str, ...], most: int = PSHORT_LINE) -> dict:
     return out
 
 
+#: The last cut of a pshort's view holds a long field to this, and never leaves it out.
+PSHORT_SHORT = 160
+
+
+def _first_whole(it: dict, keys: tuple[str, ...], most: int) -> dict:
+    """An item with each of `keys` past `most` characters held to its leading whole sentences; where not one
+    fits, to its first sentence whole. Nothing is left out and nothing is cut inside a sentence. A hinge and a
+    yield are never shortened."""
+    if item_kind(it) in ("hinge", "yield"):
+        return it
+    out = dict(it)
+    for k in keys:
+        v = out.get(k)
+        if isinstance(v, str) and len(v) > most:
+            first = split_sentences(fold(v))
+            out[k] = whole(v, most) or (first[0].strip() if first else v)
+    return out
+
+
 def pshort_view(cat: dict, items: list[dict]) -> tuple[str, list[str]]:
     """The fabulam as an entailment carries it, as YAML, and what was left out for length: the bookkeeping lemmas
     first, then the support lemmas' method, and so on down `cuts`, one after another, until it is within
@@ -2847,6 +2928,8 @@ def pshort_view(cat: dict, items: list[dict]) -> tuple[str, list[str]]:
     a hinge grounds on, and none ends a field inside a sentence."""
     keep = [it for it in items if item_kind(it) not in ("file", "question", "session")
             and not (item_kind(it) in DECL_KINDS and it.get("reached") == "no")]
+    # a part's hinges on a head's component are the fold's signals, no item of the head: an entailment cites none
+    keep = [{k: v for k, v in it.items() if k != "hinges"} if item_kind(it) == "component" else it for it in keep]
     src = cat.get("source") if isinstance(cat.get("source"), dict) else {}
     head = {"name": cat.get("name"), "atem": _stripped(cat.get("atem")), "teaching": cat.get("teaching"),
             "source": {k: src[k] for k in ("language", "toolchain", "module", "target", "read", "checking")
@@ -2868,6 +2951,9 @@ def pshort_view(cat: dict, items: list[dict]) -> tuple[str, list[str]]:
     def less(rows: list[dict], gone: Any) -> list[dict]:
         return [it for it in rows if str(it.get("id")) in guard or not gone(it)]
 
+    #: in a head, the declarations a part told: a step inside one was taken from that part by rule
+    from_parts = {str(it.get("id")) for it in items if item_kind(it) in DECL_KINDS and it.get("told-in")}
+
     cuts = (
         ("the bookkeeping lemmas", lambda rows: less(rows, lambda it: it.get("role") == "bookkeeping")),
         ("the support lemmas' method",
@@ -2883,6 +2969,19 @@ def pshort_view(cat: dict, items: list[dict]) -> tuple[str, list[str]]:
          lambda rows: [_cut_long(it, ("method", "why", "gives", "does")) for it in rows]),
         ("every says past 300 characters, held to its whole sentences or left out",
          lambda rows: [_cut_long(it, ("says",)) for it in rows]),
+        # a head that tells its proof (0.9.2) needs more: least loss first. None leaves out an item an entailment
+        # must cite (a yield, a fit, a hinge, the checking claim, a spine lemma, a stage) or one a hinge grounds on.
+        ("each part's by-rule summary and its lists of stages and counts",
+         lambda rows: [{k: v for k, v in it.items() if k not in (("summary",) if it.get("does") else ()) +
+                        ("stages", "counts")} if item_kind(it) == "component" else it for it in rows]),
+        ("the steps a head took from its parts", lambda rows: less(rows, lambda it: item_kind(it) == "step"
+                                                                   and it.get("inside") in from_parts)),
+        ("each stage's list of steps and its obvious way",
+         lambda rows: [{k: v for k, v in it.items() if k not in ("steps", "obvious")} if item_kind(it) == "part"
+                       else it for it in rows]),
+        ("every says, plain, why, method and summary past 160 characters, held to its whole sentences",
+         lambda rows: [_first_whole(it, ("says", "plain", "why", "method", "summary"), PSHORT_SHORT)
+                       for it in rows]),
     )
     text = dump(keep)
     for name, cut in cuts:

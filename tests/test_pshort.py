@@ -417,7 +417,7 @@ def test_no_cut_of_an_entailers_view_leaves_out_a_hinge_or_what_it_grounds_on(mo
     monkeypatch.setattr(P, "PSHORT_CHARS", 1)               # nothing fits: every cut is made, in order
     text, left = P.pshort_view({"name": "x"}, items + [hinge])
     assert left[:2] == ["the bookkeeping lemmas", "the support lemmas' method"] and "the support lemmas" in left
-    assert left[-2:] == ["every method, why, gives and does past 300 characters, held to its whole sentences or "
+    assert left[6:8] == ["every method, why, gives and does past 300 characters, held to its whole sentences or "
                          "left out", "every says past 300 characters, held to its whole sentences or left out"]
     rows = {r["id"]: r for r in mc.yaml_load(text)["items"]}
     assert {"P:hinge/h", "C:lemma/l1", "C:lemma/l2"} <= set(rows)       # l1 is support, l2 bookkeeping: both kept
@@ -429,3 +429,59 @@ def test_no_cut_of_an_entailers_view_leaves_out_a_hinge_or_what_it_grounds_on(mo
         "It then says more.") and len(says) <= 300 < len(items[0]["says"])
     foot = P.pshort_footer({"name": "x"}, None, "expert", "2026-11-22", "m", left)
     assert P._FOOT.match(foot)
+
+
+def test_a_head_that_tells_its_proof_fits_an_entailment_by_four_more_cuts_and_loses_nothing_it_must_cite(monkeypatch):
+    """0.9.2: a head holds its parts' spine, steps and hinges, and twelve parts no longer fit one request after the
+    eight cuts. Four more follow, least loss first. None leaves out a yield, a hinge, the checking claim, a spine
+    lemma, a stage, or an item a hinge grounds on; the last holds a long field to whole sentences and drops none."""
+    long = "For every natural number n the thing holds. " + "It then says more of the same at length. " * 12
+    uri = "oes:fabula/h--A"
+    comps = [{"id": f"C:component/A{k}", "type": "component", "name": f"A{k}", "summary": "The Lean module. " + long,
+              "does": "It bounds the loss.", "stages": ["One", "Two"], "counts": {"declarations": 9, "reached": 4},
+              "hinges": [{"id": "P:hinge/in-a-part", "quantity": "the size", "says": "A trade."}]} for k in range(3)]
+    lemmas = [{"id": f"C:lemma/l{k}", "type": "lemma", "lean": f"l{k}", "reached": "yes", "role": "spine",
+               "why": long, "says": long, "told-in": f"{uri}/C/lemma/l{k}"} for k in range(4)]
+    steps = [{"id": f"C:step/s{k}", "type": "step", "name": f"S{k}", "inside": f"C:lemma/l{k}", "says": long,
+              "told-in": f"{uri}/C/step/s{k}"} for k in range(4)]
+    own = {"id": "C:lemma/own", "type": "lemma", "lean": "own", "reached": "yes", "role": "spine", "says": "It holds."}
+    own_step = {"id": "C:step/own-step", "type": "step", "name": "Own", "inside": "C:lemma/own", "says": "It adds."}
+    stages = [{"id": f"C:part/st{k}", "type": "part", "division": "stage", "name": f"Stage {k}", "number": k + 1,
+               "stage": "main", "says": long, "plain": long, "obvious": long,
+               "steps": [f"C:lemma/l{k}", f"C:step/s{k}"]} for k in range(4)]
+    hinge = {"id": "P:hinge/h", "type": "hinge", "says": long, "quantity": "the length",
+             "grounds": [{"of": "C:step/s1", "lines": "1"}],
+             "sides": [{"what": "a", "wants": "more", "gives": "g", "grounds": [{"of": "C:lemma/l1", "lines": "1"}]},
+                       {"what": "b", "wants": "less", "gives": "g", "grounds": [{"of": "C:lemma/l2", "lines": "1"}]}]}
+    yld = {"id": "P:yield/y", "type": "yield", "says": long}
+    claim = {"id": "P:claim/checking", "type": "claim", "says": "Nothing was built."}
+    items = comps + lemmas + steps + [own, own_step] + stages + [hinge, yld, claim]
+    cat = {"name": "h", "teaching": [st["id"] for st in stages]}
+    whole_view, left = P.pshort_view(cat, items)
+    assert left == [] and "in-a-part" not in whole_view     # a part's hinge on a component is never an entailer's
+    monkeypatch.setattr(P, "PSHORT_CHARS", 1)
+    text, left = P.pshort_view(cat, items)
+    assert len(left) == 12 and left[8:] == [
+        "each part's by-rule summary and its lists of stages and counts", "the steps a head took from its parts",
+        "each stage's list of steps and its obvious way",
+        "every says, plain, why, method and summary past 160 characters, held to its whole sentences"]
+    rows = {r["id"]: r for r in mc.yaml_load(text)["items"]}
+    must = set(P.must_cite(cat, items, "expert")) | set(P.must_cite(cat, items, "everyone"))
+    assert must <= set(rows) and {"C:lemma/own"} | {x["id"] for x in lemmas} <= must
+    assert all(set(rows[c["id"]]) == {"id", "type", "name", "does"} for c in comps)
+    assert set(rows) & {x["id"] for x in steps} == {"C:step/s1"}        # the one a hinge grounds on stays
+    assert "C:step/own-step" in rows                                    # a file's own step is not a head's copy
+    for st in stages:
+        r = rows[st["id"]]
+        assert "steps" not in r and "obvious" not in r
+        assert r["says"] == r["plain"] == "For every natural number n the thing holds. It then says more of the " \
+                                          "same at length. It then says more of the same at length."
+    assert rows["P:hinge/h"]["says"] == long                           # a hinge is never shortened
+    assert rows["C:lemma/l0"]["why"].endswith("at length.") and len(rows["C:lemma/l0"]["why"]) <= 160
+    one = "One sentence that is by itself far longer than the hundred and sixty characters the last cut holds a " \
+          "field to, and goes on, and on, and on, so that not one whole sentence of it fits within that length."
+    assert P._first_whole({"id": "C:lemma/x", "says": one}, ("says",), 160)["says"] == one   # kept whole, not dropped
+    # each cut is made only when the one before did not do: a budget just under the eight cuts' view takes one more
+    monkeypatch.setattr(P, "PSHORT_CHARS", 10 ** 9)
+    monkeypatch.setattr(P, "REQUEST_CHARS", 10 ** 9)
+    assert P.pshort_view(cat, items)[1] == []

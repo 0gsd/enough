@@ -756,6 +756,74 @@ def test_the_part_that_holds_the_target_gives_its_head_the_proof(balance_archive
     assert J.archive_state(proj, proj / "Balance")["state"] == "complete"
 
 
+def test_one_hinge_keeps_one_id_when_a_heads_fold_writes_again_a_hinge_it_was_given(balance_archive):
+    """The head holds the hinge its target part gave it. A fold that writes that hinge again, under another name
+    but with the same `of` and `quantity`, has revised it: the hinge keeps the held id and its `told-in`, and the
+    head holds one hinge, not two. The request says so above the held hinges."""
+    from enough import fabulam_prompts as FP
+    from enough.thym.moves import proof as P
+    from enough.thym.values import read_value
+    _proj, _cp, head_path, head, _part = balance_archive
+    held = next(n for n in head["nodes"] if n["id"] == "P:hinge/how-many-rounds")
+    ctx = SimpleNamespace(engines={}, now=NOW, coprocessor=None)
+    req = P.fold_head(ctx, Value("folder", {}), **{"with": read_value(head_path, "fabula")})
+    user = FP.head_messages({}, req.inputs)[-1]["content"]
+    assert FP.HELD_HINGES in user and "Do not write one of them a second time" in FP.HELD_HINGES
+    assert "part-hinges" not in req.inputs or not req.inputs["part-hinges"]    # the part's one hinge is held
+    stages = mc.yaml_load(mc.yaml_load((REC / "balance" / "stages.1.cosm").read_text(encoding="utf-8"))["output"])
+    answer = mc.yaml_load(mc.yaml_load((REC / "balance" / "head.1.cosm").read_text(encoding="utf-8"))["output"])
+    again = {**stages["hinges"][0], "slug": "the-count-of-rounds", "name": "The count of rounds",
+             "where": list(held["where"]),
+             "meets": "At n equal to the root of x the two parts are equal."}
+    answer["hinges"] = [again]
+    out = req.parse(mc.dump(answer))
+    hinges = [n for n in out.payload["nodes"] if n["id"].startswith("P:hinge/")]
+    assert [h["id"] for h in hinges] == ["P:hinge/how-many-rounds"]
+    assert hinges[0]["name"] == "The count of rounds" and hinges[0]["meets"] == again["meets"]
+    assert hinges[0]["told-in"] == held["told-in"]
+    assert out.origin["fold"]["revised"] == ["P:hinge/how-many-rounds"]
+    assert "the-count-of-rounds" not in mc.dump(out.payload)
+    # a hinge on another quantity is the head's own, beside the held one
+    answer["hinges"] = [{**again, "quantity": "the size of each round"}]
+    out = req.parse(mc.dump(answer))
+    assert sorted(n["id"] for n in out.payload["nodes"] if n["id"].startswith("P:hinge/")) == [
+        "P:hinge/how-many-rounds", "P:hinge/the-count-of-rounds"]
+    assert out.origin["fold"]["revised"] == []
+
+
+def test_a_parts_hinge_reaches_the_heads_fold_as_a_signal_and_is_no_item_of_the_head(balance_archive):
+    """Every part's hinge is written on its component by rule, in one line, and a head's fold is shown the ones
+    the head does not hold as "a part's hinge, seen from one file". Which hinge is copied up does not change."""
+    from enough import fabulam_prompts as FP
+    from enough.thym.moves import proof as P
+    _proj, _cp, head_path, head, _part = balance_archive
+    comp = next(n for n in head["nodes"] if n["type"] == "component")
+    assert [h["id"] for h in comp["hinges"]] == ["P:hinge/how-many-rounds"]
+    assert comp["hinges"][0]["quantity"] == "the number of rounds n" and comp["hinges"][0]["says"].endswith(".")
+    assert FAB.lint(head_path).errors == []
+    # a head whose rule did not copy the hinge up (a part that holds no target) is shown it as a signal
+    doc = {**head, "nodes": [n for n in head["nodes"] if n["id"] != "P:hinge/how-many-rounds"]}
+    req = P.fold_head(SimpleNamespace(engines={}, now=NOW, coprocessor=None), Value("folder", {}),
+                      **{"with": Value("fabula", doc)})
+    shown = mc.yaml_load(str(req.inputs["part-hinges"].text() if isinstance(req.inputs["part-hinges"], Value)
+                             else req.inputs["part-hinges"]))
+    assert shown == [{"part": comp["name"], **comp["hinges"][0]}]
+    user = FP.head_messages({}, req.inputs)[-1]["content"]
+    assert FP.PART_HINGES in user and "cannot be cited" in FP.PART_HINGES and FP.HELD_HINGES not in user
+
+
+def test_a_by_rule_summary_carries_no_long_run_of_the_files_opening_comment():
+    """Thym 7.3, `nothing-carried`: no field but `lean` holds more than 80 code points of the file's own text. The
+    survey's summary of a file keeps the opening comment's whole sentences within that, or the rule's own words."""
+    from enough.thym.moves import proof as P
+    short = "Primes congruent to one."
+    long = "Set-up for this proof: records of the data and parameters of this proof, names for its objects."
+    assert P.CARRIED_CHARS == 80 and len(long) > 80
+    assert P.doc_line({"doc": short}) == "Primes congruent to one"
+    assert P.doc_line({"doc": long}) is None and P.doc_line({}) is None and P.doc_line(None) is None
+    assert P.doc_line({"doc": f"{short} {long}"}) == "Primes congruent to one"
+
+
 def test_a_part_copied_again_replaces_its_own_copies_and_changes_nothing_else(balance_archive):
     _proj, _cp, head_path, head, part_path = balance_archive
     before = head_path.read_bytes()

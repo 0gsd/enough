@@ -373,6 +373,14 @@ HINGE_ASK = (
     "sides line by line, and never when a side rests on a step that a search tactic closed and nobody followed. "
     "Where the proof makes no such trade, write hinges: [].")
 
+#: Above the hinges a head holds already, copied from a part by rule: one hinge keeps one id.
+HELD_HINGES = ("Hinges the archive holds already, from a part. Do not write one of them a second time under "
+               "another name. To revise one, write it under hinges with its own slug (the end of its id)")
+#: Above the hinges the parts found that the head does not hold: where to look, not what to find.
+PART_HINGES = ("A part's hinge, seen from one file. These are not the archive's and cannot be cited. Where the "
+               "archive's argument makes a trade on the same quantity, write a hinge of your own for it, grounded "
+               "on the items shown above")
+
 #: What the fold is asked of a stage's job.
 JOB_ASK = ("A stage of word tool, side or close also takes job: one plain sentence on what the stage is for in the "
            "argument as a whole, not how it works. No symbol and no one-letter name.")
@@ -412,7 +420,7 @@ def head_messages(contract: dict, inputs: dict) -> list[dict]:
         user += f"\nNotes on its parts, from the rounds before:\n```yaml\n{notes}```\n"
     user += f"\nThe declarations that cross between parts:\n```yaml\n{_text(inputs, 'crossing')}```\n"
     for key, label in (("steps", "Steps inside them"), ("reliances", "Library results they lean on"),
-                       ("hinges", "Hinges a part found")):
+                       ("hinges", HELD_HINGES), ("part-hinges", PART_HINGES)):
         if _text(inputs, key):
             user += f"\n{label}:\n```yaml\n{_text(inputs, key)}```\n"
     if yields:
@@ -513,7 +521,7 @@ def user_chars(inputs: dict) -> int:
 #: fabulam job, so that the host asks the next builder.
 PROMPTS: dict[str, Any] = {"derive": messages, "construe": messages, "entail": messages}
 
-__all__ = ["BUILDERS", "COMMENTS_SYSTEM", "FIT_SYSTEM", "FOLLOWED_ASK", "HEAD_SYSTEM", "HINGE_ASK", "JOBS", "JOB_ASK",
+__all__ = ["BUILDERS", "COMMENTS_SYSTEM", "FIT_SYSTEM", "FOLLOWED_ASK", "HEAD_SYSTEM", "HELD_HINGES", "HINGE_ASK", "PART_HINGES", "JOBS", "JOB_ASK",
            "PROMPTS", "PSHORT_BRIEFS",
            "PSHORT_COMMON", "READ_SYSTEM", "SHAPE_CHARS", "STAGES_SYSTEM", "STEPS", "SYSTEMS", "YIELD_SYSTEM",
            "blank_comments", "messages", "pshort_system", "step", "user_chars"]
