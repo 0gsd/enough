@@ -379,7 +379,7 @@ HELD_HINGES = ("Hinges the archive holds already, from a part. Do not write one 
 #: Above the hinges the parts found that the head does not hold: where to look, not what to find.
 PART_HINGES = ("A part's hinge, seen from one file. These are not the archive's and cannot be cited. Where the "
                "archive's argument makes a trade on the same quantity, write a hinge of your own for it, grounded "
-               "on the items shown above")
+               "on the items shown above. Its of names a final statement or stages of yours, never a lemma")
 
 #: Beside the head's shape: a lemma's role is one of three words, and a stage's word is not one of them.
 ROLE_WORDS = "a role is spine, support or bookkeeping, never a stage's word such as tool or reduction"
