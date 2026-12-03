@@ -3399,7 +3399,9 @@ def _pshort_apart(output: Value, inputs: dict, node: dict, decl: Any, ctx: Any) 
         return False, "the pshort carries no record of what was sent: it was not entailed apart here"
     cat, items, _d, _fab = _pshort_of(output, inputs)
     src = cat.get("source") if isinstance(cat.get("source"), dict) else {}
-    paths = {str(src.get("path") or "")} | {str(it.get("path")) for it in items if item_kind(it) == "file"}
+    # the source is the Lean: a licence or a notice the folder carries is no source, and the licence item names it
+    paths = {str(src.get("path") or "")} | {str(it.get("path")) for it in items if item_kind(it) == "file"
+                                            and it.get("language") in (None, "lean")}
     paths = {p.rstrip("/") for p in paths if p and p != "None"} - {""}
     # a file's own name counts too (`Basic.lean`); a folder's last name does not: it is a word of the mathematics
     # as often as not (`LSeries`), and a head's source is a folder

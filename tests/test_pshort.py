@@ -506,3 +506,11 @@ def test_a_folder_beside_its_fabulam_gives_the_fabulam_its_name_and_that_name_is
     ok, why = apart([{"items": "of: Lib/grh-slice"}], deep)
     assert not ok and why == "the request's items carries the source's path Lib/grh-slice"
     assert apart([{"items": "name: grh-slice"}], deep) == (True, "")        # the last name alone: a word
+    # a licence file the folder carries is no source: the licence item names it, and an entailer may be shown it
+    lic = {**doc, "nodes": doc["nodes"] + [{"id": "C:file/license", "type": "file", "path": "LICENSE",
+                                            "language": "text"},
+                                           {"id": "C:file/a-lean", "type": "file", "path": "New/A.lean",
+                                            "language": "lean"}]}
+    assert apart([{"items": "- {id: R:licence/apache-2-0, file: LICENSE}"}], lic) == (True, "")
+    ok, why = apart([{"items": "path: New/A.lean"}], lic)
+    assert not ok and "the source's path" in why
