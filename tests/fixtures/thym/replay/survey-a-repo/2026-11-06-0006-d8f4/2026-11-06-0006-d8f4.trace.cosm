@@ -49,7 +49,7 @@ nodes:
     path: inputs/tiny-tool
   outputs:
   - name: f
-    sha256: 701bb569ca2527caca085313c27f87736394ca087143eba84fafe28553679311
+    sha256: 1118456ac73b7b2134929cc1b834178a75054afc204293c2890b47ab938d9e04
     path: outputs/f.cosm
   engine: code
   attempts: 1

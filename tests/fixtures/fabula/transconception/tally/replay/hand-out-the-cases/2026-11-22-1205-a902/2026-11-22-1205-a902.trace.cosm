@@ -6,7 +6,7 @@ program:
   name: hand-out-the-cases
   sha256: 14ead20c176be54733af95f8fbe6e63fd95e067b3f0a305775523c229f9f1501
 plan:
-  sha256: e9d0f8151bf9fb286057a1aad0cf1b9ed99bf56427162f6765df5e385053ba6b
+  sha256: 2a93f720b5a2250483fc7570a71c6ca200b8f7944169015f16bee81e7ec51caa
 environment:
   enough: unknown
   model: none
@@ -14,13 +14,13 @@ environment:
   agent_free: false
   memory_band: unknown
 started: '2026-11-22T12:05:00Z'
-ended: '2026-11-23T00:42:46Z'
+ended: '2026-12-03T12:02:05Z'
 outcome: landed
 nodes:
 - id: R:trace/2026-11-22-1205-a902
   type: trace
   name: hand-out-the-cases run 2026-11-22-1205-a902
-  summary: 'ran hand-out-the-cases on tally.1-grounded.fabulac.cosm in 45466 s on rules: 1 step, all checks green'
+  summary: 'ran hand-out-the-cases on tally.1-grounded.fabulac.cosm in 950225 s on rules: 1 step, all checks green'
   records:
   - R:record/1
   outcome: landed

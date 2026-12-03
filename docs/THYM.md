@@ -1,6 +1,6 @@
 # Thym
 
-*Edition 0.9.0 · revised 2026-11-22 · cosmoes.org home: https://thym.cosmoes.org/*
+*Edition 0.9.2 · revised 2026-12-03 · cosmoes.org home: https://thym.cosmoes.org/*
 
 *This edition describes the `thym/1` built-in and defines the language in two grammars; a program's version line, `thym 0` or `thym 1`, names the grammar it is written in.*
 
@@ -3505,7 +3505,7 @@ section it touched.
 
 <!-- atem: what each edition changed, newest first -->
 
-**Edition 0.9.2.** The one sentence rule is improved, and the fabulam's revision is read and held.
+**Edition 0.9.2 · 2026-12-03.** The one sentence rule is improved, and the fabulam's revision is read and held.
 
 1. **The sentence rule** (section 12.6), the owner's ruling of 2026-12-02. A stop followed by white space ends a
    sentence whatever the next word starts with: a lowercase word and an opening mark such as `¿`, `¡`, `«` or `<`
@@ -3515,11 +3515,15 @@ section it touched.
 2. **The checks of a pshort** (sections 6.3 and 7.3). New: `spine-cited`, an error at `expert` and a note at the other
    two densities. `yield-cited` asks for every hinge. `every-sentence-cited` reads a line that leads into a list as
    one paragraph with the list. `checking-told` holds three lines under the heading, and reads headings.
-   `lines-resolve` and `fold-grounded` read a hinge.
+   `lines-resolve` and `fold-grounded` read a hinge. `apart` counts the Lean files alone as a proof's source: a
+   licence or a notice the folder carries is not the source, and a folder beside its fabulam that gives it its name
+   is no path in a request.
 3. **Decompiling a proof** (section 20.13). The fold gives hinges and a stage's `job`; the reading may say
    `followed`; the survey says how a reliance on another part was `linked`. The host writes the catalog's `counts`
    each time a program lands, and copies the proof of each target up into its head. A request shows whole sentences
-   or none, and never leaves out a hinge. No program changes.
+   or none, and never leaves out a hinge. A head's fold is shown every crossing item that fits, in the order
+   MacroCOSM OES gives, and each part's hinges the head does not hold, as places to look; what the spine names is
+   left out last. No program changes.
 
 **Edition 0.9.0 · 2026-11-22.** A formal proof is decompiled into a fabulam and entailed as its pshorts, by the moves there were.
 

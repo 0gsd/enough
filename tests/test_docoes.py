@@ -389,7 +389,7 @@ def test_the_spec_terms_and_decisions(built):
                                                                  "0.5.4": 8, "0.0.2": 3, "0.0.1": 27}
     first = decisions[0].data
     assert (first["id"], first["name"], first.get("edition"), first.get("dated")) == \
-        ("S:decision/1", "The hinge", "0.9.2", None)
+        ("S:decision/1", "The hinge", "0.9.2", "2026-12-03")
     fabulam = decisions[7].data
     assert (fabulam["id"], fabulam["name"], fabulam.get("edition"), fabulam.get("dated")) == \
         ("S:decision/8", "The fabulam", "0.9.0", "2026-11-22")
@@ -607,7 +607,7 @@ def test_the_five_documents():
     assert D.DOCUMENTS["macrocosm-oes"].xref == {"§": "", "README §": "", "P.": ""}
     assert D.DOCUMENTS["comprise-oes"].own_p and D.DOCUMENTS["comprise-oes"].xref == {"§": ""}
     # The grammar version is the reader's; a MiniCOSM's declaration version is not an edition either.
-    assert D.document_version("macrocosm-oes") != "" and mc.MACROCOSM_VERSION == "0.9.0"
+    assert D.document_version("macrocosm-oes") != "" and mc.MACROCOSM_VERSION == "0.9.2"
     assert str(mc.default_registry().get("thym").version) == "1"
 
 
@@ -647,9 +647,10 @@ def test_the_three_minicosm_specifications_enumerate(built):
     every term defined in a section of its own document."""
     # 0.8: Thym 20.10-20.12 and its Changes entry (16 items); Ascribe's and Comprise OES's 0.8.0 entries (4 and 2)
     # 0.9: Thym 20.13 (the fabulam and its pshorts) and its Changes entry (5 items)
+    # 0.9.2: Ascribe's and Comprise OES's entries say no change of substance (1 each), as at 0.9.0
     for slug, counts in (("thym", {"section": 116, "term": 21, "example": 1, "decision": 77}),
-                         ("ascribe", {"section": 55, "term": 24, "example": 1, "decision": 36}),
-                         ("comprise-oes", {"section": 99, "term": 15, "example": 0, "decision": 35})):
+                         ("ascribe", {"section": 55, "term": 24, "example": 1, "decision": 37}),
+                         ("comprise-oes", {"section": 99, "term": 15, "example": 0, "decision": 36})):
         vol = built["vols"][(slug, "en")]
         assert vol.refused is None and vol.id == f"doc/{slug}"
         got = Counter(it.data.get("type") for it in vol.items.values())

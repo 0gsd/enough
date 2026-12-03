@@ -1,6 +1,6 @@
 oes: thym/1
 kind: plan
-id: thym/2026-11-22-1942-b51f
+id: thym/2026-12-03-0702-baae
 name: settle-the-answers on tally.2-asked.fabulac.cosm
 program:
   name: settle-the-answers
@@ -13,14 +13,14 @@ inputs:
 - name: said
   type: volume
   path: inputs/tally.2-asked.fabulac.answers-2026-11-22-1230.cosm
-  sha256: 58fb1f3298f706ecb54a857223f1fff71433ca2d3f6285013f843f5a729fe6d1
+  sha256: 1f6571d2b3a4e9ac6dcc726a3498a98bdeaec9d91d28e2a38b868f1f9af1fa7a
 estimate:
   steps: 2
   asks: 1
   largest_prompt: 0
   output_words: 0
 nodes:
-- id: R:plan/2026-11-22-1942-b51f
+- id: R:plan/2026-12-03-0702-baae
   type: plan
   name: settle-the-answers on tally.2-asked.fabulac.cosm
   summary: Two nodes, one of which asks the model.

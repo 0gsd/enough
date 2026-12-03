@@ -1,6 +1,6 @@
 # Ascribe
 
-*Edition 0.9.0 · revised 2026-11-22 · cosmoes.org home: https://ascribe.cosmoes.org/*
+*Edition 0.9.2 · revised 2026-12-03 · cosmoes.org home: https://ascribe.cosmoes.org/*
 
 *This edition describes the `ascribe/1` MiniCOSM: the declaration every holograph carries.*
 
@@ -1452,6 +1452,9 @@ one that is wrong, and the Changes appendix (section 17) records which was corre
 ## 17. Changes
 
 <!-- atem: what each edition changed, newest first, one line each -->
+**Edition 0.9.2 · 2026-12-03.** No change of substance: the edition moves with the suite, `ascribe/1` is as it was, and a
+holograph written under an earlier edition reads as it did.
+
 **Edition 0.9.0 · 2026-11-22.** No change of substance: the edition moves with the suite, `ascribe/1` is as it was, and a
 holograph written under an earlier edition reads as it did.
 

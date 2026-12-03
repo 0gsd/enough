@@ -1,8 +1,8 @@
 # MacroCOSM OES
 
-*Edition 0.9.0 · revised 2026-11-22 · cosmoes.org home: https://macro.cosmoes.org/*
+*Edition 0.9.2 · revised 2026-12-03 · cosmoes.org home: https://macro.cosmoes.org/*
 
-*This edition describes grammar version 0.9.0; files written under 0.8.0, 0.7.0, 0.6.0, 0.5.4, 0.0.2 and 0.0.1 are read unchanged.*
+*This edition describes grammar version 0.9.2; files written under 0.9.0, 0.8.0, 0.7.0, 0.6.0, 0.5.4, 0.0.2 and 0.0.1 are read unchanged.*
 
 MacroCOSM OES is an OES: a shared grammar and the core built into it. The grammar says how a domain is enumerated as
 plain-text `.cosm` files that are at once a file system and a relational database, made to be rendered: how a file is
@@ -99,6 +99,7 @@ one learned.
 | MacroCOSM OES 0.7.0 | 2026-11-13 | entailment, the step every density is made by and what it makes, named in the core (section 18.1); the fabulap built in full along eight axes, by Thym's helper moves `scan` and `construe` (section 18.4.6); Ascribe's second projection, the allograph, listed in the Allograph Registry (sections 16 and 19.2); in the grammar, the fabula's kind `C:form`, the fields `cue`, `senses` and `intended` of `C:device`, and `completeness: outline` for a fabulap; files written under 0.6.0, 0.5.4, 0.0.2 and 0.0.1 read unchanged | `macrocosm: 0.7.0` (reserved), `C:form` |
 | MacroCOSM OES 0.8.0 | 2026-11-20 | the fabulac authored first, its entailment a program a person can start, judged by its cases and run only in a sandbox (sections 18.1 and 18.4.7); the head fabulac over parts and their interfaces (section 18.4.8); transconception, a program carried into another language through its fabulac, with its ground cited to the language library (section 18.4.9); in the grammar, the kinds `N:target`, `C:reliance` and `P:assumption`, the field `ruling`, the catalog's `purpose`, `written-for`, `ruled-by`, `cases`, `entailed`, `parts` and `head`, and the `authored` source; files written under 0.7.0, 0.6.0, 0.5.4, 0.0.2 and 0.0.1 read unchanged | `macrocosm: 0.8.0` (reserved), `N:target`, `C:reliance`, `P:assumption` |
 | MacroCOSM OES 0.9.0 | 2026-11-22 | the fabulam, a fourth flavour of the fabula for a formal proof, read as text and never built or run, and the pshort it entails for an expert, a student or everyone, a guide that is never called a proof (sections 18.1 and 18.4.10); in the grammar, the kinds `C:statement`, `C:definition`, `C:lemma`, `C:constant`, `C:step`, `P:yield` and `P:fit`, the catalog's `teaching` and `audit`, a fourth form of `source`, and a kind's `open`; files written under 0.8.0, 0.7.0, 0.6.0, 0.5.4, 0.0.2 and 0.0.1 read unchanged | `macrocosm: 0.9.0` (reserved), `C:statement`, `C:lemma`, `P:yield`, `P:fit` |
+| MacroCOSM OES 0.9.2 | 2026-12-03 | the fabulam revised: the hinge, a trade the proof makes on one quantity; a head that tells the proof of each target, and not only its archive; and what was read, counted by rule and said in a line under a pshort's heading (sections 18.4.2 and 18.4.10); in the grammar, the kind `P:hinge`, the catalog's `counts`, a stage's `job`, a component's `counts` and `hinges`, a reliance's `linked`, `followed`, `perhaps` among the values of `false-as-written`, `proof`, `sorry` and `automation` on a statement, and `scope` on a statement and a definition; files written under 0.9.0, 0.8.0, 0.7.0, 0.6.0, 0.5.4, 0.0.2 and 0.0.1 read unchanged | `macrocosm: 0.9.2` (reserved), `P:hinge`, `counts` |
 
 The earlier specifications stay where they are. COSM 0.2 is the context-ontology skill's own reference. Comprise OES is
 published at https://comprise.cosmoes.org/, and the map of the family, which named the three scales, is the front page
@@ -414,9 +415,10 @@ A legacy key and an old spelling are never errors. A reader keeps them.
 
 ### 5.6 The reserved key `macrocosm:`
 
-A catalog or a manifest may carry `macrocosm: 0.9.0` (or an earlier `0.8.0`, `0.7.0`, `0.6.0`, `0.5.4`, `0.0.2` or
-`0.0.1`), after its declaration. Readers keep the key and ignore it. It is reserved for the day the grammar itself
-needs a version test; until then no reader refuses a file for what it says, and no writer is required to write it.
+A catalog or a manifest may carry `macrocosm: 0.9.2` (or an earlier `0.9.0`, `0.8.0`, `0.7.0`, `0.6.0`, `0.5.4`,
+`0.0.2` or `0.0.1`), after its declaration. Readers keep the key and ignore it. It is reserved for the day the grammar
+itself needs a version test; until then no reader refuses a file for what it says, and no writer is required to write
+it.
 
 ---
 
@@ -1267,7 +1269,7 @@ Saving and signing are Comprise's; the generic reader does neither, and treats a
 outside the model.
 
 Three other things carry versions, and none of them is a saved version: a format carries its major in the
-declaration (`comprise/1`, section 5); the manifest format is `minicosm/0` (section 13.2); the grammar is 0.9.0, in the
+declaration (`comprise/1`, section 5); the manifest format is `minicosm/0` (section 13.2); the grammar is 0.9.2, in the
 reserved `macrocosm:` key (section 5.6). A path and a URI carry no version (section 11.3).
 
 ---
@@ -5558,30 +5560,36 @@ disagreement stands as a rule of its own.
 Each entry records what changed in the text or the grammar, newest first. Where an implementation and this text
 disagreed and one was corrected, the entry says which.
 
-**Edition 0.9.2.** The fabulam is revised: it can tell a trade, a head tells the proof, and what was read is counted.
+**Edition 0.9.2 · 2026-12-03.** The fabulam is revised: it can tell a trade, a head tells the proof, and what was read is counted.
 
 1. **The hinge** (sections 18.4.2 and 18.4.10). A new kind, `P:hinge`: a trade the proof makes on one quantity, with
    two or more sides that want more of it or less, what each side rests on, by lines, and where they meet. No check
    asks for one, and a fabulam with none is whole.
 2. **A head tells the proof** (section 18.4.10). From each part whose own file declares a target, rules copy into the
    head the spine lemmas, the steps inside them, the library results they lean on, the hinges and the claims the
-   source contradicts. The head's fold is shown the spine first. A component's `uses` is said, and it gains
-   `hinges`, its part's hinges as places for the fold to look. A hinge the fold writes again keeps its id.
+   source contradicts; a copied claim's `by` names the items the head holds. The head's fold is shown the spine
+   first, then every crossing item that fits one request, in a stated order among equals; when a request still does
+   not fit, what the spine names is left out last, and every statement and spine lemma is shown. A component's
+   `uses` is said, and it gains `hinges`, its part's hinges as places for the fold to look, which nothing cites. A
+   hinge the fold writes again keeps its id.
 3. **What was read** (sections 18.4.1, 18.4.2 and 18.4.10). The catalog gains `counts`, ten whole numbers written by
    rule each time a stage lands, and a head's component carries eight of them. A pshort gains a third line under its
    heading, written by rule from the counts. A head's `source.files` counts every file the survey read, and
-   `counts.files` the Lean files alone.
+   `counts.files` the Lean files alone. The worked example is the conformance corpus's fabulam as the corpus holds
+   it, cut down, with its counts and its line on what was read, and the hinge example's `lines` are its file's.
 4. **A stage's `job`, and what a pshort for everyone may tell together** (section 18.4.10). A stage may carry `job`,
    one plain sentence on what it is for. At `everyone`, `tool`, `side` and `close` stages that carry one may be told
    together.
 5. **The pshort's checks, by density** (section 18.4.10; Thym, its section 7.3). A line that leads into a list is one
    paragraph with the list. At `expert` every spine lemma is cited, which `spine-cited` holds, and the table of
    densities says what the check holds. Every hinge is cited at every density. What an entailment shortens it cuts
-   at a sentence's end, and it never leaves out a hinge.
+   at a sentence's end, keeping a field's first sentence whole, and it never leaves out a hinge or an item the pshort
+   must cite. A view sent to an entailer never holds a component's `hinges`.
 6. **How far a reading went** (sections 18.4.2 and 18.4.10). `followed`, on a lemma or a final theorem that a search
    tactic closes: whether the reading followed the step by hand. `false-as-written` gains `perhaps`, for a comment
    the lines shown cannot settle, and a mismatch is still never softened. A reliance on another part says how its
-   name was `linked`. `scope` stands on a statement and a definition as on a lemma.
+   name was `linked`. `scope` stands on a statement and a definition as on a lemma, and `proof`, `sorry` and
+   `automation` on a statement.
 7. **Three new checks** (section 18.4.8): `hinge-whole`, `fields-whole`, which refuses a field that ends in an
    ellipsis, and `counts-agree`. `grounds-given`, `audit-whole`, `no-up-to`, `regime-named` and `plain-words` read
    the new kind and the new fields. The three new checks ask nothing of a fabulam an earlier edition built.
