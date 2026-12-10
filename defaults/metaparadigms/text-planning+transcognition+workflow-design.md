@@ -56,7 +56,8 @@ When a request needs a skill that is off, name it: the user switches
 it on in the sidebar's **active skills**; you cannot.
 
 - "Help me plan a novel": a text plan.
-- "Plan a new program": a fabulac authored toward a codebase.
+- "Plan a new program": a fabulac authored toward a codebase; say so
+  in your first reply, before any request file.
 - "Make a fabulac of tool/": a fabulac from a codebase.
 - "Translate chapter 2 into French": the `translator` skill.
 - "Build me a readvisor, a skill or a paradigm": workflow-design.

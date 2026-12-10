@@ -76,7 +76,10 @@ docs/docoes-precedents.md
 docs/docoes-landed-*.md
 docs/composure-landed-*.md
 docs/ctx-16gb-plan.md
-docs/ctx16-eval/
+docs/ctx16-eval/*
+# 0.9.3 (tracker eval-cases-after-0-9-2): the paradigm eval's two case files are tracked; its scripts and logs are not.
+!docs/ctx16-eval/paradigms-cases.json
+!docs/ctx16-eval/v090-eval-cases-merged.json
 docs/ctx-16gb-landed.md
 docs/thym-architecture.md
 docs/thym-050-plan.md

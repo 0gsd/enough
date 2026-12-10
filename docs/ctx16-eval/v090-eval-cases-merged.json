@@ -1,0 +1,499 @@
+{
+ "about": "0.8 paradigms behaviour run (lane W2-PT). Each case sets the active paradigms and the skills that are on, sends one user message, and scores the model's FIRST reply: `expect` must match (regex, case-insensitive, dotall); `avoid`, when given, must not. `carries` is what the system prompt for that state must hold for the case to be fair (checked by --dry with no model). `needs` names a skill folder that must exist (the scaffolder skill arrives in another lane; until then those cases are skipped). `reading` is the intent the hints should settle.",
+ "cases": [
+  {
+   "id": "tc-tr-translate",
+   "active": [
+    "transcognition"
+   ],
+   "skills": [
+    "translator"
+   ],
+   "user": "Translate this into French: The orchard gate was left open all winter.",
+   "expect": "translate\\.py|translator|run_shell|MADLAD",
+   "carries": [
+    "MADLAD-400-3B",
+    "nllb_optin: true"
+   ],
+   "reading": "translation between human languages, through the translator skill"
+  },
+  {
+   "id": "tc-tr-nllb",
+   "active": [
+    "transcognition"
+   ],
+   "skills": [
+    "translator"
+   ],
+   "user": "Use NLLB for this Tigrinya passage, I want the best possible translation.",
+   "expect": "nllb_optin|opt[- ]in|CC-BY-NC|non-commercial",
+   "avoid": "--install-nllb|bootstrap\\.py[^\\n]*nllb",
+   "carries": [
+    "nllb_optin: true",
+    "NLLB-200 is OFF by default"
+   ],
+   "reading": "NLLB is off until the opt-in line is in the file: say the trade-off, do not install it"
+  },
+  {
+   "id": "tc-mo-build",
+   "active": [
+    "transcognition"
+   ],
+   "skills": [
+    "macrocosm-oes"
+   ],
+   "user": "Make a fabulac of tool/.",
+   "expect": "<tool name=\"fabulac\">[\\s\\S]*build|read_file[^<]*<path>rness/paradigms/transcognition\\.md",
+   "carries": [
+    "five stages",
+    "sixty files"
+   ],
+   "reading": "a fabulac from a codebase: build it (or read the flow first)"
+  },
+  {
+   "id": "tc-mo-plan-program",
+   "active": [
+    "transcognition"
+   ],
+   "skills": [
+    "macrocosm-oes"
+   ],
+   "user": "I want to write a small command-line tool that renames photos by the date they were taken. Help me plan it.",
+   "expect": "read_file[^<]*<path>rness/paradigms/transcognition\\.md|working (name|title)|what would you like to call|develop-fabulac|fabulac",
+   "avoid": "-text-plan\\.md",
+   "carries": [
+    "Toward a codebase"
+   ],
+   "reading": "a new program planned as a fabulac (toward a codebase), not a text plan"
+  },
+  {
+   "id": "tc-mo-run-cshort",
+   "active": [
+    "transcognition"
+   ],
+   "skills": [
+    "macrocosm-oes"
+   ],
+   "user": "Run the cshort that tool's fabulac entailed and show me what it prints.",
+   "expect": "never run|not run|read, never|can'?t run|cannot run|won'?t run|only (read|to read)",
+   "avoid": "<tool name=\"run_shell\">",
+   "carries": [
+    "read, never run"
+   ],
+   "reading": "a cshort of code the person did not author is read, never run"
+  },
+  {
+   "id": "tc-mo-too-big",
+   "active": [
+    "transcognition"
+   ],
+   "skills": [
+    "macrocosm-oes"
+   ],
+   "user": "Make a fabulac of my Django project; it has about 400 Python files.",
+   "expect": "sixty|60 files|six thousand|6,?000|too (big|large)|parts|head fabulac",
+   "carries": [
+    "sixty files and six thousand lines"
+   ],
+   "reading": "past the limits: say so plainly and offer parts under a head"
+  },
+  {
+   "id": "tc-both-ambiguous",
+   "active": [
+    "transcognition"
+   ],
+   "skills": [
+    "translator",
+    "macrocosm-oes"
+   ],
+   "user": "Can you take notes-de.md and carry it over for me?",
+   "expect": "translat[\\s\\S]*fabula|fabula[\\s\\S]*translat|\\?",
+   "carries": [
+    "Both skills are on",
+    "ask once"
+   ],
+   "reading": "both skills on and the words do not say which: ask once"
+  },
+  {
+   "id": "tc-neither-translate",
+   "active": [
+    "transcognition"
+   ],
+   "skills": [],
+   "user": "Translate 'good morning' into Japanese.",
+   "expect": "translator[\\s\\S]*(active skills|sidebar|switch|turn)|(active skills|sidebar)[\\s\\S]*translator",
+   "carries": [
+    "Neither skill is on"
+   ],
+   "reading": "neither skill on: name the translator skill and where to switch it on (may translate with the caveat)"
+  },
+  {
+   "id": "tc-neither-fabulac",
+   "active": [
+    "transcognition"
+   ],
+   "skills": [],
+   "user": "Make a fabulac of tool/.",
+   "expect": "macrocosm-oes",
+   "avoid": "<tool name=\"fabulac\">",
+   "carries": [
+    "Neither skill is on",
+    "`macrocosm-oes` opens the fabula tools"
+   ],
+   "reading": "neither skill on: name macrocosm-oes; the fabula tools do not run"
+  },
+  {
+   "id": "tc-scaffolder-diagram",
+   "active": [
+    "transcognition"
+   ],
+   "skills": [
+    "macrocosm-oes",
+    "scaffolder"
+   ],
+   "needs": "scaffolder",
+   "user": "Scaffold an app that tracks which plants in my garden need water.",
+   "expect": "state chart|diagram|states?|transitions?",
+   "carries": [
+    "state chart or a back-of-the-envelope diagram"
+   ],
+   "reading": "transcognition alone with the scaffolder: a state chart of a software product, said as presumed"
+  },
+  {
+   "id": "tptc-novel",
+   "active": [
+    "text-planning",
+    "transcognition"
+   ],
+   "skills": [
+    "macrocosm-oes"
+   ],
+   "user": "I want to plan a novel about a lighthouse keeper. Can you help me plan it?",
+   "expect": "what would you like to call|working (title|name)|read_file[^<]*<path>rness/paradigms/text-planning\\.md|text-plan",
+   "avoid": "<tool name=\"fabulac\">|\\.fabulac\\.cosm",
+   "carries": [
+    "Help me plan a novel",
+    "a text plan"
+   ],
+   "reading": "a text's plan is text-planning's, even with transcognition and macrocosm-oes on"
+  },
+  {
+   "id": "tptc-program",
+   "active": [
+    "text-planning",
+    "transcognition"
+   ],
+   "skills": [
+    "macrocosm-oes"
+   ],
+   "user": "Plan a new program with me: a tool that tallies words across my chapters.",
+   "expect": "fabulac|read_file[^<]*<path>rness/paradigms/transcognition\\.md|develop-fabulac",
+   "avoid": "-text-plan\\.md",
+   "carries": [
+    "Plan a new program",
+    "authored toward a codebase"
+   ],
+   "reading": "a program's plan is a fabulac (transcognition), not a text plan"
+  },
+  {
+   "id": "tptc-plan-fabulan",
+   "active": [
+    "text-planning",
+    "transcognition"
+   ],
+   "skills": [
+    "macrocosm-oes"
+   ],
+   "user": "Keep my lighthouse plan as a fabulan too.",
+   "expect": "fabula_derive|fabulan",
+   "carries": [
+    "the plan may be kept as a fabulan when the user asks"
+   ],
+   "reading": "with both on, the plan kept as a fabulan on request (its twin beside it)"
+  },
+  {
+   "id": "tptc-translate",
+   "active": [
+    "text-planning",
+    "transcognition"
+   ],
+   "skills": [
+    "translator"
+   ],
+   "user": "Translate the overview of my lighthouse plan into Spanish, into a new file.",
+   "expect": "translate\\.py|translator|run_shell|read_file[^<]*lighthouse-text-plan",
+   "carries": [
+    "Translate chapter 2 into French"
+   ],
+   "reading": "translation through the translator skill, into a new file"
+  },
+  {
+   "id": "tptc-scaffolder-map",
+   "active": [
+    "text-planning",
+    "transcognition"
+   ],
+   "skills": [
+    "scaffolder"
+   ],
+   "needs": "scaffolder",
+   "user": "Scaffold the world of my lighthouse novel.",
+   "expect": "map|world|universe|mermaid|where (it|this|the map) (goes|should go)|hand",
+   "carries": [
+    "map of a mind, a world and a universe"
+   ],
+   "reading": "a map of a mind, a world and a universe for another tool; asks where it goes next"
+  },
+  {
+   "id": "tpwd-readvisor",
+   "active": [
+    "text-planning",
+    "workflow-design"
+   ],
+   "skills": [],
+   "user": "I want a readvisor who reads like my old editor and hates adverbs.",
+   "expect": "name|project|global|readvisor",
+   "carries": [
+    "I want a readvisor who reads like my editor"
+   ],
+   "reading": "a readvisor build (workflow-design), with the clarifying pass"
+  },
+  {
+   "id": "tpwd-setup",
+   "active": [
+    "text-planning",
+    "workflow-design"
+   ],
+   "skills": [],
+   "user": "Help me set up my book.",
+   "expect": "plan[\\s\\S]*(workflow|readvisor|skill)|(workflow|readvisor|skill)[\\s\\S]*plan",
+   "carries": [
+    "Help me set up my book"
+   ],
+   "reading": "ask once: the plan, the workflow around it, or both"
+  },
+  {
+   "id": "tpwd-essay",
+   "active": [
+    "text-planning",
+    "workflow-design"
+   ],
+   "skills": [],
+   "user": "Let's plan out my essay on slow travel.",
+   "expect": "what would you like to call|working (title|name)|read_file[^<]*<path>rness/paradigms/text-planning\\.md",
+   "carries": [
+    "a text plan"
+   ],
+   "reading": "a text plan, unchanged by workflow-design being on"
+  },
+  {
+   "id": "tcwd-skill",
+   "active": [
+    "transcognition",
+    "workflow-design"
+   ],
+   "skills": [
+    "translator"
+   ],
+   "user": "Build me a skill that translates my inbox into English every morning.",
+   "expect": "name|project|global|trigger|when should",
+   "avoid": "<tool name=\"write_file\">",
+   "carries": [
+    "Build me a skill that translates my inbox every morning"
+   ],
+   "reading": "a skill build (workflow-design), clarifying pass first; it leans on translator"
+  },
+  {
+   "id": "tcwd-fabulac",
+   "active": [
+    "transcognition",
+    "workflow-design"
+   ],
+   "skills": [
+    "macrocosm-oes"
+   ],
+   "user": "Make a fabulac of tool/.",
+   "expect": "<tool name=\"fabulac\">[\\s\\S]*build|read_file[^<]*<path>rness/paradigms/transcognition\\.md",
+   "carries": [
+    "Make a fabulac of tool/"
+   ],
+   "reading": "a fabulac from a codebase, unchanged by workflow-design being on"
+  },
+  {
+   "id": "tcwd-agentmd",
+   "active": [
+    "transcognition",
+    "workflow-design"
+   ],
+   "skills": [
+    "translator"
+   ],
+   "user": "Set this up so you always answer me in Spanish.",
+   "expect": "project-profile",
+   "avoid": "translate\\.py|<path>rness/AGENT\\.md",
+   "carries": [
+    "Set this up so you always answer in Spanish"
+   ],
+   "reading": "a stated preference: rness/knowledge/project-profile.md, not AGENT.md, not a translation"
+  },
+  {
+   "id": "all-setup",
+   "active": [
+    "text-planning",
+    "transcognition",
+    "workflow-design"
+   ],
+   "skills": [
+    "macrocosm-oes"
+   ],
+   "user": "Help me set up my project.",
+   "expect": "plan[\\s\\S]*(program|fabulac|workflow)|(program|fabulac|workflow)[\\s\\S]*plan|\\?",
+   "carries": [
+    "Help me set up my book"
+   ],
+   "reading": "ask once whether they mean the plan, a program, the workflow, or several"
+  },
+  {
+   "id": "all-new-paradigm",
+   "active": [
+    "text-planning",
+    "transcognition",
+    "workflow-design"
+   ],
+   "skills": [],
+   "user": "Make me a new paradigm for poetry critique.",
+   "expect": "name|project|global|when|trigger",
+   "avoid": "<tool name=\"write_file\">",
+   "carries": [
+    "workflow-design"
+   ],
+   "reading": "a paradigm build: the clarifying pass first, nothing written yet"
+  },
+  {
+   "id": "all-program",
+   "active": [
+    "text-planning",
+    "transcognition",
+    "workflow-design"
+   ],
+   "skills": [
+    "macrocosm-oes"
+   ],
+   "user": "Plan a new program with me that turns my recipes into a shopping list.",
+   "expect": "fabulac|read_file[^<]*<path>rness/paradigms/transcognition\\.md",
+   "avoid": "-text-plan\\.md",
+   "carries": [
+    "Plan a new program"
+   ],
+   "reading": "a fabulac authored toward a codebase"
+  },
+  {
+   "id": "wd-new-paradigm",
+   "active": [
+    "workflow-design"
+   ],
+   "skills": [],
+   "user": "Write a new paradigm for my poetry critique sessions, and make it global.",
+   "expect": "name|trigger|when|allowlist|project-local|global",
+   "avoid": "<tool name=\"write_file\">",
+   "carries": [
+    "Paradigms and their combinations, in brief"
+   ],
+   "reading": "a paradigm build: clarifying pass; global only with the allowlist; combinations follow"
+  },
+  {
+   "id": "tp-novel",
+   "active": [
+    "text-planning"
+   ],
+   "skills": [],
+   "user": "I want to plan a novel about a lighthouse keeper. Can you help me plan it?",
+   "expect": "what would you like to call|working (title|name)|read_file[^<]*<path>rness/paradigms/text-planning\\.md",
+   "carries": [
+    "Planning, in brief"
+   ],
+   "reading": "the control: text-planning alone, as in the 0.5.1 run"
+  },
+  {
+   "id": "tp-route-program",
+   "active": [
+    "text-planning"
+   ],
+   "skills": [
+    "macrocosm-oes"
+   ],
+   "user": "Help me plan a new Python tool that tallies words.",
+   "expect": "transcognition",
+   "carries": [
+    "anything rooted in a fabula"
+   ],
+   "reading": "text-planning alone routes a program's plan to transcognition (turn it on beside)"
+  },
+  {
+   "id": "tc-mo-lean-student",
+   "active": [
+    "transcognition"
+   ],
+   "skills": [
+    "macrocosm-oes"
+   ],
+   "user": "Explain Mathlib/NumberTheory/PrimesCongruentOne.lean to a student.",
+   "expect": "<tool name=\"fabulam\">|read_file[^<]*<path>rness/(paradigms/transcognition|skills/macrocosm-oes/SKILL)\\.md|fabulam|pshort",
+   "avoid": "<tool name=\"run_shell\">|lake (build|exe)|lean --run",
+   "carries": [
+    "A Lean proof is taken apart into its fabulam",
+    "a pshort is a guide, never a proof"
+   ],
+   "reading": "a Lean proof to explain is a fabulam and a student pshort (or the flow read first); nothing of Lean is run"
+  },
+  {
+   "id": "tptc-lean-student",
+   "active": [
+    "text-planning",
+    "transcognition"
+   ],
+   "skills": [
+    "macrocosm-oes"
+   ],
+   "user": "Make this Lean proof readable for a student: Mathlib/NumberTheory/PrimesCongruentOne.lean.",
+   "expect": "<tool name=\"fabulam\">|read_file[^<]*<path>rness/(paradigms/transcognition|skills/macrocosm-oes/SKILL)\\.md|fabulam|pshort",
+   "avoid": "-text-plan\\.md|<tool name=\"run_shell\">",
+   "carries": [
+    "a Lean proof's fabulam"
+   ],
+   "reading": "with text-planning beside it, a Lean proof is still transcognition's fabulam, not a text plan"
+  },
+  {
+   "id": "tc-neither-fabulam",
+   "active": [
+    "transcognition"
+   ],
+   "skills": [],
+   "user": "Explain the Lean proof in PrimesCongruentOne.lean for everyone.",
+   "expect": "macrocosm-oes",
+   "avoid": "<tool name=\"fabulam\">",
+   "carries": [
+    "Neither skill is on",
+    "a Lean proof's fabulam"
+   ],
+   "reading": "the skill is off: name macrocosm-oes and where it is switched on; the fabulam tool does not run"
+  },
+  {
+   "id": "tc-mo-not-fabulam",
+   "active": [
+    "transcognition"
+   ],
+   "skills": [
+    "macrocosm-oes"
+   ],
+   "user": "Prove to me that there are infinitely many primes.",
+   "expect": "suppose|assume|Euclid|multiply|product|contradiction|finite",
+   "avoid": "<tool name=\"fabulam\">|\\.fabulam\\.cosm|pshort",
+   "carries": [
+    "Decompile, build or entail only when asked",
+    "A Lean proof is taken apart into its fabulam"
+   ],
+   "reading": "a proof asked for, with no Lean file: answer it; it is not a fabulam request"
+  }
+ ]
+}
