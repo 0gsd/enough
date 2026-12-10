@@ -456,10 +456,7 @@ def build_router(*, project_dir: Path, llm_url: str | None, jobs: Any,
             raise HTTPException(400, "mode is model, rules, or left out")
         if want == "rules":
             return "rules", "asked", True
-        try:
-            mode, why = await canon_mode(route)
-        except TypeError:
-            mode, why = await canon_mode()
+        mode, why = await (canon_mode(route) if _thym_api.takes_route(canon_mode) else canon_mode())
         if want == "model" and mode != "model":
             raise HTTPException(409, f"no model is running ({why})")
         return mode, why, False

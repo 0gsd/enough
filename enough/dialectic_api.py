@@ -942,10 +942,7 @@ def build_router(*, project_dir: Path, llm_url: str | None, jobs: Any,
         if want == "rules":
             mode, why, scaffolds = "rules", "asked", True
         else:
-            try:
-                mode, why = await canon_mode(route)
-            except TypeError:
-                mode, why = await canon_mode()
+            mode, why = await (canon_mode(route) if _thym_api.takes_route(canon_mode) else canon_mode())
             scaffolds = mode != "model"
             if want == "model" and mode != "model":
                 raise HTTPException(409, f"no model is running ({why})")

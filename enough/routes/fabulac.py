@@ -20,6 +20,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from .. import api_promise as _promise
 from .. import fabulac_first as _ff
+from .. import thym_api as _thym_api
 from .. import thym_host as _host
 from .common import AppContext
 
@@ -56,10 +57,7 @@ async def decide_mode(canon_mode: Callable, body: dict, route: str) -> tuple[str
         raise HTTPException(400, "mode is model, rules, or left out")
     if want == "rules":
         return "rules", "asked"
-    try:
-        mode, why = await canon_mode(route)
-    except TypeError:
-        mode, why = await canon_mode()
+    mode, why = await (canon_mode(route) if _thym_api.takes_route(canon_mode) else canon_mode())
     if want == "model" and mode != "model":
         raise HTTPException(409, f"no model is running ({why})")
     return mode, why

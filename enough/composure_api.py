@@ -590,6 +590,7 @@ def build_scaffold_router(
     from . import scaffold_check as _check
     from . import scaffold_export as _export
     from . import scaffolder as _sc
+    from .thym_api import takes_route
 
     router = APIRouter()
 
@@ -714,10 +715,7 @@ def build_scaffold_router(
         if want == "rules":
             mode, why = "rules", ""
         else:
-            try:
-                mode, why = await canon_mode(route)
-            except TypeError:
-                mode, why = await canon_mode()
+            mode, why = await (canon_mode(route) if takes_route(canon_mode) else canon_mode())
             if want == "model" and mode != "model":
                 raise HTTPException(409, f"no model is answering ({why})")
         complete = _complete_for(route) if mode == "model" else None
