@@ -39,6 +39,91 @@ def check_llm_reachable(base_url: str, timeout: float = 3.0) -> tuple[bool, str]
     return False, f"unexpected status {r.status_code}"
 
 
+# ---------------------------------------------------------------------------
+# Gemma 4's thinking, split by enough (0.9.3, tracker `gemma-reasoning-split`).
+#
+# llama-server's own reasoning split (its default `reasoning_format`) loses
+# what Gemma 4 12B writes after an empty second thought channel: in the 0.9.2
+# model run about half of the 12B's turns ran to the token budget with no
+# delta at all after the thinking (docs/v092-landed-E.md, "Found on the way"
+# 1). Asked for the raw output (`reasoning_format: none`), the same turns end
+# `<channel|><|channel>thought\n<channel|><|tool_call>call:read_file{...}`.
+# So for Gemma 4 enough asks for the raw output and drops every
+# `<|channel>thought ... <channel|>` span itself, as the text streams in.
+# ---------------------------------------------------------------------------
+
+#: The Gemma 4 families whose thinking enough splits itself (the registry's `family`).
+RAW_THOUGHT_FAMILIES = frozenset({"gemma-4"})
+
+THOUGHT_OPEN = "<|channel>thought"
+THOUGHT_CLOSE = "<channel|>"
+
+
+def _held_prefix(text: str, marker: str) -> int:
+    """How many characters at the end of `text` could be the start of `marker` (held back until the next chunk)."""
+    for k in range(min(len(text), len(marker) - 1), 0, -1):
+        if marker.startswith(text[-k:]):
+            return k
+    return 0
+
+
+class ThoughtFilter:
+    """Drops Gemma 4's `<|channel>thought ... <channel|>` spans from a stream of text chunks, wherever the chunks
+    cut. `feed(chunk)` gives `(visible, thinking)`: the text to keep so far, and whether this chunk held any
+    thinking (the model is working, though nothing is visible). `finish()` gives what was held back at the end; a
+    thought never closed (the budget ran out inside it) is dropped whole. Other channels and every other token are
+    left as written. The visible text loses the whitespace before its first character (the split's own way)."""
+
+    def __init__(self) -> None:
+        self._pending = ""
+        self._in_thought = False
+        self._started = False
+
+    def _visible(self, text: str) -> str:
+        if not self._started:
+            text = text.lstrip()
+            self._started = bool(text)
+        return text
+
+    def feed(self, chunk: str) -> tuple[str, bool]:
+        self._pending += chunk
+        out: list[str] = []
+        thinking = False
+        while True:
+            if self._in_thought:
+                thinking = True
+                i = self._pending.find(THOUGHT_CLOSE)
+                if i < 0:
+                    k = _held_prefix(self._pending, THOUGHT_CLOSE)
+                    self._pending = self._pending[len(self._pending) - k:] if k else ""
+                    break
+                self._pending = self._pending[i + len(THOUGHT_CLOSE):]
+                self._in_thought = False
+                continue
+            i = self._pending.find(THOUGHT_OPEN)
+            if i >= 0:
+                out.append(self._visible(self._pending[:i]))
+                self._pending = self._pending[i + len(THOUGHT_OPEN):]
+                self._in_thought = thinking = True
+                continue
+            k = _held_prefix(self._pending, THOUGHT_OPEN)
+            cut = len(self._pending) - k
+            out.append(self._visible(self._pending[:cut]))
+            self._pending = self._pending[cut:]
+            break
+        return "".join(out), thinking
+
+    def finish(self) -> str:
+        rest, self._pending = self._pending, ""
+        return "" if self._in_thought else self._visible(rest)
+
+
+def split_thought(text: str) -> str:
+    """The whole-text form of `ThoughtFilter`: `text` without its thought spans."""
+    f = ThoughtFilter()
+    return f.feed(text)[0] + f.finish()
+
+
 async def stream_chat(
     base_url: str,
     messages: list[dict[str, str]],
@@ -49,6 +134,8 @@ async def stream_chat(
     stop: list[str] | None = None,
     include_reasoning: bool = False,
     usage_sink: dict[str, int] | None = None,
+    raw_thought: bool = False,
+    heartbeat: bool = False,
 ) -> AsyncIterator[str]:
     """Stream assistant content chunks from llama-server.
 
@@ -57,6 +144,16 @@ async def stream_chat(
     dropped by default — it's emitted on a separate channel precisely because
     clients are expected to treat it as internal. Set `include_reasoning=True`
     if you want to surface it.
+
+    0.9.3: `raw_thought=True` (Gemma 4, `RAW_THOUGHT_FAMILIES`) asks
+    llama-server for the raw output (`reasoning_format: none`) and drops the
+    thought spans here (`ThoughtFilter`), so what the model writes after an
+    empty thought is kept. `heartbeat=True` yields an empty string for a
+    chunk that held only thinking (a `reasoning_content` delta, or a dropped
+    thought span): the model is working, nothing is visible. A caller that
+    times silence (server.py's inactivity timeout) counts it as activity and
+    shows nothing. With `include_reasoning=True` the thinking is yielded as
+    text instead, as before (and in raw mode the spans are then left in).
 
     If `usage_sink` is passed, llama-server is asked (via `stream_options`)
     to include the final `usage` object on the stream's terminal chunk; we
@@ -86,6 +183,9 @@ async def stream_chat(
         payload["max_tokens"] = max_tokens
     if stop:
         payload["stop"] = stop
+    thoughts = ThoughtFilter() if raw_thought and not include_reasoning else None
+    if raw_thought:
+        payload["reasoning_format"] = "none"
 
     async with client.stream("POST", url, json=payload, timeout=None) as resp:
         if resp.status_code >= 400:
@@ -118,15 +218,27 @@ async def stream_chat(
             except (KeyError, IndexError):
                 continue
             delta = choice.get("delta") or {}
-            if include_reasoning and (rc := delta.get("reasoning_content")):
+            rc = delta.get("reasoning_content")
+            if include_reasoning and rc:
                 yield rc
+            elif heartbeat and rc:
+                yield ""
             if (c := delta.get("content")):
-                yield c
+                if thoughts is None:
+                    yield c
+                else:
+                    visible, thinking = thoughts.feed(c)
+                    if visible:
+                        yield visible
+                    elif thinking and heartbeat:
+                        yield ""
             # Don't break on finish_reason — llama-server sends the
             # `usage` chunk *after* the finish_reason chunk when
             # stream_options.include_usage is set, and breaking early
             # would silently drop the token counts. [DONE] (above) is
             # the authoritative terminator.
+        if thoughts is not None and (rest := thoughts.finish()):
+            yield rest
 
 
 # ---------------------------------------------------------------------------

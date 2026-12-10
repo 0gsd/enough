@@ -39,7 +39,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import agent_free as _agent_free
 from .wikisink import config as _wikisink_config
-from .llm import LLMError, stream_chat
+from .llm import RAW_THOUGHT_FAMILIES, LLMError, stream_chat
 from . import cloud as _cloud
 from . import canon as _canon
 from . import retired_names as _retired_names
@@ -252,6 +252,21 @@ DEFAULT_MAX_TOOL_ITERS = 50
 # spinning forever. Hit the limit and the user gets a real error message,
 # not silence.
 LLM_STREAM_INACTIVITY_TIMEOUT = 180.0
+# 0.9.3: the model's thinking (a reasoning delta, or a Gemma 4 thought span
+# enough drops itself) counts as activity: `stream_chat(heartbeat=True)`
+# yields an empty chunk for it. Prefill is still silence.
+
+
+def _model_family(model_id: str | None) -> str | None:
+    """The registry's `family` for a model slot (`gemma-4` for g40-12), or None."""
+    if not model_id:
+        return None
+    try:
+        spec = (_models.load_registry().get("models") or {}).get(model_id) or {}
+    except Exception:  # noqa: BLE001 — a missing registry never stops a turn
+        return None
+    fam = spec.get("family")
+    return fam if isinstance(fam, str) else None
 
 
 # ---------------------------------------------------------------------------
@@ -1134,8 +1149,11 @@ async def _drive_message(
                 messages, client=client, usage_sink=usage_sink,
             )
         else:
+            # 0.9.3: Gemma 4's thinking is split by enough (llm.ThoughtFilter), and thinking counts as activity for
+            # the inactivity timeout below (an empty chunk: nothing to show, the model is working).
             agen = stream_chat(
                 session.llm_url, messages, client=client, usage_sink=usage_sink,
+                raw_thought=_model_family(_active_model) in RAW_THOUGHT_FAMILIES, heartbeat=True,
             )
         stopped_at_tool = False
         try:
@@ -1153,6 +1171,8 @@ async def _drive_message(
                     )
                 except StopAsyncIteration:
                     break
+                if not chunk:
+                    continue  # thinking: the timer starts again, nothing to show
                 buffer += chunk
                 await session.emit("token", {"text": chunk})
                 end = first_tool_call_end(buffer)
