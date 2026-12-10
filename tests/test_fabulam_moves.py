@@ -706,7 +706,7 @@ def test_parse_hinges_takes_a_whole_hinge_and_refuses_each_thing_hinge_whole_wou
 
 def test_the_signals_say_where_to_look_for_a_hinge_and_never_that_there_is_one():
     assert P.hinge_signals([_lemma("a", "1-2")]) == [
-        "none: the proof chooses nothing, fixes no constant and speaks of no size"]
+        "none: the proof chooses nothing, fixes no constant, carries no field and speaks of no size"]
     items = [{"id": "P:yield/y", "type": "yield", "chooses": [{"what": "the point b", "where": "C:lemma/a"}],
               "regime": {"as": "n grows"}},
              {"id": "C:constant/c", "type": "constant", "name": "The factor 3", "where": ["C:lemma/a"]}]

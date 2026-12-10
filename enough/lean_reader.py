@@ -1456,8 +1456,10 @@ def reach(g: dict, targets: Any = None) -> dict:
     """From the targets down (design 4.2): for each declaration `reached` (`yes`, `perhaps`, `no`), `depth` (the
     least number of steps from a target) and `carries` (how many reached declarations every chain from a target
     meets only through it: its subtree in the dominator tree, itself aside); and the rule's candidates, by
-    `carries`. With no targets given, the targets by rule (design 1.1) of the files no other file of the set
-    imports. Gives `{ok, targets, target-by, unknown, reached, decls, candidates, files}`."""
+    `carries`. `perhaps` is an instance, or a declaration with one of `PERHAPS_ATTRIBUTES`, in a file the targets'
+    files can see, and whatever such an instance names that no target reaches, and so on down from it (0.9.3).
+    With no targets given, the targets by rule (design 1.1) of the files no other file of the set imports. Gives
+    `{ok, targets, target-by, unknown, reached, decls, candidates, files}`."""
     if not isinstance(g, dict) or not g.get("ok"):
         return {"ok": None, "why": "no graph to reach over"}
     decls: dict[str, dict] = g.get("decls") or {}
@@ -1531,6 +1533,18 @@ def reach(g: dict, targets: Any = None) -> dict:
             out[k] = {"reached": "perhaps", "depth": None, "carries": 0}
         else:
             out[k] = {"reached": "no", "depth": None, "carries": 0}
+    # 0.9.3: what an instance of that kind names is perhaps reached too, and so on down from it. Lean finds an
+    # instance by its type and never by a name, so a lemma that only an unnamed instance names was `no`: nobody
+    # read it, and the proof may rest on it. It passes on from an instance only: a lemma that carries one of the
+    # attributes is itself what a search tactic may use, and what its own proof names is read when a target
+    # names it.
+    todo = [k for k, r in out.items() if r["reached"] == "perhaps" and decls[k].get("kind") == "instance"]
+    while todo:
+        u = todo.pop()
+        for v in uses.get(u) or []:
+            if v in out and out[v]["reached"] == "no":
+                out[v] = {"reached": "perhaps", "depth": None, "carries": 0}
+                todo.append(v)
     n = len(reached)
     cands = []
     for k in reached:
