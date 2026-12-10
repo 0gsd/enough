@@ -142,11 +142,14 @@ def test_the_bare_browser_sees_the_plec_in_brackets_and_a_dashed_border(scaf: Pa
 def _older_enough():
     """enough's composure.py as it was before the scaffold, imported beside
     today's. Skipped where the history is not there (a shallow clone)."""
+    src = None
     try:
         src = subprocess.run(
             ["git", "show", f"{BEFORE_SCAFFOLD}:enough/composure.py"],
             cwd=REPO, capture_output=True, text=True, check=True).stdout
     except (OSError, subprocess.CalledProcessError):
+        pass
+    if src is None:
         pytest.skip(f"git history to {BEFORE_SCAFFOLD} is not available")
     name = "enough._composure_before_scaffold"
     spec = importlib.util.spec_from_loader(name, loader=None)
