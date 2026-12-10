@@ -461,10 +461,13 @@ def test_a_head_that_tells_its_proof_fits_an_entailment_by_four_more_cuts_and_lo
     assert left == [] and "in-a-part" not in whole_view     # a part's hinge on a component is never an entailer's
     monkeypatch.setattr(P, "PSHORT_CHARS", 1)
     text, left = P.pshort_view(cat, items)
-    assert len(left) == 12 and left[8:] == [
+    assert len(left) == 14 and left[8:] == [
         "each part's by-rule summary and its lists of stages and counts", "the steps a head took from its parts",
         "each stage's list of steps and its obvious way",
-        "every says, plain, why, method and summary past 160 characters, held to its whole sentences"]
+        "every says, plain, why, method and summary past 160 characters, held to its whole sentences",
+        # 0.9.3: two more, for a head that is still past one request (tests/test_fabulam_093.py)
+        "the library results a head took from its parts",
+        "the definitions and lemmas no stage names, the spine lemmas kept"]
     rows = {r["id"]: r for r in mc.yaml_load(text)["items"]}
     must = set(P.must_cite(cat, items, "expert")) | set(P.must_cite(cat, items, "everyone"))
     assert must <= set(rows) and {"C:lemma/own"} | {x["id"] for x in lemmas} <= must

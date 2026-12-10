@@ -161,6 +161,34 @@ class RequestTooLarge(MoveError):
     check = "request"
 
 
+#: How many faults of one answer a refusal says, at most: the first, and the others under it.
+FAULTS_TOLD = 24
+
+
+class Faults(ValueError):
+    """Every fault found in one answer (0.9.3). An answer was refused with its first fault alone, so an answer
+    with three was asked three times. The words lead with the first fault, as they always did (the rules that
+    mend an answer after the last try read the start), and say each other one on a line of its own, so that a
+    model asked again mends them all at once. `faults` holds them, each once, in the order they were found."""
+
+    def __init__(self, faults: list[str]):
+        self.faults = list(dict.fromkeys(str(f).strip() for f in faults if str(f).strip()))
+        super().__init__(told_faults(self.faults))
+
+
+def told_faults(faults: list[str]) -> str:
+    """One fault as it is; several as the first, then `Also: ` and the next on each line after it."""
+    shown, more = faults[:FAULTS_TOLD], len(faults) - FAULTS_TOLD
+    return "\n".join([shown[0]] + [f"Also: {f}" for f in shown[1:]]
+                     + ([f"Also: {more} more of the same kinds"] if more > 0 else []))
+
+
+def faults_of(e: Exception) -> list[str]:
+    """The faults an error holds: a `Faults` error's own, else its words as one."""
+    got = getattr(e, "faults", None)
+    return list(got) if got else [str(e)]
+
+
 # ---------------------------------------------------------------------------
 # Small things
 # ---------------------------------------------------------------------------
@@ -843,6 +871,53 @@ def _dependency_items(fname: str, imports: list[dict], version: Any, inside: set
     return out
 
 
+PART_OF_ID = "P:assumption/part-of-an-archive"
+
+
+def left_out(module: dict[str, str], outlines: dict) -> tuple[str, list[str], list[str]] | None:
+    """`(root, the modules left out, the files that import them)` when a folder of Lean is a part of a larger
+    archive, by rule (0.9.3): every module of the folder stands under one first name, and a file of the folder
+    imports a module under that name that is no file of the folder. None when the folder imports nothing of its
+    own archive that it does not hold, or when its modules show no one name. A module of the same archive under
+    another first name cannot be told from a library by rule, and is not counted."""
+    names = list(module.values())
+    roots = {m.split(".", 1)[0] for m in names}
+    if not names or len(roots) != 1 or any("." not in m for m in names):
+        return None
+    root, inside = next(iter(roots)), set(names)
+    mods: list[str] = []
+    files: list[str] = []
+    for p in module:
+        for i in (outlines.get(p) or {}).get("imports") or []:
+            m = str(i.get("module") or "") if isinstance(i, dict) else ""
+            if m.split(".", 1)[0] == root and m not in inside:
+                mods += [m] if m not in mods else []
+                files += [p] if p not in files else []
+    return (root, mods, files) if mods else None
+
+
+def part_of_item(root: str, mods: list[str], files: list[str], n_files: int, source: str) -> dict:
+    """`P:assumption/part-of-an-archive`: a head built from a part of an archive says that it is one (0.9.3). The
+    first real run on a part of an archive filed the archive's own unread modules as a library, and its head told
+    the folder as if it were the whole. Written by rule, and a pshort cites it (`must_cite`)."""
+    k, shown = len(mods), ", ".join(mods[:6])
+    more = f", and {k - 6} more" if k > 6 else ""
+    return {"id": PART_OF_ID, "type": "assumption", "name": "A part of a larger archive",
+            "summary": f"The folder read is a part of {root}, not the whole of it: {k} module"
+                       f"{'s' if k != 1 else ''} of {root} that its files import "
+                       f"{'are' if k != 1 else 'is'} not in the folder and {'were' if k != 1 else 'was'} not read.",
+            "stance": "observed", "about": "what this fabulam covers",
+            "says": f"The folder holds {n_files} Lean file{'s' if n_files != 1 else ''} of {root}. "
+                    f"{len(files)} of them import{'s' if len(files) == 1 else ''} {k} other "
+                    f"module{'s' if k != 1 else ''} of {root} that the folder does not hold: {shown}{more}. Those "
+                    f"modules were not read. What the proof takes from them is told as a result it leans on, and "
+                    f"was not followed into them.",
+            "checked": "no", "carries": "must",
+            "if-false": "A step of the argument that rests on a module left out is missing from this telling, and "
+                        "the telling is then of the folder and not of the whole proof.",
+            "provenance": _code.prov([source] + files[:6])}
+
+
 def wording_item(wording: str) -> dict:
     """`E:work/wording`: the public wording of the result, as the person gave it. What it says is hearsay."""
     name = wording.replace("\\", "/").rsplit("/", 1)[-1]
@@ -1297,6 +1372,16 @@ def survey_archive(ctx: Any, repo: Value, **mods: Any) -> Value:
             else:
                 it["summary"] = f"The archive imports modules of {it['name']}."
                 deps[it["id"]] = it
+    # -- a part of a larger archive (0.9.3): the folder's own name among its imports, on modules it does not hold
+    apart = left_out({p: module[p] for p in order}, outlines)
+    if apart:
+        own = deps.get(f"C:dependency/{_code.slug(_dependency_root(apart[1][0]))}")
+        if own is not None:
+            k = len(apart[1])
+            own["summary"] = (f"The folder is a part of {apart[0]}: it imports {k} module{'s' if k != 1 else ''} "
+                              f"of {apart[0]} that it does not hold, and they were not read.")
+            if not (hsrc.get("commit") or f.commit):      # the toolchain's version is Lean's, not this archive's
+                own["version"] = {"pending": f"which commit of {apart[0]} is the folder a part of?"}
     out += list(deps.values())
     # -- the licence: the host's or the person's entry, the folder's licence file, else the files' headers
     lic_files = [e for e in f.texts() if _code.is_licence_file(e.path)]
@@ -1318,6 +1403,8 @@ def survey_archive(ctx: Any, repo: Value, **mods: Any) -> Value:
     checking = _checking(total, hsrc.get("checking"))
     out += head_items
     out += [checking_item(checking, f.name + "/"), read_as_text_item(f.name + "/")]
+    if apart:
+        out.append(part_of_item(apart[0], apart[1], apart[2], len(order), f.name + "/"))
     src: dict = {"path": str(hsrc.get("path") or f"{f.name}/"), "kind": "folder", "language": "lean",
                  "toolchain": toolchain, "files": counts["files"],
                  "lines": sum(lines_in(f.text(e.path)) for e in lean), "bytes": counts["bytes"],
@@ -1725,7 +1812,7 @@ def _claim_unsettled(data: Any, err: str | None) -> bool:
     was not set against the Lean (`checked: "not-checkable"`, which asks for no other field), so that one claim
     whose verdict cannot be taken never stops a file's build for good. It is the weakest word, and it says less
     than the model did, never more. False when the refusal names no claim a rule can keep this way."""
-    mt = re.match(r"lines (\d+(?:-\d+)?): ", err or "")
+    mt = re.match(r"lines (\d+(?:-\d+)?): (?!its \w[\w-]* carries )", err or "")
     if not mt or not isinstance(data, dict):
         return False
     for r in data.get("audit") or []:
@@ -1738,57 +1825,110 @@ def _claim_unsettled(data: Any, err: str | None) -> bool:
     return False
 
 
-def parse_comments(data: dict, *, fname: str, cat: dict, items: list[dict], rows: list[dict], taken: set[str]
-                   ) -> tuple[list[dict], list[dict]]:
-    """The audit's answer as `(the rows with their verdicts, the new items)`. Every row asked has one entry."""
+def carries_fault(it: dict, source: str | None, what: str) -> str | None:
+    """The words that refuse an item a model wrote whose field carries the file's own text past `CARRIED` code
+    points (`nothing-carried`, held where the model is asked, 0.9.3), or None. A cited work's title is a name and
+    is not held (`carried_names`)."""
+    if not source:
+        return None
+    for k, v in it.items():
+        if k in _KEPT_FIELDS or k in carried_names(it):
+            continue
+        for x in _walk_strings(v):
+            run = carried_run(x, source)
+            if run:
+                return (f"{what}: its {k} carries the file's own words ({run[:48]} and on): say it again in words "
+                        f"of your own, with no run of more than {CARRIED} characters of the file")
+    return None
+
+
+def _claim_reworded(data: Any, err: str | None, source: str | None) -> bool:
+    """After the last try: a claim whose `says` still carries the file's own words keeps the sentences that carry
+    none, so that one claim never stops a file's build for good. It says less than the model did, never more.
+    False when the refusal names no such claim, or no whole sentence of its `says` is the model's own."""
+    mt = re.match(r"lines (\d+(?:-\d+)?): its says carries ", err or "")
+    if not mt or not isinstance(data, dict) or not source:
+        return False
+    for r in data.get("audit") or []:
+        ab = lines_of(r.get("lines")) if isinstance(r, dict) else None
+        c = r.get("claim") if isinstance(r, dict) else None
+        if ab and _lines_text(*ab) == mt.group(1) and isinstance(c, dict) and isinstance(c.get("says"), str):
+            said = split_sentences(fold(c["says"]))
+            kept = [x for x in said if not carried_run(x, source)]
+            if not kept or len(kept) == len(said) or carried_run(" ".join(kept), source):
+                return False
+            c["says"] = " ".join(kept)
+            return True
+    return False
+
+
+def parse_comments(data: dict, *, fname: str, cat: dict, items: list[dict], rows: list[dict], taken: set[str],
+                   source: str | None = None) -> tuple[list[dict], list[dict]]:
+    """The audit's answer as `(the rows with their verdicts, the new items)`. Every row asked has one entry.
+
+    An answer that cannot be taken is refused with every fault it holds, at once (`Faults`, 0.9.3). With `source`,
+    the file's text, a claim, an aim, a person or a work's summary that carries more than `CARRIED` code points
+    of it is refused here, where the model can say it again: a fabulam carries no such run (`nothing-carried`),
+    and the audit is the one job that sees the comments. A cited work's title is its name and stands."""
     by_lean = _by_lean(items)
     ids = {str(it.get("id")) for it in items}
     got = data.get("audit")
     if not isinstance(got, list):
         raise ValueError("the answer holds no audit: list")
+    faults: list[str] = []
     by_lines: dict[str, dict] = {}
     for i, r in enumerate(got, 1):
         ab = lines_of(r.get("lines")) if isinstance(r, dict) else None
         if ab is None:
-            raise ValueError(f"audit entry {i} has no lines")
+            faults.append(f"audit entry {i} has no lines")
+            continue
         key = _lines_text(*ab)
         if key in by_lines:
-            raise ValueError(f"two audit entries for the comment at lines {key}")
+            faults.append(f"two audit entries for the comment at lines {key}")
+            continue
         by_lines[key] = r
     asked = {r["lines"] for r in rows}
     extra = [k for k in by_lines if k not in asked]
     if extra:
-        raise ValueError(f"the audit names lines {extra[0]}, which hold no comment listed; use the lines as listed")
+        faults.append(f"the audit names lines {', '.join(extra[:8])}, which hold no comment listed; use the lines "
+                      "as listed")
     missing = [r["lines"] for r in rows if r["lines"] not in by_lines]
     if missing:
-        raise ValueError(f"no audit entry for the comment at lines {', '.join(missing[:8])}: one for every comment")
+        faults.append(f"no audit entry for the comment at lines {', '.join(missing[:8])}: one for every comment")
     used = set(taken)
     new: list[dict] = []
     out_rows: list[dict] = []
     for row in rows:
-        r = by_lines[row["lines"]]
+        r = by_lines.get(row["lines"])
+        if r is None:
+            continue
         verdict = str(r.get("verdict") or "").strip()
         if verdict not in VERDICTS:
-            raise ValueError(f"lines {row['lines']}: verdict is {', '.join(VERDICTS)}, not {r.get('verdict')!r}")
+            faults.append(f"lines {row['lines']}: verdict is {', '.join(VERDICTS)}, not {r.get('verdict')!r}")
+            continue
         claim = r.get("claim")
         if (verdict == "claim") != isinstance(claim, dict):
-            raise ValueError(f"lines {row['lines']}: a row says claim exactly when it gives a claim")
+            faults.append(f"lines {row['lines']}: a row says claim exactly when it gives a claim")
+            continue
         done = {**row, "verdict": verdict}
         if isinstance(claim, dict):
             a, b = lines_of(row["lines"])                      # type: ignore[misc]
             if not claim.get("name") or not claim.get("says"):
-                raise ValueError(f"lines {row['lines']}: a claim needs name and says")
+                faults.append(f"lines {row['lines']}: a claim needs name and says")
+                continue
             word = str(claim.get("checked") or "").strip().strip('"')
             if claim.get("checked") is True:
                 word = "yes"
             if word not in CHECKED:
-                raise ValueError(f"lines {row['lines']}: checked is one of {', '.join(CHECKED)}, in quotes")
+                faults.append(f"lines {row['lines']}: checked is one of {', '.join(CHECKED)}, in quotes")
+                continue
             iid = _fresh(f"P:claim/{_clean_slug(claim.get('slug') or claim['name'])}", used)
             about = _item_ref(claim.get("about"), by_lean, ids) or fold(claim.get("about") or row.get("on") or
                                                                          "the file")
             it: dict = {"id": iid, "type": "claim", "name": fold(claim["name"])[:120],
                         "summary": _first_sentence(claim["says"]), "stance": "hearsay", "salience": "normal",
                         "about": about, "says": fold(claim["says"]), "checked": word}
+            mine: list[str] = []
             for k in CHECKED[word]:
                 v = claim.get(k)
                 if k == "by":
@@ -1796,23 +1936,35 @@ def parse_comments(data: dict, *, fname: str, cat: dict, items: list[dict], rows
                     named = v if isinstance(v, list) else [x for x in re.split(r"\s*,\s*", str(v or "")) if x]
                     refs = [r for r in (_item_ref(x, by_lean, ids) for x in named) if r is not None]
                     if not refs:
-                        raise ValueError(f"lines {row['lines']}: checked {word!r} names by, the declaration that "
-                                         f"bears on it; {v!r} is none of the outline")
+                        mine.append(f"lines {row['lines']}: checked {word!r} names by, the declaration that "
+                                    f"bears on it; {v!r} is none of the outline")
+                        continue
                     it["by"] = list(dict.fromkeys(refs))
                 elif k == "mismatch":
                     if v not in MISMATCHES:
-                        raise ValueError(f"lines {row['lines']}: mismatch is one of {', '.join(MISMATCHES)}")
+                        mine.append(f"lines {row['lines']}: mismatch is one of {', '.join(MISMATCHES)}")
+                        continue
                     it["mismatch"] = v
                 elif k == "false-as-written":
                     if mc.is_pending(v) or v in (None, ""):
-                        raise ValueError(f"lines {row['lines']}: false-as-written is \"yes\", \"no\" or perhaps, "
-                                         "never pending: where the lines shown cannot settle it, write perhaps and "
-                                         "say in short-of what is not settled")
-                    it[k] = _one_of(v, FALSE_AS_WRITTEN, f"lines {row['lines']}: false-as-written")
+                        mine.append(f"lines {row['lines']}: false-as-written is \"yes\", \"no\" or perhaps, "
+                                    "never pending: where the lines shown cannot settle it, write perhaps and "
+                                    "say in short-of what is not settled")
+                        continue
+                    try:
+                        it[k] = _one_of(v, FALSE_AS_WRITTEN, f"lines {row['lines']}: false-as-written")
+                    except ValueError as e:
+                        mine += faults_of(e)
                 elif not (isinstance(v, str) and v.strip()):
-                    raise ValueError(f"lines {row['lines']}: checked {word!r} needs {k}")
+                    mine.append(f"lines {row['lines']}: checked {word!r} needs {k}")
                 else:
                     it[k] = fold(v)
+            carried = carries_fault(it, source, f"lines {row['lines']}")
+            if carried:
+                mine.append(carried)
+            if mine:
+                faults += mine
+                continue
             it["span"] = _code.span(fname, a, b)
             it["provenance"] = _code.prov([_code.loc(fname, a, b)], 0.5)
             new.append(it)
@@ -1821,17 +1973,29 @@ def parse_comments(data: dict, *, fname: str, cat: dict, items: list[dict], rows
     for section, letter, kind in (("works", "E", "work"), ("people", "E", "person"), ("aims", "N", "aim")):
         for i, row in enumerate(data.get(section) or [], 1):
             if not isinstance(row, dict) or not row.get("name") or not row.get("summary"):
-                raise ValueError(f"{section} entry {i} needs name, summary and lines")
+                faults.append(f"{section} entry {i} needs name, summary and lines")
+                continue
             ab = lines_of(row.get("lines"))
             if ab is None or _lines_text(*ab) not in asked:
-                raise ValueError(f"{section} entry {i}: lines must be those of the comment that names it")
+                faults.append(f"{section} entry {i}: lines must be those of the comment that names it, as the "
+                              "comments are listed")
+                continue
             base_id = f"{letter}:{kind}/{_clean_slug(row.get('slug') or row['name'])}"
             if base_id in taken:
                 continue
-            new.append({"id": _fresh(base_id, used), "type": kind, "name": fold(row["name"])[:120],
-                        "summary": fold(row["summary"]), "stance": "hearsay",
-                        "provenance": _code.prov([_code.loc(fname, ab[0], ab[1])], 0.5)})
-    _whole_fields(new)
+            it = {"id": _fresh(base_id, used), "type": kind, "name": fold(row["name"])[:120],
+                  "summary": fold(row["summary"]), "stance": "hearsay"}
+            carried = carries_fault(it, source, f"{section} entry {i}")
+            if carried:
+                faults.append(carried)
+                continue
+            new.append({**it, "provenance": _code.prov([_code.loc(fname, ab[0], ab[1])], 0.5)})
+    try:
+        _whole_fields(new)
+    except ValueError as e:
+        faults += faults_of(e)
+    if faults:
+        raise Faults(faults)
     return out_rows, new
 
 
@@ -1869,7 +2033,8 @@ def audit_comments(ctx: Any, t: Value, **mods: Any) -> Request | Value:
     if len(parts) == 1:
         def parse(out: Any) -> Value:
             data = answer_mapping(out)
-            done, new = parse_comments(data, fname=fname, cat=cat, items=items, rows=rows, taken=taken)
+            done, new = parse_comments(data, fname=fname, cat=cat, items=items, rows=rows, taken=taken,
+                                       source=text)
             return value(done, new, model_of(data))
         return Request(contract={"schema": schema, "repair": []}, inputs=inputs(1, n), parse=parse)
     done_all: list[dict] = []
@@ -1888,13 +2053,13 @@ def audit_comments(ctx: Any, t: Value, **mods: Any) -> Request | Value:
                     ins["failed"] = Value("string", err)
                 cand = ctx.ask({"schema": schema, "repair": []}, ins)
                 data = None
-            elif not _claim_unsettled(data, err):
+            elif not (_claim_reworded(data, err, text) or _claim_unsettled(data, err)):
                 # the last answer's claim still cannot be taken, and no rule mends it
                 raise MoveError(f"{fname}, lines {p['a']} to {p['b']}: the audit could not be read: {err}")
             try:
                 data = answer_mapping(cand.get("output")) if data is None else data
                 done, new = parse_comments(data, fname=fname, cat=cat, items=items + new_all, rows=mine,
-                                           taken=taken | {x["id"] for x in new_all})
+                                           taken=taken | {x["id"] for x in new_all}, source=text)
                 model = model or model_of(data)
                 done_all += done
                 new_all += new
@@ -2029,61 +2194,82 @@ def proof_ranges(items: list[dict], st: dict, fname: str) -> list[tuple[int, int
 
 def parse_yield(data: dict, *, fname: str, st: dict, items: list[dict], taken: set[str], many: bool
                 ) -> tuple[list[dict], dict[str, list[dict]]]:
-    """The yield job's answer for one statement as `(new items, slack by item id)`."""
+    """The yield job's answer for one statement as `(new items, slack by item id)`. An answer that cannot be taken
+    is refused with every fault it holds, at once (`Faults`, 0.9.3): the yield's own fields, each thing it
+    chooses, each trivial case, the worked example, each constant and each row of slack are read to the end."""
     by_lean, ids = _by_lean(items), {str(it.get("id")) for it in items}
     by_id = {str(it.get("id")): it for it in items}
     y = data.get("yield")
     if not isinstance(y, dict):
         raise ValueError("the answer holds no yield: mapping")
-    if not (isinstance(y.get("says"), str) and y["says"].strip()):
-        raise ValueError("the yield has no says: what the proof's construction delivers")
-    beyond = _yes_no(y.get("beyond"), "yield.beyond")
+    faults: list[str] = []
+
+    def held_to(make: Any, otherwise: Any = None) -> Any:
+        try:
+            return make()
+        except ValueError as e:
+            faults.extend(faults_of(e))
+            return otherwise
+
+    says_ok = isinstance(y.get("says"), str) and bool(y["says"].strip())
+    if not says_ok:
+        faults.append("the yield has no says: what the proof's construction delivers")
+    beyond = held_to(lambda: _yes_no(y.get("beyond"), "yield.beyond"))
     stated = isinstance(y.get("as-statement"), str) and y["as-statement"].strip()
-    if (beyond == "yes") != bool(stated):
-        raise ValueError("yield.as-statement is given exactly when beyond is \"yes\"")
+    if beyond is not None and (beyond == "yes") != bool(stated):
+        faults.append("yield.as-statement is given exactly when beyond is \"yes\"")
     bound = str(y.get("bound") or "").strip()
     if bound not in BOUNDS:
-        raise ValueError(f"yield.bound is one of {', '.join(BOUNDS)}")
-    conf = _confidence(y.get("confidence"), "yield")
+        faults.append(f"yield.bound is one of {', '.join(BOUNDS)}")
+    conf = held_to(lambda: _confidence(y.get("confidence"), "yield"), "medium")
     grounds = []
     for g in y.get("grounds") or []:
         of = _item_ref(g.get("of"), by_lean, ids) if isinstance(g, dict) else None
         if of is None or item_kind(by_id[of]) not in ("lemma", "statement", "step"):
-            raise ValueError("a ground of the yield names a lemma, a statement or a step, with lines")
-        a, b = _inside_lines(g.get("lines"), by_id[of], f"yield.grounds ({of})")
-        grounds.append({"of": of, "lines": _lines_text(a, b)})
-    if not grounds:
-        raise ValueError("the yield has no grounds: [{of, lines}], at least one")
+            faults.append("a ground of the yield names a lemma, a statement or a step, with lines")
+            continue
+        ab = held_to(lambda: _inside_lines(g.get("lines"), by_id[of], f"yield.grounds ({of})"))
+        if ab:
+            grounds.append({"of": of, "lines": _lines_text(*ab)})
+    if not grounds and not any("ground" in f for f in faults):
+        faults.append("the yield has no grounds: [{of, lines}], at least one")
     chooses = []
     for i, c in enumerate(y.get("chooses") if isinstance(y.get("chooses"), list) else [None], 1):
         if c is None:
-            raise ValueError("yield.chooses is a list ([] when the proof picks nothing)")
+            faults.append("yield.chooses is a list ([] when the proof picks nothing)")
+            continue
         if not isinstance(c, dict) or any(not c.get(k) for k in ("what", "where", "value", "gives", "best")):
-            raise ValueError(f"yield.chooses entry {i} needs what, where, value, gives, best and confidence")
+            faults.append(f"yield.chooses entry {i} needs what, where, value, gives, best and confidence")
+            continue
         where = _item_ref(c["where"], by_lean, ids)
         if where is None:
-            raise ValueError(f"yield.chooses entry {i}: where names no item of the fabulam")
+            faults.append(f"yield.chooses entry {i}: where names no item of the fabulam")
+            continue
+        c_conf = held_to(lambda: _confidence(c.get("confidence"), f"yield.chooses entry {i}"))
+        if c_conf is None:
+            continue
         chooses.append({"what": fold(c["what"]), "where": where, "value": fold(c["value"]), "gives": fold(c["gives"]),
                         "best": plain(c["best"]) if mc.is_pending(c["best"]) else fold(c["best"]),
-                        "confidence": _confidence(c.get("confidence"), f"yield.chooses entry {i}")})
+                        "confidence": c_conf})
     trivial = []
     for i, c in enumerate(y.get("trivial") or [], 1):
         if not isinstance(c, dict) or any(not c.get(k) for k in ("case", "known", "delivered")) or \
                 c.get("compares") not in ("above", "equal", "below"):
-            raise ValueError(f"yield.trivial entry {i} needs case, known, delivered and compares (above, equal or "
-                             "below)")
+            faults.append(f"yield.trivial entry {i} needs case, known, delivered and compares (above, equal or "
+                          "below)")
+            continue
         trivial.append({k: (c[k] if k == "compares" else fold(c[k])) for k in ("case", "known", "delivered",
                                                                               "compares")})
     none = y.get("no-trivial")
-    if not trivial and not (isinstance(none, str) and none.strip()):
-        raise ValueError("the yield gives a trivial case, or no-trivial with one sentence saying why none exists")
+    if not trivial and not (isinstance(none, str) and none.strip()) and not y.get("trivial"):
+        faults.append("the yield gives a trivial case, or no-trivial with one sentence saying why none exists")
     used = set(taken)
     tail = str(st["id"]).split("/", 1)[1]
     yid = _fresh(f"P:yield/{_clean_slug(y.get('slug') or 'what-the-proof-delivers')}" + (f"-{_clean_slug(tail)}"
                                                                                         if many else ""), used)
     it: dict = {"id": yid, "type": "yield", "name": fold(y.get("name") or "What the proof delivers")[:120],
-                "summary": _first_sentence(y["says"]), "stance": "opinion", "of": st["id"], "beyond": beyond,
-                "says": fold(y["says"])}
+                "summary": _first_sentence(y["says"]) if says_ok else "", "stance": "opinion", "of": st["id"],
+                "beyond": beyond, "says": fold(y["says"]) if says_ok else ""}
     if stated:
         it["as-statement"] = fold(y["as-statement"])
     it["needs"] = [fold(x) for x in y.get("needs") or [] if fold(x)]
@@ -2092,38 +2278,44 @@ def parse_yield(data: dict, *, fname: str, st: dict, items: list[dict], taken: s
     if trivial:
         it["trivial"] = trivial
     else:
-        it["no-trivial"] = fold(none)
+        it["no-trivial"] = fold(none) if isinstance(none, str) else ""
     it["grounds"] = grounds
     it["confidence"] = conf
     if isinstance(y.get("regime"), dict):
         it["regime"] = plain(y["regime"])
     it["provenance"] = _opinion([_code.loc(fname, *lines_of(g["lines"])) for g in grounds], conf)     # type: ignore[misc]
     if any(holds_up_to(s) for s in _walk_strings({k: v for k, v in it.items() if k != "provenance"})):
-        raise ValueError('the yield says "up to": say at least, at most, exactly or between')
+        faults.append('the yield says "up to": say at least, at most, exactly or between')
     new = [it]
     c = data.get("case")
     if not isinstance(c, dict) or any(not c.get(k) for k in ("name", "given", "expect")):
-        raise ValueError("the answer holds no case: the worked example, {name, given, expect}, in small numbers")
-    if not (re.search(r"\d", str(c["given"])) and re.search(r"\d", str(c["expect"]))):
-        raise ValueError("the worked example's given and expect each hold a number")
-    new.append({"id": _fresh(f"P:case/{_clean_slug(c.get('slug') or c['name'])}", used), "type": "case",
-                "name": fold(c["name"])[:120], "summary": _first_sentence(c.get("summary") or c["expect"]),
-                "stance": "opinion", "of": yid, "from": "worked", "stands": "inside", "given": fold(c["given"]),
-                "expect": fold(c["expect"]), "confidence": conf, "provenance": _opinion([yid], conf)})
+        faults.append("the answer holds no case: the worked example, {name, given, expect}, in small numbers")
+    elif not (re.search(r"\d", str(c["given"])) and re.search(r"\d", str(c["expect"]))):
+        faults.append("the worked example's given and expect each hold a number")
+    else:
+        new.append({"id": _fresh(f"P:case/{_clean_slug(c.get('slug') or c['name'])}", used), "type": "case",
+                    "name": fold(c["name"])[:120], "summary": _first_sentence(c.get("summary") or c["expect"]),
+                    "stance": "opinion", "of": yid, "from": "worked", "stands": "inside", "given": fold(c["given"]),
+                    "expect": fold(c["expect"]), "confidence": conf, "provenance": _opinion([yid], conf)})
     for i, row in enumerate(data.get("constants") or [], 1):
         if not isinstance(row, dict) or not row.get("name") or not row.get("says"):
-            raise ValueError(f"constants entry {i} needs name, says and where")
+            faults.append(f"constants entry {i} needs name, says and where")
+            continue
         where = row.get("where")
         where = [_item_ref(x, by_lean, ids) for x in (where if isinstance(where, list) else [where])]
         if not where or None in where:
-            raise ValueError(f"constants entry {i}: where names the items that hold it")
+            faults.append(f"constants entry {i}: where names the items that hold it")
+            continue
+        k_conf = held_to(lambda: _confidence(row.get("confidence") or conf, f"constants entry {i}"))
+        if k_conf is None:
+            continue
         k_it = {"id": _fresh(f"C:constant/{_clean_slug(row.get('slug') or row['name'])}", used), "type": "constant",
                 "name": fold(row["name"])[:120], "summary": _first_sentence(row["says"]), "stance": "opinion",
                 "says": fold(row["says"]), "where": where}
         for k in ("value", "why"):
             if row.get(k) not in (None, ""):
                 k_it[k] = fold(row[k])
-        k_it["confidence"] = _confidence(row.get("confidence") or conf, f"constants entry {i}")
+        k_it["confidence"] = k_conf
         k_it["provenance"] = _opinion([loc for x in where if (sp := _span_of(by_id[x])) for loc in
                                        [_code.loc(sp[0], sp[1], sp[2])]] or [fname], row.get("confidence") or conf)
         new.append(k_it)
@@ -2131,13 +2323,19 @@ def parse_yield(data: dict, *, fname: str, st: dict, items: list[dict], taken: s
     for i, row in enumerate(data.get("slack") or [], 1):
         on = _item_ref(row.get("on"), by_lean, ids) if isinstance(row, dict) else None
         if on is None or any(not row.get(k) for k in ("hypothesis", "would-suffice")):
-            raise ValueError(f"slack entry {i} needs on, hypothesis, would-suffice, lines and confidence")
-        a, b = _inside_lines(row.get("lines"), by_id[on], f"slack entry {i}")
+            faults.append(f"slack entry {i} needs on, hypothesis, would-suffice, lines and confidence")
+            continue
+        ab = held_to(lambda: _inside_lines(row.get("lines"), by_id[on], f"slack entry {i}"))
+        s_conf = held_to(lambda: _confidence(row.get("confidence"), f"slack entry {i}"))
+        if ab is None or s_conf is None:
+            continue
         slack.setdefault(on, []).append({"hypothesis": fold(row["hypothesis"]),
-                                         "would-suffice": fold(row["would-suffice"]), "lines": _lines_text(a, b),
-                                         "confidence": _confidence(row.get("confidence"), f"slack entry {i}")})
-    _whole_fields(new)
-    _whole_fields(slack)
+                                         "would-suffice": fold(row["would-suffice"]), "lines": _lines_text(*ab),
+                                         "confidence": s_conf})
+    held_to(lambda: _whole_fields(new))
+    held_to(lambda: _whole_fields(slack))
+    if faults:
+        raise Faults(faults)
     return new, slack
 
 
@@ -2282,8 +2480,8 @@ def parse_hinges(rows: Any, *, items: list[dict], used: set[str], stages: dict[s
     quantity, with two or more sides that want it larger or smaller, what each side rests on, and where they meet.
     A list left out, or empty, gives no hinge and no refusal: no rule can tell that a proof has one. Each entry is
     held to the sentence of the own check `hinge-whole` and to lines inside the items it names, and refused with
-    the reason so that the model is asked again. `stages` maps the fold's own stages, by slug and by id, to their
-    ids; `of` names them, or a statement."""
+    the reason so that the model is asked again: every fault of every entry at once (`Faults`). `stages` maps the
+    fold's own stages, by slug and by id, to their ids; `of` names them, or a statement."""
     if rows is None or rows == []:
         return []
     if not isinstance(rows, list):
@@ -2292,41 +2490,75 @@ def parse_hinges(rows: Any, *, items: list[dict], used: set[str], stages: dict[s
     by_id = {str(it.get("id")): it for it in items}
     stages = stages or {}
     out: list[dict] = []
+    faults: list[str] = []
     for i, row in enumerate(rows, 1):
         what = f"hinges entry {i}"
-        if not isinstance(row, dict) or any(not (isinstance(row.get(k), str) and row[k].strip())
-                                            for k in ("name", "quantity", "says", "plain", "meets")):
-            raise ValueError(f"{what} needs name, quantity, says, plain, of, where, sides, meets, grounds and "
-                             "confidence")
+        if not isinstance(row, dict):
+            faults.append(f"{what} needs name, quantity, says, plain, of, where, sides, meets, grounds and "
+                          "confidence")
+            continue
+        mine: list[str] = []
+        texts = ("name", "quantity", "says", "plain", "meets")
+        if any(not (isinstance(row.get(k), str) and row[k].strip()) for k in texts):
+            mine.append(f"{what} needs name, quantity, says, plain, of, where, sides, meets, grounds and confidence")
         of = []
         for x in (row["of"] if isinstance(row.get("of"), list) else [row.get("of")]):
             ref = stages.get(str(x or "").strip()) or stages.get(_clean_slug(x)) or _item_ref(x, by_lean, ids)
             hit = by_id.get(str(ref))
             if ref is None or (ref not in stages.values() and (hit is None or not (
                     item_kind(hit) == "statement" or (item_kind(hit) == "part" and hit.get("division") == "stage")))):
-                raise ValueError(f"{what}: of names the statement it bears on, or the stages it joins")
+                mine.append(f"{what}: of names the statement it bears on, or the stages it joins")
+                break
             of.append(ref)
         where = [_item_ref(x, by_lean, ids) for x in (row["where"] if isinstance(row.get("where"), list)
                                                      else [row.get("where")])]
         if not where or None in where:
-            raise ValueError(f"{what}: where names the items that fix the quantity, at least one, by lean or id")
+            mine.append(f"{what}: where names the items that fix the quantity, at least one, by lean or id")
         sides = []
         got = row.get("sides")
         if not isinstance(got, list) or len(got) < 2:
-            raise ValueError(f"{what} has two or more sides, each {{what, wants, gives, grounds}}")
+            mine.append(f"{what} has two or more sides, each {{what, wants, gives, grounds}}")
+            got = []
+        sound = bool(got)
         for j, side in enumerate(got, 1):
             if not isinstance(side, dict) or any(not (isinstance(side.get(k), str) and side[k].strip())
                                                  for k in ("what", "gives")) or side.get("wants") not in WANTS:
-                raise ValueError(f"{what}, side {j}: a side is {{what, wants: {' | '.join(WANTS)}, gives, grounds}}")
+                mine.append(f"{what}, side {j}: a side is {{what, wants: {' | '.join(WANTS)}, gives, grounds}}")
+                sound = False
+                continue
+            try:
+                rests = _grounds_of(side.get("grounds"), by_lean, ids, by_id, f"{what}, side {j}")
+            except ValueError as e:
+                mine += faults_of(e)
+                sound = False
+                continue
             sides.append({"what": fold(side["what"]), "wants": side["wants"], "gives": fold(side["gives"]),
-                          "grounds": _grounds_of(side.get("grounds"), by_lean, ids, by_id, f"{what}, side {j}")})
-        if len({x["wants"] for x in sides}) < 2:
-            raise ValueError(f"{what}: its sides all want {sides[0]['wants']}; a hinge has a side that does better "
-                             "with more of the quantity and a side that does better with less")
-        if len({g["of"] for x in sides for g in x["grounds"]}) < 2:
-            raise ValueError(f"{what}: its sides rest on one item only; ground each side on different items")
-        grounds = _grounds_of(row.get("grounds"), by_lean, ids, by_id, what)
-        conf = _confidence(row.get("confidence"), what)
+                          "grounds": rests})
+        if sound and len({x["wants"] for x in sides}) < 2:
+            mine.append(f"{what}: its sides all want {sides[0]['wants']}; a hinge has a side that does better "
+                        "with more of the quantity and a side that does better with less")
+        if sound and len({g["of"] for x in sides for g in x["grounds"]}) < 2:
+            mine.append(f"{what}: its sides rest on one item only; ground each side on different items")
+        grounds: list[dict] = []
+        conf = "medium"
+        try:
+            grounds = _grounds_of(row.get("grounds"), by_lean, ids, by_id, what)
+        except ValueError as e:
+            mine += faults_of(e)
+        try:
+            conf = _confidence(row.get("confidence"), what)
+        except ValueError as e:
+            mine += faults_of(e)
+        if mine:
+            # what the entry's own words say is told with the rest, so that one answer mends it all
+            words = [row.get(k) for k in texts + ("summary",)] + [
+                side.get(k) for side in got if isinstance(side, dict) for k in ("what", "gives")]
+            if any(holds_up_to(x) for x in words if isinstance(x, str)):
+                mine.append(f'{what} says "up to": say at least, at most, exactly or between')
+            if any(ends_cut(x) for x in words if isinstance(x, str)):
+                mine.append(CUT_SAYS)
+            faults += mine
+            continue
         it: dict = {"id": _fresh(f"P:hinge/{_clean_slug(row.get('slug') or row['name'])}", used), "type": "hinge",
                     "name": fold(row["name"])[:120],
                     "summary": fold(row["summary"]) if isinstance(row.get("summary"), str) and row["summary"].strip()
@@ -2340,22 +2572,37 @@ def parse_hinges(rows: Any, *, items: list[dict], used: set[str], stages: dict[s
         if conf == "high":
             loose = next((r for r in rests if by_id[r].get("automation") and by_id[r].get("followed") != "yes"), None)
             if loose:
-                raise ValueError(f"{what}: confidence is high, and {loose} is closed by a search tactic that "
-                                 "nobody followed: say medium or low")
+                mine.append(f"{what}: confidence is high, and {loose} is closed by a search tactic that "
+                            "nobody followed: say medium or low")
         if any(holds_up_to(x) for x in _walk_strings(it)):
-            raise ValueError(f'{what} says "up to": say at least, at most, exactly or between')
-        _whole_fields(it)
+            mine.append(f'{what} says "up to": say at least, at most, exactly or between')
+        try:
+            _whole_fields(it)
+        except ValueError as e:
+            mine += faults_of(e)
+        if mine:
+            faults += mine
+            continue
         it["provenance"] = _opinion(list(dict.fromkeys(
             _code.loc(_span_of(by_id[g["of"]])[0], *lines_of(g["lines"]))       # type: ignore[index,misc]
             for g in hinge_grounds(it))), conf)
         out.append(it)
+    if faults:
+        raise Faults(faults)
     return out
+
+
+#: How many fields of structures the signals name, at most: where to look, never a list of all there is.
+SIGNAL_FIELDS = 24
 
 
 def hinge_signals(items: list[dict]) -> list[str]:
     """Where to look for a hinge, by rule: sentences shown in the fold's request and never stored. No rule can
-    tell that a proof has a hinge; a rule can say what the proof chooses, what it fixes and what speaks of size."""
+    tell that a proof has a hinge; a rule can say what the proof chooses, what it fixes, what speaks of size, and
+    what a structure the targets reach carries as a field (0.9.3: the first real run's hinge was on a number that
+    stood in a structure's field, and its fold was shown the logarithm it chose and not that number)."""
     out: list[str] = []
+    carried: list[str] = []
     for it in items:
         kind = item_kind(it)
         if kind == "yield":
@@ -2366,33 +2613,56 @@ def hinge_signals(items: list[dict]) -> list[str]:
             where = it.get("where")
             where = where if isinstance(where, list) else [where]
             out.append(f"the proof fixes {it.get('name')}, in {', '.join(str(x) for x in where if x)}")
+        elif kind == "definition" and it.get("reached") == "yes" and isinstance(it.get("fields"), list):
+            # 0.9.3: what a structure the targets reach carries along is a quantity the proof holds to a range
+            # where the structure is built, as a constant is; the fold is shown no field otherwise
+            for fld in it["fields"]:
+                if isinstance(fld, dict) and fld.get("name") and len(carried) < SIGNAL_FIELDS:
+                    says = whole(fld.get("says"), VIEW_LINE) if isinstance(fld.get("says"), str) else None
+                    carried.append(f"the proof carries {fld['name']}, a field of {it.get('id')}"
+                                   + (f": {says}" if says else ""))
         if isinstance(it.get("regime"), dict):
             out.append(f"{it.get('id')} speaks of size")
-    return out or ["none: the proof chooses nothing, fixes no constant and speaks of no size"]
+    out += carried
+    return out or ["none: the proof chooses nothing, fixes no constant, carries no field and speaks of no size"]
 
 
 def parse_stages(data: dict, *, items: list[dict], taken: set[str], sources: list[str], step_kinds: tuple[str, ...],
-                 atem_of: str | None) -> tuple[list[dict], list[str], dict]:
+                 atem_of: str | None, faults: list[str] | None = None) -> tuple[list[dict], list[str], dict]:
     """The fold's answer as `(new items, teaching, atem)`: the stages (each may say its `job`), three to six
-    readings, the hinges where the answer gives any (`parse_hinges`), the decisions."""
+    readings, the hinges where the answer gives any (`parse_hinges`), the decisions.
+
+    An answer that cannot be taken is refused with every fault it holds, at once (`Faults`, 0.9.3): the whole
+    answer is read to its end, and a fault in one stage does not hide a fault in the next, in a reading, in a
+    hinge or in the atem. `faults` holds what the caller found before (a head's roles); they are told first."""
     by_lean, ids = _by_lean(items), {str(it.get("id")) for it in items}
     by_id = {str(it.get("id")): it for it in items}
+    faults = list(faults or [])
     rows = data.get("stages")
     if not isinstance(rows, list) or not rows:
-        raise ValueError("the answer holds no stages: list")
+        raise Faults(faults + ["the answer holds no stages: list"])
     used = set(taken)
     new: list[dict] = []
     slugs: dict[str, str] = {}
-    numbers: list[int] = []
+    stage_of: dict[str, Any] = {}                        # every stage the answer names, sound or not: id -> word
+    numbers: list[Any] = []
     in_steps: set[str] = set()
     for i, row in enumerate(rows, 1):
         if not isinstance(row, dict) or any(not row.get(k) for k in ("name", "says", "plain", "plain-if")):
-            raise ValueError(f"stages entry {i} needs name, number, stage, says, plain, plain-if and steps")
+            faults.append(f"stages entry {i} needs name, number, stage, says, plain, plain-if and steps")
+            if isinstance(row, dict) and (row.get("slug") or row.get("name")):
+                # its name is still one a teaching order, a reading or a hinge may use: no second fault for it
+                slugs[_clean_slug(row.get("slug") or row["name"])] = iid = _fresh(
+                    f"C:part/{_clean_slug(row.get('slug') or row['name'])}", used)
+                stage_of[iid] = row.get("stage")
+            numbers.append(row.get("number") if isinstance(row, dict) else None)
+            continue
+        mine: list[str] = []
         if row.get("stage") not in STAGE_WORDS:
-            raise ValueError(f"stages entry {i}: stage is one of {', '.join(STAGE_WORDS)}")
+            mine.append(f"stages entry {i}: stage is one of {', '.join(STAGE_WORDS)}")
         if isinstance(row.get("number"), bool) or not isinstance(row.get("number"), int):
-            raise ValueError(f"stages entry {i}: number is its place in the logic, 1, 2, 3")
-        named = list(row.get("steps") or [])
+            mine.append(f"stages entry {i}: number is its place in the logic, 1, 2, 3")
+        named = list(row.get("steps") or []) if isinstance(row.get("steps"), list) else []
         steps = [_item_ref(x, by_lean, ids) for x in named]
         # an item that is no step (a reliance, a yield, a constant) named among the steps is left out by rule
         # when a real step stands beside it; a name that is no item at all is still refused
@@ -2402,23 +2672,33 @@ def parse_stages(data: dict, *, items: list[dict], taken: set[str], sources: lis
         off = next((f"{x!r} is no item shown" if s is None else f"{s} is a {item_kind(by_id[s])}"
                     for x, s in zip(named, steps) if s is None or item_kind(by_id[s]) not in step_kinds), None)
         if not steps or off:
-            raise ValueError(f"stages entry {i}: steps names the {', '.join(step_kinds)} items that make it up, by "
-                             "id" + (f"; {off}" if off else ""))
-        if row["stage"] == "reduction" and not (isinstance(row.get("obvious"), str) and row["obvious"].strip()):
-            raise ValueError("the reduction has no obvious: the obvious way and why it fails, or \"none: the "
-                             "file's way is the obvious one\"")
+            mine.append(f"stages entry {i}: steps names the {', '.join(step_kinds)} items that make it up, by "
+                        "id" + (f"; {off}" if off else ""))
+        if row.get("stage") == "reduction" and not (isinstance(row.get("obvious"), str) and row["obvious"].strip()):
+            mine.append("the reduction has no obvious: the obvious way and why it fails, or \"none: the "
+                        "file's way is the obvious one\"")
         if holds_up_to(row["plain"]):
-            raise ValueError(f'stages entry {i}: plain says "up to": say at least, at most, exactly or between')
-        conf = _confidence(row.get("confidence") or "medium", f"stages entry {i}")
+            mine.append(f'stages entry {i}: plain says "up to": say at least, at most, exactly or between')
+        conf = "medium"
+        try:
+            conf = _confidence(row.get("confidence") or "medium", f"stages entry {i}")
+        except ValueError as e:
+            mine += faults_of(e)
         iid = _fresh(f"C:part/{_clean_slug(row.get('slug') or row['name'])}", used)
         slugs[_clean_slug(row.get("slug") or row["name"])] = iid
+        stage_of[iid] = row.get("stage")
+        numbers.append(row.get("number"))
+        in_steps |= {s for s in steps if s is not None}
+        if isinstance(row.get("job"), str) and row["job"].strip() and holds_up_to(row["job"]):
+            mine.append(f'stages entry {i}: job says "up to": say at least, at most, exactly or between')
+        if mine:
+            faults += mine
+            continue
         it: dict = {"id": iid, "type": "part", "name": fold(row["name"])[:120],
                     "summary": _first_sentence(row["says"]), "stance": "opinion", "division": "stage",
                     "number": row["number"], "stage": row["stage"], "says": fold(row["says"]),
                     "plain": fold(row["plain"]), "plain-if": fold(row["plain-if"])}
         if isinstance(row.get("job"), str) and row["job"].strip():
-            if holds_up_to(row["job"]):
-                raise ValueError(f'stages entry {i}: job says "up to": say at least, at most, exactly or between')
             it["job"] = fold(row["job"])                 # what the stage is for in the argument as a whole
         if row["stage"] == "reduction":
             it["obvious"] = fold(row["obvious"])
@@ -2429,49 +2709,64 @@ def parse_stages(data: dict, *, items: list[dict], taken: set[str], sources: lis
         locs = [_code.loc(sp[0], sp[1], sp[2]) for s in steps if (sp := _span_of(by_id[s]))]
         it["provenance"] = _opinion(locs or sources, conf)
         new.append(it)
-        numbers.append(row["number"])
-        in_steps |= set(steps)
-    if sorted(numbers) != list(range(1, len(numbers) + 1)):
-        raise ValueError(f"the stages' numbers are {sorted(numbers)}; they run 1, 2, 3 with no gap")
+    whole_numbers = all(isinstance(x, int) and not isinstance(x, bool) for x in numbers)
+    if whole_numbers and sorted(numbers) != list(range(1, len(numbers) + 1)):
+        faults.append(f"the stages' numbers are {sorted(numbers)}; they run 1, 2, 3 with no gap")
     stages = [it for it in new]
-    if sum(1 for it in stages if it["stage"] == "reduction") != 1:
-        raise ValueError("exactly one stage is the reduction: what has to be shown or made large, and why")
+    words = list(stage_of.values()) if len(stage_of) == len(rows) else []
+    if all(w in STAGE_WORDS for w in words) and words.count("reduction") != 1 and len(words) == len(rows):
+        faults.append("exactly one stage is the reduction: what has to be shown or made large, and why")
     spine = [it["id"] for it in items if item_kind(it) == "lemma" and it.get("role") == "spine"]
     left = [s for s in spine if s not in in_steps]
     if left:
-        raise ValueError(f"every spine lemma is in the steps of a stage; {', '.join(left[:6])} is in none")
+        faults.append(f"every spine lemma is in the steps of a stage; {', '.join(left[:6])} is in none")
     # -- the teaching order: the model's order within a stage word, the words in the order of the design's 1.4
-    said = [slugs.get(_clean_slug(x)) or (x if x in {s["id"] for s in stages} else None)
+    stage_ids = set(stage_of)
+    said = [slugs.get(_clean_slug(x)) or (x if x in stage_ids else None)
             for x in data.get("teaching") or []]
     if None in said or len(set(said)) != len(said):
-        raise ValueError("teaching lists the stages' slugs, each once, in the order a teacher would tell them")
-    said += [s["id"] for s in sorted(stages, key=lambda s: s["number"]) if s["id"] not in said]
-    word = {s["id"]: STAGE_WORDS.index(s["stage"]) for s in stages}
-    teaching = sorted(said, key=lambda x: word[x])
+        faults.append("teaching lists the stages' slugs, each once, in the order a teacher would tell them")
+    teaching: list[str] = []
+    if not faults:
+        said += [s["id"] for s in sorted(stages, key=lambda s: s["number"]) if s["id"] not in said]
+        word = {s["id"]: STAGE_WORDS.index(s["stage"]) for s in stages}
+        teaching = sorted(said, key=lambda x: word[x])
     # -- readings
     readings = data.get("readings")
     if not isinstance(readings, list) or not 1 <= len(readings) <= 6:
-        raise ValueError("readings holds three to six key ideas, each with grounds (a short file may hold fewer, "
-                         "never none)")
-    stage_ids = {s["id"] for s in stages}
+        faults.append("readings holds three to six key ideas, each with grounds (a short file may hold fewer, "
+                      "never none)")
+        readings = []
     for i, row in enumerate(readings, 1):
         if not isinstance(row, dict) or not row.get("name") or not row.get("summary"):
-            raise ValueError(f"readings entry {i} needs name, summary, of, grounds and confidence")
+            faults.append(f"readings entry {i} needs name, summary, of, grounds and confidence")
+            continue
+        mine = []
         of = row.get("of")
         of = [slugs.get(_clean_slug(x)) if slugs.get(_clean_slug(x)) in stage_ids else _item_ref(x, by_lean, ids)
               for x in (of if isinstance(of, list) else [of])]
         if not of or None in of:
-            raise ValueError(f"readings entry {i}: of names the statement or the stage it reads")
+            mine.append(f"readings entry {i}: of names the statement or the stage it reads")
         grounds = []
-        for g in row.get("grounds") or []:
-            gof = _item_ref(g.get("of"), by_lean, ids) if isinstance(g, dict) else None
-            if gof is None or _span_of(by_id[gof]) is None:
-                raise ValueError(f"readings entry {i}: a ground names an item with lines, {{of, lines}}")
-            a, b = _inside_lines(g.get("lines"), by_id[gof], f"readings entry {i}")
-            grounds.append({"of": gof, "lines": _lines_text(a, b)})
-        if not grounds:
-            raise ValueError(f"readings entry {i} has no grounds: [{{of, lines}}], at least one")
-        conf = _confidence(row.get("confidence"), f"readings entry {i}")
+        try:
+            for g in row.get("grounds") or []:
+                gof = _item_ref(g.get("of"), by_lean, ids) if isinstance(g, dict) else None
+                if gof is None or _span_of(by_id[gof]) is None:
+                    raise ValueError(f"readings entry {i}: a ground names an item with lines, {{of, lines}}")
+                a, b = _inside_lines(g.get("lines"), by_id[gof], f"readings entry {i}")
+                grounds.append({"of": gof, "lines": _lines_text(a, b)})
+            if not grounds:
+                raise ValueError(f"readings entry {i} has no grounds: [{{of, lines}}], at least one")
+        except ValueError as e:
+            mine += faults_of(e)
+        conf = "medium"
+        try:
+            conf = _confidence(row.get("confidence"), f"readings entry {i}")
+        except ValueError as e:
+            mine += faults_of(e)
+        if mine:
+            faults += mine
+            continue
         it = {"id": _fresh(f"P:reading/{_clean_slug(row.get('slug') or row['name'])}", used), "type": "reading",
               "name": fold(row["name"])[:120], "summary": fold(row["summary"]), "stance": "opinion", "of": of,
               "whose": {"by": "model"}, "grounds": grounds, "confidence": conf}
@@ -2480,11 +2775,15 @@ def parse_stages(data: dict, *, items: list[dict], taken: set[str], sources: lis
         it["provenance"] = _opinion([_code.loc(_span_of(by_id[g["of"]])[0], *lines_of(g["lines"]))       # type: ignore[index,misc]
                                      for g in grounds], conf)
         new.append(it)
-    new += parse_hinges(data.get("hinges"), items=items, used=used,
-                        stages={**slugs, **{s: s for s in stage_ids}})
+    try:
+        new += parse_hinges(data.get("hinges"), items=items, used=used,
+                            stages={**slugs, **{s: s for s in stage_ids}})
+    except ValueError as e:
+        faults += faults_of(e)
     for i, row in enumerate(data.get("decisions") or [], 1):
         if not isinstance(row, dict) or not row.get("name") or not row.get("summary"):
-            raise ValueError(f"decisions entry {i} needs name and summary")
+            faults.append(f"decisions entry {i} needs name and summary")
+            continue
         it = {"id": _fresh(f"N:decision/{_clean_slug(row.get('slug') or row['name'])}", used), "type": "decision",
               "name": fold(row["name"])[:120], "summary": fold(row["summary"]), "stance": "opinion"}
         for k in ("chose", "over", "because"):
@@ -2493,18 +2792,25 @@ def parse_stages(data: dict, *, items: list[dict], taken: set[str], sources: lis
         it["provenance"] = _opinion(sources, row.get("confidence") or "medium")
         new.append(it)
     a = data.get("atem")
+    atem: dict = {}
     if not isinstance(a, dict) or any(not (isinstance(a.get(k), str) and a[k].strip()) for k in
                                       ("line", "focus", "push", "pull")):
-        raise ValueError("the answer holds no atem: {line, focus, push, pull}")
-    n = len(words_in(a["line"]))
-    if not 15 <= n <= 25:
-        # said here, where the model is asked again with the reason, in the words of how the count is made
-        raise ValueError(f"the atem's line is {n} words as they are counted, not 15 to 25: every run of letters or "
-                         "of digits is one word, so (p/q) is two and 1/2 is two; say the statement in words, with "
-                         "few symbols")
-    atem = {**({"of": atem_of} if atem_of else {}), **{k: fold(a[k]) for k in ("line", "focus", "push", "pull")}}
-    _whole_fields(new)
-    _whole_fields(atem)
+        faults.append("the answer holds no atem: {line, focus, push, pull}")
+    else:
+        n = len(words_in(a["line"]))
+        if not 15 <= n <= 25:
+            # said here, where the model is asked again with the reason, in the words of how the count is made
+            faults.append(f"the atem's line is {n} words as they are counted, not 15 to 25: every run of letters "
+                          "or of digits is one word, so (p/q) is two and 1/2 is two; say the statement in words, "
+                          "with few symbols")
+        atem = {**({"of": atem_of} if atem_of else {}), **{k: fold(a[k]) for k in ("line", "focus", "push", "pull")}}
+    for x in (new, atem):
+        try:
+            _whole_fields(x)
+        except ValueError as e:
+            faults += faults_of(e)
+    if faults:
+        raise Faults(faults)
     return new, teaching, atem
 
 
@@ -2594,15 +2900,19 @@ def _component_summary(it: dict) -> dict:
     return row
 
 
-def head_roles(data: dict, items: list[dict]) -> list[dict]:
+def head_roles(data: dict, items: list[dict], faults: list[str] | None = None) -> list[dict]:
     """The head's items with each crossing lemma's role in the archive's argument: the fold's own judgement where
-    it gives one (`roles: [{of, role, why}]`), else the lemma's role in its own part. A spine lemma says why."""
+    it gives one (`roles: [{of, role, why}]`), else the lemma's role in its own part. A spine lemma says why.
+    With `faults` (a list) what cannot be taken is added to it and the reading goes on, so that the fold's caller
+    says it with the faults of the stages; without, every fault is raised at once."""
     by_lean, ids = _by_lean(items), {str(it.get("id")) for it in items}
+    found: list[str] = []
     said: dict[str, dict] = {}
     for i, row in enumerate(data.get("roles") or [], 1):
         of = _item_ref(row.get("of") or row.get("lean"), by_lean, ids) if isinstance(row, dict) else None
         if of is None or row.get("role") not in ROLES:
-            raise ValueError(f"roles entry {i} is {{of: a crossing lemma, role: {' | '.join(ROLES)}, why}}")
+            found.append(f"roles entry {i} is {{of: a crossing lemma, role: {' | '.join(ROLES)}, why}}")
+            continue
         said[of] = row
     out = []
     for it in items:
@@ -2613,10 +2923,15 @@ def head_roles(data: dict, items: list[dict]) -> list[dict]:
             it = {**it, "role": role}
             if role == "spine":
                 if not (isinstance(why, str) and why.strip()):
-                    raise ValueError(f"{it['lean']} is spine here and has no why: give it under roles")
-                it["why"] = fold(why)
+                    found.append(f"{it['lean']} is spine here and has no why: give it under roles")
+                else:
+                    it["why"] = fold(why)
             it = _code._prov_last(it)
         out.append(it)
+    if faults is not None:
+        faults += found
+    elif found:
+        raise Faults(found)
     return out
 
 
@@ -2810,9 +3125,11 @@ def fold_head(ctx: Any, repo: Value, **mods: Any) -> Request | Value:
 
     def read(out: Any) -> Value:
         data = answer_mapping(out)
-        judged = head_roles(data, items)
+        found: list[str] = []                            # the roles' faults, said with the stages' at once
+        judged = head_roles(data, items, found)
         new, teaching, atem = parse_stages(data, items=judged, taken=taken, sources=[f"{name}.fabulam.cosm"],
-                                          step_kinds=DECL_KINDS + ("step",), atem_of=_atem_of(cat, items))
+                                          step_kinds=DECL_KINDS + ("step",), atem_of=_atem_of(cat, items),
+                                          faults=found)
         new, judged, revised = one_id(new, judged)
         model = model_of(data)
         c = _with_run(cat, ctx, model, at=_code.stamp_at(ctx), mode="model", completeness="full")
@@ -2954,6 +3271,16 @@ def pshort_view(cat: dict, items: list[dict]) -> tuple[str, list[str]]:
     def less(rows: list[dict], gone: Any) -> list[dict]:
         return [it for it in rows if str(it.get("id")) in guard or not gone(it)]
 
+    def staged(rows: list[dict]) -> set[str]:
+        """What a stage, a reading, a yield or a claim names: the items the argument is told through."""
+        out: set[str] = set()
+        for it in items:
+            if item_kind(it) == "part" and it.get("division") == "stage":
+                out |= {str(x) for x in it.get("steps") or []}
+            elif item_kind(it) in ("reading", "yield"):
+                out |= {str(g.get("of")) for g in it.get("grounds") or [] if isinstance(g, dict)}
+        return out
+
     #: in a head, the declarations a part told: a step inside one was taken from that part by rule
     from_parts = {str(it.get("id")) for it in items if item_kind(it) in DECL_KINDS and it.get("told-in")}
 
@@ -2985,6 +3312,14 @@ def pshort_view(cat: dict, items: list[dict]) -> tuple[str, list[str]]:
         ("every says, plain, why, method and summary past 160 characters, held to its whole sentences",
          lambda rows: [_first_whole(it, ("says", "plain", "why", "method", "summary"), PSHORT_SHORT)
                        for it in rows]),
+        # 0.9.3: a head whose parts gave it much (`HEAD_SPINE_FROM = "reached"`, or a long target part) was past
+        # one request after every cut above, and its entailment was refused. These two take what is left that no
+        # pshort must cite, the furthest from the argument first.
+        ("the library results a head took from its parts",
+         lambda rows: less(rows, lambda it: item_kind(it) == "reliance" and bool(it.get("told-in")))),
+        ("the definitions and lemmas no stage names, the spine lemmas kept",
+         lambda rows: less(rows, lambda it: item_kind(it) in ("definition", "lemma") and it.get("role") != "spine"
+                           and str(it.get("id")) not in staged(rows))),
     )
     text = dump(keep)
     for name, cut in cuts:
@@ -3003,9 +3338,12 @@ def fabulam_file(cat: dict, fab: Value | None) -> str:
 
 
 def must_cite(cat: dict, items: list[dict], density: str) -> list[str]:
-    """The ids a pshort at one density must cite (2.C): every yield, every fit, every hinge, `P:claim/checking`; at
-    `expert` every spine lemma (`spine-cited`); at `everyone` every stage and a worked example."""
+    """The ids a pshort at one density must cite (2.C): every yield, every fit, every hinge, `P:claim/checking`,
+    `P:assumption/part-of-an-archive` where the head holds it (0.9.3); at `expert` every spine lemma
+    (`spine-cited`); at `everyone` every stage and a worked example."""
     out = [it["id"] for it in items if item_kind(it) in ("yield", "fit", "hinge")] + ["P:claim/checking"]
+    if any(it.get("id") == PART_OF_ID for it in items):   # a head of a part of an archive says that it is one
+        out.append(PART_OF_ID)
     if density == "expert":
         out += spine_lemmas(items)
     if density == "everyone":
@@ -3693,6 +4031,12 @@ CARRIED = 80
 _KEPT_FIELDS = frozenset(("lean", "id", "provenance", "made", "span", "digest", "sha256"))
 
 
+def carried_names(it: dict) -> tuple[str, ...]:
+    """The fields of an item that hold a name the file gives and no telling of it, as `lean` does: the `name` of
+    an `E:work`, a cited work's title, which is said as its author wrote it (0.9.3). No other field is one."""
+    return ("name",) if item_kind(it) == "work" else ()
+
+
 def carried_run(s: str, source: str, most: int = CARRIED) -> str | None:
     """A run of more than `most` code points of `source` that `s` holds, white space folded; None when it holds
     none."""
@@ -3708,7 +4052,8 @@ def carried_run(s: str, source: str, most: int = CARRIED) -> str | None:
 
 @check("nothing-carried")
 def _nothing_carried(output: Value, inputs: dict, node: dict, decl: Any, ctx: Any) -> tuple[bool, str]:
-    """No field but `lean` holds a run of more than 80 code points of the file's own text (2.B)."""
+    """No field but `lean`, and the name of a cited work, holds a run of more than 80 code points of the file's
+    own text (2.B)."""
     t = _text_in(inputs)
     if t is None:
         return False, "no Lean file among the inputs to hold the fabulam to"
@@ -3716,7 +4061,7 @@ def _nothing_carried(output: Value, inputs: dict, node: dict, decl: Any, ctx: An
     _cat, items = fabula_doc(output)
     for it in items:
         for k, v in plain(it).items():
-            if k in _KEPT_FIELDS:
+            if k in _KEPT_FIELDS or k in carried_names(it):
                 continue
             for s in _walk_strings(v):
                 run = carried_run(s, source)
@@ -3755,14 +4100,18 @@ def fold_grounded(output: Value, inputs: dict) -> tuple[bool, str]:
     return True, ""
 
 
-__all__ = ["BAND_FILES", "BAND_LINES", "CHUNK_LINES", "COUNT_KEYS", "DENSITIES", "FALSE_AS_WRITTEN", "FOLLOWED",
-           "HEAD_CUTS", "HEAD_PARTS", "HINGE_FIELDS", "LINKED", "NEIGHBOUR_CHARS", "PROOF_AXES",
-           "PSHORT_CHARS", "READ_LINE", "REQUEST_CHARS", "SIDE_FIELDS", "SUMMARY_CHARS", "WANTS", "RequestTooLarge",
-           "blank_comments", "carried_run", "checking_says", "chunks_of", "construe", "covered", "crossing_in",
-           "decl_kind", "decl_name", "derive_branch", "ends_cut", "entail_branch", "entail_pshort", "fold_grounded",
+__all__ = ["BAND_FILES", "BAND_LINES", "CHUNK_LINES", "COUNT_KEYS", "DENSITIES", "FALSE_AS_WRITTEN", "FAULTS_TOLD",
+           "FOLLOWED", "Faults", "HEAD_CUTS", "HEAD_PARTS", "HINGE_FIELDS", "LINKED", "NEIGHBOUR_CHARS",
+           "PART_OF_ID", "PROOF_AXES", "PSHORT_CHARS", "READ_LINE", "REQUEST_CHARS", "SIDE_FIELDS",
+           "SIGNAL_FIELDS", "SUMMARY_CHARS", "WANTS", "RequestTooLarge",
+           "blank_comments", "carried_names", "carried_run", "carries_fault", "checking_says", "chunks_of",
+           "construe", "covered", "crossing_in",
+           "decl_kind", "decl_name", "derive_branch", "ends_cut", "entail_branch", "entail_pshort", "faults_of",
+           "fold_grounded",
            "fold_head", "head_roles", "head_shown", "held", "hinge_grounds", "hinge_signals", "is_head",
-           "is_lean_folder", "item_uri", "its_own_file", "lean_slug", "linked_how", "must_cite", "numbered",
-           "outside_how", "parse_hinges", "part_path", "part_uri", "pshort_fixed", "pshort_footer",
+           "is_lean_folder", "item_uri", "its_own_file", "lean_slug", "left_out", "linked_how", "must_cite",
+           "numbered", "outside_how", "parse_hinges", "part_of_item", "part_path", "part_uri", "pshort_fixed",
+           "pshort_footer", "told_faults",
            "pshort_headings", "pshort_parts", "pshort_rows", "pshort_text", "pshort_view", "reach_of", "read_line",
            "read_proof", "respell", "spine_lemmas", "survey_archive", "survey_branch", "survey_text",
            "targets_by_rule", "whole"]

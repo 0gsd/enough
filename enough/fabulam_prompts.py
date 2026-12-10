@@ -150,7 +150,12 @@ def read_messages(contract: dict, inputs: dict) -> list[dict]:
 
 def _with_failed(msgs: list[dict], inputs: dict) -> list[dict]:
     failed = _text(inputs, "failed")
-    if failed:
+    faults = failed.split("\nAlso: ") if failed else []
+    if len(faults) > 1:                                  # every fault of the answer, each on its own line (0.9.3)
+        told = "\n".join(f"- {f}" for f in faults)
+        msgs.append({"role": "user", "content": f"Your last answer could not be taken, for {len(faults)} reasons:\n"
+                                                f"{told}\nAnswer again, whole, so that every one of them is mended."})
+    elif failed:
         msgs.append({"role": "user", "content": f"Your last answer could not be taken: {failed}. Answer again, "
                                                 "whole, so that it can."})
     return msgs
@@ -191,12 +196,20 @@ people: []
 aims: [{slug: sums-of-even-numbers, name: 'Sums of even numbers', summary: 'The module note says the file proves that even numbers are closed under addition.', lines: "7-10"}]"""
 
 
+#: What the audit is asked of its own words (0.9.3): a fabulam carries no run of the file's text past 80 code
+#: points (`nothing-carried`), and the audit is the one job that sees the comments, so it is said where it is asked.
+OWN_WORDS = ("Say what a comment says in words of your own. Do not quote it: no says, name or summary may hold a "
+             "run of more than 80 characters of the file's own text. The one exception is the name of a work a "
+             "comment cites, which is its title as the comment gives it.")
+
+
 def comments_messages(contract: dict, inputs: dict) -> list[dict]:
     user = (f"The file: {_text(inputs, 'path')}, of {_text(inputs, 'name')}; lines {_text(inputs, 'lines')}.\n\n"
             f"Its declarations:\n```yaml\n{_text(inputs, 'outline')}```\n\n"
             f"The comments to audit, by their lines:\n```yaml\n{_text(inputs, 'comments')}```\n\n"
             f"The Lean with its comments, lines numbered:\n```\n{_text(inputs, 'code')}\n```\n\n"
-            f"Answer in this shape (the values are examples):\n```yaml\n{COMMENTS_SHAPE}\n```\n{QUOTING}")
+            f"Answer in this shape (the values are examples):\n```yaml\n{COMMENTS_SHAPE}\n```\n{QUOTING}"
+            f"\n{OWN_WORDS}")
     return _with_failed([{"role": "system", "content": COMMENTS_SYSTEM}, {"role": "user", "content": user}], inputs)
 
 
@@ -389,10 +402,16 @@ JOB_ASK = ("A stage of word tool, side or close also takes job: one plain senten
            "argument as a whole, not how it works. No symbol and no one-letter name.")
 
 
-def _asks(inputs: dict) -> str:
+#: The last line of a file's fold request (0.9.3): what the first real runs' answers were most often refused for,
+#: said before the first try. A head's request does not carry it: what the prompt adds there is within 50
+#: characters of `SHAPE_CHARS` already, and a refusal says every fault at once.
+FOLD_CHECK = "Check first: the reduction has obvious; a hinge's of names no lemma; no \"up to\"."
+
+
+def _asks(inputs: dict, check: bool = False) -> str:
     signals = _text(inputs, "signals")
     return (f"{JOB_ASK}\n\n{HINGE_ASK}" + (f"\nSignals (found by rule: where to look, not what to find):\n{signals}"
-                                          if signals else ""))
+                                          if signals else "") + (f"\n{FOLD_CHECK}" if check else ""))
 
 
 #: How the atem's line is counted, said in the request: a model cannot count the words of a formula by eye.
@@ -403,7 +422,7 @@ ATEM_COUNT = ("The atem's line is counted by rule: every run of letters or of di
 def stages_messages(contract: dict, inputs: dict) -> list[dict]:
     user = (f"The proof: {_text(inputs, 'name')}.\n\nIts items:\n```yaml\n{_text(inputs, 'items')}```\n\n"
             f"Answer in this shape (the values are examples):\n```yaml\n{STAGES_SHAPE}\n```\n{QUOTING}\n{ATEM_COUNT}"
-            f"\n{_asks(inputs)}")
+            f"\n{_asks(inputs, check=True)}")
     return _with_failed([{"role": "system", "content": STAGES_SYSTEM}, {"role": "user", "content": user}], inputs)
 
 
@@ -524,7 +543,7 @@ def user_chars(inputs: dict) -> int:
 #: fabulam job, so that the host asks the next builder.
 PROMPTS: dict[str, Any] = {"derive": messages, "construe": messages, "entail": messages}
 
-__all__ = ["BUILDERS", "COMMENTS_SYSTEM", "FIT_SYSTEM", "FOLLOWED_ASK", "HEAD_SYSTEM", "HELD_HINGES", "HINGE_ASK", "PART_HINGES", "ROLE_WORDS", "JOBS", "JOB_ASK",
+__all__ = ["BUILDERS", "COMMENTS_SYSTEM", "FIT_SYSTEM", "FOLD_CHECK", "FOLLOWED_ASK", "HEAD_SYSTEM", "OWN_WORDS", "HELD_HINGES", "HINGE_ASK", "PART_HINGES", "ROLE_WORDS", "JOBS", "JOB_ASK",
            "PROMPTS", "PSHORT_BRIEFS",
            "PSHORT_COMMON", "READ_SYSTEM", "SHAPE_CHARS", "STAGES_SYSTEM", "STEPS", "SYSTEMS", "YIELD_SYSTEM",
            "blank_comments", "messages", "pshort_system", "step", "user_chars"]
