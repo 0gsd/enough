@@ -582,7 +582,11 @@ def build_router(ctx: AppContext) -> APIRouter:
         # the export, and losing the user's text to that refusal would be the
         # worst possible answer. The refusal comes back as a flag for the UI
         # to open the conflict modal with.
-        sync = await asyncio.to_thread(_convert.sync_after_save, target)
+        # 0.9.3: an original that is a link to a shared file becomes the project's own before the export writes it.
+        def own(original: Path) -> None:
+            _own_linked_folders((Path(path).parent / original.name).as_posix(), file=True)
+
+        sync = await asyncio.to_thread(_convert.sync_after_save, target, own=own)
         # Return the re-rendered preview fragment so the UI can swap it in.
         resp = await api_file(path=path)  # type: ignore[misc]
         if sync is None:

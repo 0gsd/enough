@@ -983,7 +983,7 @@ def accept_external_change(original: Path) -> dict[str, Any]:
     return {"path": original.name, "state": state(original)}
 
 
-def sync_after_save(twin: Path) -> dict[str, Any] | None:
+def sync_after_save(twin: Path, *, own: Callable[[Path], Any] | None = None) -> dict[str, Any] | None:
     """The one rule `POST /api/file` and the agent's `write_file` both grow:
     a twin whose manifest says `sync: true` exports itself over the original
     right after it is saved.
@@ -991,7 +991,13 @@ def sync_after_save(twin: Path) -> dict[str, Any] | None:
     Returns None when `twin` isn't a syncing twin. Never raises — saving must
     never lose the user's text, so a refusal comes back as
     `{"state": "conflict"|"failed"}` for the caller to surface *after* the
-    save has already landed."""
+    save has already landed.
+
+    0.9.3: `own(original)` runs just before the export, so an original that is
+    a link to a shared file (this install's `defaults/`) becomes the project's
+    own copy first, as the convert routes do. If it raises, or the original
+    still lands in a shared folder, nothing is exported (`failed`): writing
+    through to the shared file is never the fallback."""
     try:
         original = original_for_twin(twin)
     except Exception:  # noqa: BLE001
@@ -1005,6 +1011,18 @@ def sync_after_save(twin: Path) -> dict[str, Any] | None:
     if st in ("stale", "conflict"):
         return {"state": "conflict", "original": original.name,
                 "detail": "original changed outside enough since conversion"}
+    from . import tools as _tools  # late import: tools imports convert
+    try:
+        if own is not None:
+            own(original)
+        shared = _tools.in_shared_root(original)
+    except Exception as e:  # noqa: BLE001 — a save never raises; the refusal is reported
+        return {"state": "failed", "original": original.name,
+                "detail": str(getattr(e, "detail", None) or e)}
+    if shared:
+        return {"state": "failed", "original": original.name,
+                "detail": f"{original.name} is a file this install shares with every project; "
+                          "the twin is saved and nothing was exported over it"}
     try:
         res = export(twin=twin, original=original, target=original.suffix.lower(),
                      mode="overwrite")

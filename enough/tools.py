@@ -1015,6 +1015,20 @@ def in_shared_root(path: Path) -> bool:
     return any(real == s or real.is_relative_to(s) for s in _shared_roots())
 
 
+def own_original_for_export(project_dir: Path, original: Path) -> bool:
+    """0.9.3: before a twin's automatic export (`convert.sync_after_save`) writes over its original, an original
+    inside the project that is a link to a shared file becomes the project's own copy, as the convert routes do.
+    True when it did. Raises `LinkedFolderError` when it cannot; an original outside the project is left alone
+    (the export refuses one that lands in a shared folder)."""
+    root = project_dir.resolve(strict=False)
+    try:
+        rel = (original.parent.resolve(strict=False).relative_to(root) / original.name).as_posix()
+    except ValueError:
+        return False
+    owned = bool(own_linked_folders(project_dir, rel))
+    return own_linked_file(project_dir, rel) or owned
+
+
 def run_write_file(project_dir: Path, call: ToolCall) -> ToolResult:
     if not call.path:
         return ToolResult("write_file", "", False, "error: missing <path>")
@@ -1085,7 +1099,7 @@ def run_write_file(project_dir: Path, call: ToolCall) -> ToolResult:
     # landed, so a refusal is reported as a tool error the agent can act on
     # rather than as a lost edit.
     from . import convert as _convert
-    sync = _convert.sync_after_save(target)
+    sync = _convert.sync_after_save(target, own=lambda original: own_original_for_export(project_dir, original))
     if sync and sync["state"] != "synced":
         return ToolResult(
             "write_file", call.path, False,
