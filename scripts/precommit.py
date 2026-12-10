@@ -10,6 +10,7 @@
 It runs, in order, everything CI runs plus the two checks CI cannot:
 
     bash      bash -n bootstrap.sh llama_server.sh   (macOS bash 3.2 is the floor)
+    ty        ty check — ty.toml's narrow gate, ty pinned in the dev group (0.9.3)
     pytest    the whole suite, including the content-drift guards
     i18n      scripts/i18n_check.py — catalog structure across six languages
     smoke     scripts/smoke_boot.py — a real boot against a scratch project
@@ -64,6 +65,8 @@ PY = sys.executable
 STAGES: tuple[Stage, ...] = (
     Stage("bash", "shell syntax (bash 3.2 floor)",
           ("bash", "-n", "bootstrap.sh", "llama_server.sh")),
+    Stage("ty", "ty's narrow gate (ty.toml), pinned",
+          (PY, "-m", "ty", "check")),
     Stage("pytest", "the python suite + content-drift guards",
           (PY, "-m", "pytest", "-q")),
     Stage("i18n", "catalog + help parity across six languages",

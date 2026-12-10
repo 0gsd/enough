@@ -46,7 +46,7 @@ STATISTICS = ("register", "sentence-length", "paragraph-rhythm", "analytical-dep
 JUDGEMENT = ("figurative-density", "humour", "allusion")
 #: THYM.md 13.3, version 0's thresholds. `lt`: the value is 1 plus how many bounds the ratio reaches; `le`: plus how
 #: many it exceeds; `none`: a count of nothing is 1, and any count is 2 or more, by the bounds.
-THRESHOLDS = {
+THRESHOLDS: dict[str, tuple[str, tuple[int, ...]]] = {   # four bounds for `le`/`lt`, three for `none`
     "register": ("lt", (2, 5, 10, 20)),
     "sentence-length": ("le", (10, 15, 20, 27)),
     "paragraph-rhythm": ("lt", (15, 30, 50, 75)),

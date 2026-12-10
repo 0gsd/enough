@@ -8353,9 +8353,16 @@ git config core.hooksPath .githooks
 ordinary `git commit --no-verify`, and it is there for the case where the
 suite itself is what you are fixing.
 
-**Six stages**, each timed, each one PASS/FAIL/SKIP line. The first five
-are what CI already runs (`bash -n`, `pytest -q`, `i18n_check.py`,
-`smoke_boot.py`, `bootstrap_linux_harness.sh`); the sixth is new.
+**Seven stages**, each timed, each one PASS/FAIL/SKIP line. Five are what
+CI already runs (`bash -n`, `pytest -q`, `i18n_check.py`, `smoke_boot.py`,
+`bootstrap_linux_harness.sh`); `ui` is the browser check below; `ty` (0.9.3,
+second, under a second) is ty's narrow gate: `ty.toml` turns every rule off
+and fifteen that find real faults on (a name used before it is set, a call
+with the wrong arguments, a raise of something that is not an exception),
+with ty pinned to 1.0.0 in the dev group and in `ty.toml`'s first
+`uvx ty@1.0.0 check` line, which the release preflight reads. Move both pins
+together and only on purpose. A finding is mended where it is small, or
+marked on its line with `# ty: ignore[rule]` and the reason.
 
 - **`tests/test_content_integrity.py`** (inside `pytest`, so CI gets it
   free) is the *content* half. `i18n_check.py` compares key **sets**;

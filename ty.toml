@@ -1,0 +1,46 @@
+# ty, Astral's type checker, as a narrow gate on enough's own Python. Run it from this folder, pinned:
+#
+#     uvx ty@1.0.0 check
+#
+# (or `uv run ty check`: the dev group pins the same ty). It must say "All checks passed!". That line is where the
+# version lives: the release routine's preflight reads the first `uvx ty@<version> check` in this file and runs
+# exactly that version. ty's minor releases may add errors, so the version moves up only on purpose, here and in
+# pyproject.toml's dev group together. The commit hook's quick suite runs it (scripts/precommit.py, stage `ty`).
+#
+# Every rule is off, then fifteen that find real faults (a name used before it is set, a call with the wrong
+# arguments, a raise of something that is not an exception) are turned on: docs/v092-read-ty.md, section 5.
+
+[environment]
+python-version = "3.11"
+extra-paths = ["scripts"]
+
+# Never what is copied in or fed to the code: tests/fixtures/ holds programs and repositories the tests read,
+# defaults/skills/ the skills' own scripts (each its own small program), desktop/ the Tauri shell, docs/ notes.
+[src]
+exclude = ["tests/fixtures/**", "defaults/skills/**", "desktop/**", "docs/**"]
+
+[rules]
+all = "ignore"
+unresolved-reference = "error"
+possibly-unresolved-reference = "error"
+not-callable = "error"
+missing-argument = "error"
+too-many-positional-arguments = "error"
+unknown-argument = "error"
+parameter-already-assigned = "error"
+index-out-of-bounds = "error"
+invalid-raise = "error"
+invalid-type-form = "error"
+unresolved-global = "error"
+abstract-method-call = "error"
+invalid-exception-caught = "error"
+missing-typed-dict-key = "error"
+unused-ignore-comment = "error"
+
+# In the tests a call on something that may be None (an optional builder, a request's parse) fails the test loudly
+# anyway: not-callable is off there (docs/v092-read-ty.md, section 6.3), and on everywhere else.
+[[overrides]]
+include = ["tests/**"]
+
+[overrides.rules]
+not-callable = "ignore"

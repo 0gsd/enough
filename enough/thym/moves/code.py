@@ -35,7 +35,7 @@ import copy
 import hashlib
 import re
 import tomllib
-from typing import Any
+from typing import Any, Callable
 
 from enough import macrocosm as mc
 from enough.thym.checks import CHECKS as _CHECKS
@@ -3431,7 +3431,10 @@ def joined(output: Value, inputs: dict) -> Value | None:
     return Value("fabula", {**{k: plain(v) for k, v in cat.items() if k != "nodes"}, "nodes": nodes})
 
 
-_CORE_FABULA_CHECKS = getattr(_CHECKS.lookup("fabula-checks"), "_core", None) or _CHECKS.lookup("fabula-checks")
+_core_fabula_checks = getattr(_CHECKS.lookup("fabula-checks"), "_core", None) or _CHECKS.lookup("fabula-checks")
+if _core_fabula_checks is None:                                  # the core registers it; without it nothing here works
+    raise ImportError("Thym's core check `fabula-checks` is not registered")
+_CORE_FABULA_CHECKS: Callable[..., Any] = _core_fabula_checks
 
 
 @check("emf-checks")

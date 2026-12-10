@@ -132,6 +132,7 @@ def model(monkeypatch: pytest.MonkeyPatch) -> list:
 
 def wait_job(client: TestClient, job_id: str, timeout: float = 30.0) -> dict:
     deadline = time.time() + timeout
+    snap: dict = {}
     while time.time() < deadline:
         snap = client.get(f"/api/canon/job/{job_id}").json()
         if snap["state"] not in ("queued", "running"):

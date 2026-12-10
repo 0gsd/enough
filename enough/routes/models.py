@@ -422,9 +422,10 @@ def build_router(ctx: AppContext) -> APIRouter:
 
         form = await request.form()
         blob = form.get("audio")
-        if blob is None or not hasattr(blob, "read"):
+        read = getattr(blob, "read", None)
+        if blob is None or read is None:
             raise HTTPException(400, "missing 'audio' file part")
-        data = await blob.read()
+        data = await read()
         if not data:
             raise HTTPException(400, "empty audio upload")
 

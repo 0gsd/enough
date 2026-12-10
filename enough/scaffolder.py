@@ -188,9 +188,9 @@ def plectrum_ops(model: Any, comp: C.Composure, *, mid: Callable[[str], str] = m
         # The boxes that stay on this frame travel with it.
         staying = [b.id for b in comp.modules if b.type == C.BOX and b.frame == fid
                    and b.id in geo and (b.id not in want_boxes or want_boxes[b.id][1] == fid)]
+        patch: dict[str, Any] = {}
         if existing is not None:
             dx, dy = x - existing.x, y - existing.y
-            patch: dict[str, Any] = {}
             if dx or dy:
                 patch.update(x=round(x, 2), y=round(y, 2))
                 for bid in staying:

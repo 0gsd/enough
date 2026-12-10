@@ -96,7 +96,7 @@ Repository = "https://github.com/0gsd/enough"
 exclude-newer = "1 week"
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "ty==1.0.0"]
 
 # Every tracked test is under tests/. Without this, pytest walks the whole
 # tree and stops at collection on test files in gitignored scratch folders.

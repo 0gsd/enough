@@ -470,7 +470,7 @@ def test_the_replay_coprocessor_refuses_a_changed_input_or_contract(root):
     assert not isinstance(ok, Refusal) and ok["engine"] == "model:fake-1"
     bad = rc.complete(contract, {"story": (story, "0" * 64)}, budget=budget, at=("1", 1))
     assert isinstance(bad, Refusal) and bad.check == "replay" and "input story" in bad.message
-    other = rc.complete({**contract, "checks": ["provenance"]}, {"story": (story, story.sha256)}, budget=budget,
+    other = rc.complete(dict(contract, checks=["provenance"]), {"story": (story, story.sha256)}, budget=budget,
                         at=("1", 1))
     assert isinstance(other, Refusal) and "checks" in other.message
     assert isinstance(rc.complete(contract, {}, budget=budget, at=("9", 1)), Refusal)

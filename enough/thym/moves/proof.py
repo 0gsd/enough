@@ -1881,6 +1881,7 @@ def audit_comments(ctx: Any, t: Value, **mods: Any) -> Request | Value:
             continue
         err = None
         data: Any = None
+        cand: Any = None
         for _try in range(CHUNK_TRIES + AUDIT_FALLBACKS):
             if _try < CHUNK_TRIES:
                 ins = inputs(p["a"], p["b"])
