@@ -1,0 +1,209 @@
+# The ground of Go: the gifts of the language that a program written in Go leans on, one entry each (MacroCOSM OES
+# 18.4.9, "The ground"; Thym 20.10). Read by enough/languages.py. The first entries (0.9.3, lane X) are the ones a Go
+# telling of tally, and the 0.8 experiment's Go cshorts of vulture, lean on, written from the Go specification aboard
+# the language library. Go is not read by enough's syntax engine in this build, so no survey raises these entries in a
+# fabulac yet: they say where Go states what a Go program takes for granted, and what a transconceiver into Go must not
+# assume from the source language.
+#
+# An entry is shaped as in python.ground.cosm (its head says what each field means). `stated` cites the Go
+# specification by its page and the publisher's anchor, with the first twelve hex digits of the page's sha256; what
+# only the toolchain or the standard library gives is `{nowhere}`, since neither is aboard the library yet. `from`
+# names what the entry was written for: tally's reliances (`tally <reliance id>`) and the experiment's Go cshorts
+# (`x0 go-apart`, `x0 go-spike`).
+#
+# Copyright © 2026 Graham Smith. CC BY 4.0, with a patent promise under OWFa 1.0. See defaults/cosm/NOTICE.md.
+ground: ground/1
+language: go
+title: The ground of Go
+version: '1.27'
+about: >-
+  What a program written in Go takes from its language without saying so. Each citation names the Go Programming
+  Language Specification for language version go1.27 as the language library keeps it (its HTML page from the
+  go1.27.4 source release), by the publisher's anchor.
+texts:
+  - shelf: go
+    text: spec
+    version: '1.27'
+    name: The Go Programming Language Specification
+    publisher: The Go Authors (Google)
+    what: standard
+    form: html
+    lane: open
+    aboard: true
+    licence: {name: "Creative Commons Attribution 4.0 International (go.dev/copyright: the site's contents)", url:
+        'https://creativecommons.org/licenses/by/4.0/'}
+    from: https://go.dev/dl/go1.27.4.src.tar.gz
+    cited-as: go-spec
+    cited-version: 1.27.4
+pins:
+  - shelf: go
+    text: go
+    version: '1.27'
+    name: The Go toolchain (gc)
+    publisher: The Go Authors (Google)
+    what: implementation
+    lane: open
+    aboard: false
+    licence: {name: "BSD-style (the repository's LICENSE)", url: 'https://go.dev/copyright'}
+    from: https://go.dev/dl/
+    release: go1.27.4
+    swhid: null
+    digest: null
+entries:
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Numbers
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: whole-numbers-fixed-width
+  on: language
+  of: means
+  name: whole numbers of a fixed width that wrap
+  gives: Every whole-number type has a fixed width, 8 to 64 bits, and the plain whole-number type is 32 or 64 bits as
+    the platform has it. Adding, subtracting or multiplying past the width wraps around silently, by two's complement,
+    with no error.
+  example: The largest 64-bit whole number plus 1 is the smallest one, -9223372036854775808, and the program goes on.
+  shows-as: [{annotation: int}, {annotation: int64}, {annotation: uint64}]
+  usual: kept
+  from: [tally whole-numbers-unbounded, x0 go-apart]
+  stated:
+    - {in: go-spec, version: 1.27.4, at: doc/go_spec.html#Numeric_types, digest: a249c493e0ad}
+    - {in: go-spec, version: 1.27.4, at: doc/go_spec.html#Integer_overflow, digest: a249c493e0ad}
+
+- id: division-truncates
+  on: language
+  of: means
+  name: whole-number division toward zero
+  gives: Dividing two whole numbers gives a whole number cut toward zero, and the remainder takes the sign of the
+    number divided. Dividing by zero while the program runs stops it with a run-time error.
+  example: -5 divided by 3 is -1, remainder -2; 5 divided by -3 is -1, remainder 2.
+  shows-as: [{form: integer-division}, {form: remainder}]
+  usual: kept
+  from: [tally division-gives-fraction, tally halves-round-to-even]
+  stated:
+    - {in: go-spec, version: 1.27.4, at: doc/go_spec.html#Integer_operators, digest: a249c493e0ad}
+
+- id: fractions-are-doubles
+  on: language
+  of: means
+  name: fractions are 64-bit binary floating point
+  gives: A 64-bit fraction is an IEEE 754 binary double, so a decimal fraction is held as the nearest binary one.
+  example: 0.1 plus 0.2 is 0.30000000000000004 when printed in full.
+  shows-as: [{annotation: float64}]
+  usual: kept
+  from: [tally fractions-are-doubles, tally halves-round-to-even]
+  stated:
+    - {in: go-spec, version: 1.27.4, at: doc/go_spec.html#Numeric_types, digest: a249c493e0ad}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Text
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: text-is-bytes
+  on: language
+  of: means
+  name: text is a run of bytes
+  gives: A text value is an unchangeable run of bytes, not of characters. Its length counts bytes, and indexing it
+    gives a byte. Nothing makes the bytes valid UTF-8.
+  example: The length of "é" is 2, and its first element is the byte 0xC3.
+  shows-as: [{call: len}, {annotation: string}]
+  usual: kept
+  from: [tally text-length-in-code-points, x0 go-apart]
+  stated:
+    - {in: go-spec, version: 1.27.4, at: doc/go_spec.html#String_types, digest: a249c493e0ad}
+    - {in: go-spec, version: 1.27.4, at: doc/go_spec.html#Length_and_capacity, digest: a249c493e0ad}
+
+- id: text-walked-by-code-point
+  on: language
+  of: means
+  name: a loop over text walks its code points
+  gives: A loop over a text value walks it by UTF-8-encoded code point, giving each one's first byte's position and its
+    value. A byte that does not begin a valid UTF-8 sequence gives the replacement character U+FFFD, and the walk moves
+    on by one byte.
+  example: Walking "a\xffb" gives 'a' at 0, U+FFFD at 1 and 'b' at 2.
+  shows-as: [{form: range-over-string}]
+  usual: kept
+  from: [tally text-length-in-code-points, tally text-decoding-strict]
+  stated:
+    - {in: go-spec, version: 1.27.4, at: doc/go_spec.html#For_range, digest: a249c493e0ad}
+
+- id: text-conversions
+  on: language
+  of: means
+  name: text to and from bytes and code points
+  gives: Text converts to a list of its bytes or of its code points and back. A whole number converted to text gives
+    the UTF-8 form of that code point, and a number that is no valid code point gives U+FFFD.
+  example: The code points 0x767d, 0x9d6c, 0x7fd4 make "白鵬翔"; the number -1 made into text is "�".
+  shows-as: [{call: string}, {form: conversion-to-runes}, {form: conversion-to-bytes}]
+  usual: kept
+  from: [tally conversions, tally json-written]
+  stated:
+    - {in: go-spec, version: 1.27.4, at: doc/go_spec.html#Conversions_to_and_from_a_string_type, digest: a249c493e0ad}
+
+- id: text-order-by-bytes
+  on: language
+  of: means
+  name: text compares byte by byte
+  gives: Two text values compare by their bytes, one after another, the first different byte deciding. For valid UTF-8
+    that is the order of their code points.
+  example: '"Z" comes before "a", and "é" (U+00E9) after "z".'
+  shows-as: [{form: string-comparison}]
+  usual: kept
+  from: [tally text-order-by-code-point, x0 go-apart]
+  stated:
+    - {in: go-spec, version: 1.27.4, at: doc/go_spec.html#Comparison_operators, digest: a249c493e0ad}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Collections
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: map-order-unspecified
+  on: language
+  of: means
+  name: a map keeps no order
+  gives: A map is an unordered group of entries. A loop over it meets the entries in an order nobody promises, which
+    may change from one loop to the next.
+  example: Two loops over the same map of three names may list them in two different orders.
+  shows-as: [{form: range-over-map}, {annotation: map}]
+  usual: kept
+  from: [tally map-keeps-order, tally json-keys-sorted, x0 go-apart]
+  stated:
+    - {in: go-spec, version: 1.27.4, at: doc/go_spec.html#Map_types, digest: a249c493e0ad}
+    - {in: go-spec, version: 1.27.4, at: doc/go_spec.html#For_range, digest: a249c493e0ad}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The program and its end
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: main-returns-exits
+  on: language
+  of: means
+  name: the program ends when its main function returns
+  gives: The program starts in the main function of the main package and ends when that function returns, without
+    waiting for anything it started alongside. Ending with a status other than success is the standard library's
+    work, not the language's.
+  example: A main that returns after starting a background task ends the program; the task does not finish.
+  shows-as: [{form: main-function}]
+  usual: kept
+  from: [tally exit-status-from-return, x0 go-apart]
+  stated:
+    - {in: go-spec, version: 1.27.4, at: doc/go_spec.html#Program_execution, digest: a249c493e0ad}
+    - {nowhere: "the exit status of a program whose main returns (0), and ending with another status, are the standard
+        library's (package os), which is not aboard the library"}
+
+- id: panic-ends-the-program
+  on: runtime
+  of: go
+  name: an error nobody recovers ends the program
+  gives: An error raised while running, by the program or by the language itself (an index out of range, a division
+    by zero), unwinds the calls, running what each deferred, and ends the program with the error reported, unless a
+    deferred call recovers it.
+  example: Indexing a list of three at position 5 ends the program with a report on standard error, unless recovered.
+  shows-as: [{call: panic}, {call: recover}]
+  usual: alike
+  from: [tally uncaught-error, tally exit-status-from-return, x0 go-apart]
+  stated:
+    - {in: go-spec, version: 1.27.4, at: doc/go_spec.html#Handling_panics, digest: a249c493e0ad}
+    - {in: go-spec, version: 1.27.4, at: doc/go_spec.html#Run_time_panics, digest: a249c493e0ad}
+    - {nowhere: "the exit status of a program ended this way (2 with gc) and the words of its report are the
+        toolchain's, not the specification's"}

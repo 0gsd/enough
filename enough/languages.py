@@ -94,10 +94,13 @@ LANGUAGES: dict[str, Language] = {
         name="lean", title="Lean", suffixes=("lean",), reads=True, parses=False, runs=False, target=False,
         ground=None, provides=None, decompile="decompile-lean.thym", compile="entail-pshort.thym",
         shelf=None, runtime="lean", names=None, reader="enough.lean_reader", flavour="fabulam"),
+    # Go and Rust carry a ground catalogue (0.9.3, lane X: its first entries, cited from the Go specification and the
+    # Rust Reference aboard the library) but the syntax engine reads neither: the catalogue is cited, never applied
+    # by a survey, until a reader of the language lands.
     "go": Language(name="go", title="Go", suffixes=("go",), target=True, shelf="go", runtime="go",
-                   provides="defaults/cosm/ground/targets/go.cosm"),
+                   ground="defaults/cosm/ground/go.ground.cosm", provides="defaults/cosm/ground/targets/go.cosm"),
     "rust": Language(name="rust", title="Rust", suffixes=("rs",), target=True, shelf="rust", runtime="rust",
-                     provides="defaults/cosm/ground/targets/rust.cosm"),
+                     ground="defaults/cosm/ground/rust.ground.cosm", provides="defaults/cosm/ground/targets/rust.cosm"),
     # A web app's three (0.9.3, the waiting entry `fabulac-h5`): read as text by a reader each, never run by enough
     # (a browser runs them), and no target yet. `parses` is each reader's reading of the text's structure, not a
     # browser's parse. A folder's fabulac names the first of the three it holds (`of_folder`): a page's inline

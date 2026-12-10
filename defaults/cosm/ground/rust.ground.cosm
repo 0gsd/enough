@@ -1,0 +1,230 @@
+# The ground of Rust: the gifts of the language that a program written in Rust leans on, one entry each (MacroCOSM
+# OES 18.4.9, "The ground"; Thym 20.10). Read by enough/languages.py. The first entries (0.9.3, lane X) are the ones a
+# Rust telling of tally, and the 0.8 experiment's Rust cshorts of sloppy-xml-py, lean on, written from the Rust
+# Reference aboard the language library. Rust is not read by enough's syntax engine in this build, so no survey raises
+# these entries in a fabulac yet: they say where Rust states what a Rust program takes for granted, and what a
+# transconceiver into Rust must not assume from the source language.
+#
+# An entry is shaped as in python.ground.cosm (its head says what each field means). `stated` cites the Rust Reference
+# by its page (the publisher's source file, as `.html`) and its anchor (a heading's slug or a rule's `r-` id), with the
+# first twelve hex digits of the page's sha256; what only the compiler's settings or the standard library give is
+# `{nowhere}`, since neither is aboard the library yet. `from` names what the entry was written for: tally's
+# reliances (`tally <reliance id>`) and the experiment's Rust cshorts (`x0 rust-apart`, `x0 rust-spike`).
+#
+# Copyright © 2026 Graham Smith. CC BY 4.0, with a patent promise under OWFa 1.0. See defaults/cosm/NOTICE.md.
+ground: ground/1
+language: rust
+title: The ground of Rust
+version: '1.97'
+about: >-
+  What a program written in Rust takes from its language without saying so. Each citation names the Rust Reference
+  of the 1.97 series as the language library keeps it (its Markdown sources for 1.97.1), by page and anchor.
+texts:
+  - shelf: rust
+    text: reference
+    version: '1.97'
+    name: The Rust Reference
+    publisher: The Rust Project
+    what: text
+    form: markdown
+    lane: open
+    aboard: true
+    licence: {name: 'MIT or Apache License 2.0, at your option', url: 'https://github.com/rust-lang/reference'}
+    from: https://github.com/rust-lang/reference/archive/ad35aca481751a06afeb23820a672b0f3b11a476.tar.gz
+    cited-as: rust-reference
+    cited-version: 1.97.1
+pins:
+  - shelf: rust
+    text: rustc
+    version: '1.97'
+    name: rustc
+    publisher: The Rust Project
+    what: implementation
+    lane: open
+    aboard: false
+    licence: {name: MIT or Apache License 2.0, url: 'https://www.rust-lang.org/policies/licenses'}
+    from: https://static.rust-lang.org/dist/
+    release: 1.97.1
+    swhid: null
+    digest: null
+entries:
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Numbers
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: whole-numbers-fixed-width
+  on: language
+  of: means
+  name: whole numbers of a fixed width, checked or wrapping by the build
+  gives: Every whole-number type has a fixed width, 8 to 128 bits, or the platform's pointer width. Going past the
+    width is an error; a build with debug checks stops the program there, and another build may instead wrap around by
+    two's complement. Wrapping on purpose is asked for by name.
+  example: The largest 64-bit unsigned number plus 1 stops a debug build; a release build may give 0.
+  shows-as: [{annotation: u64}, {annotation: i64}, {annotation: usize}]
+  usual: kept
+  from: [tally whole-numbers-unbounded, x0 rust-apart]
+  stated:
+    - {in: rust-reference, version: 1.97.1, at: types/numeric.html#integer-types, digest: fd6e3e0ef3ac}
+    - {in: rust-reference, version: 1.97.1, at: types/numeric.html#machine-dependent-integer-types, digest: fd6e3e0ef3ac}
+    - {in: rust-reference, version: 1.97.1, at: behavior-not-considered-unsafe.html#integer-overflow, digest: 3f961c134218}
+    - {in: rust-reference, version: 1.97.1, at: expressions/operator-expr.html#overflow, digest: 66f8f6ab40f4}
+    - {nowhere: "that cargo's release profile turns the overflow checks off, so that the program wraps, is the
+        compiler's and cargo's settings, not the Reference's"}
+
+- id: division-truncates
+  on: language
+  of: means
+  name: whole-number division toward zero
+  gives: Dividing two whole numbers gives a whole number cut toward zero, and the remainder takes the sign of the
+    number divided. Dividing by zero, or the smallest signed number by -1, stops the program, whatever the build.
+  example: -5 divided by 3 is -1, remainder -2; 14 divided by 3 is 4.
+  shows-as: [{form: integer-division}, {form: remainder}]
+  usual: kept
+  from: [tally division-gives-fraction, tally halves-round-to-even]
+  stated:
+    - {in: rust-reference, version: 1.97.1, at: expressions/operator-expr.html#arithmetic-and-logical-binary-operators,
+       digest: 66f8f6ab40f4}
+    - {in: rust-reference, version: 1.97.1, at: expressions/operator-expr.html#overflow, digest: 66f8f6ab40f4}
+
+- id: numeric-casts
+  on: language
+  of: means
+  name: converting between number types cuts or saturates
+  gives: Converting a whole number to a narrower type keeps its low bits. Converting a fraction to a whole number
+    cuts it toward zero, gives 0 for not-a-number, and gives the type's largest or smallest value for anything beyond.
+  example: 1234 as an 8-bit unsigned number is 210; 42.9 as a whole number is 42, and -42.9 is -42.
+  shows-as: [{form: as-cast}]
+  usual: kept
+  from: [tally conversions, tally halves-round-to-even]
+  stated:
+    - {in: rust-reference, version: 1.97.1, at: expressions/operator-expr.html#r-expr.as.numeric.int-truncation,
+       digest: 66f8f6ab40f4}
+    - {in: rust-reference, version: 1.97.1, at: expressions/operator-expr.html#r-expr.as.numeric.float-as-int,
+       digest: 66f8f6ab40f4}
+
+- id: fractions-are-doubles
+  on: language
+  of: means
+  name: fractions are 64-bit binary floating point
+  gives: A 64-bit fraction is an IEEE 754-2008 binary64 double, so a decimal fraction is held as the nearest binary
+    one.
+  example: 0.1 plus 0.2 is 0.30000000000000004 when printed in full.
+  shows-as: [{annotation: f64}]
+  usual: kept
+  from: [tally fractions-are-doubles, tally halves-round-to-even]
+  stated:
+    - {in: rust-reference, version: 1.97.1, at: types/numeric.html#floating-point-types, digest: fd6e3e0ef3ac}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Text
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: text-is-utf8
+  on: language
+  of: means
+  name: text is always valid UTF-8
+  gives: A text value is a run of bytes that is always valid UTF-8; the standard library's text operations assume it
+    and keep it. Bytes from outside that may not be UTF-8 are checked, or replaced, when they become text.
+  example: Reading the bytes 0x61 0xFF as text fails the check, or gives "a\u{FFFD}" when the bad byte is replaced.
+  shows-as: [{annotation: str}, {annotation: String}]
+  usual: kept
+  from: [tally text-decoding-strict, tally text-length-in-code-points, x0 rust-apart]
+  stated:
+    - {in: rust-reference, version: 1.97.1, at: types/textual.html#r-type.text.str-value, digest: fdef23f06ff5}
+    - {in: rust-reference, version: 1.97.1, at: types/str.html#string-slice-type, digest: d8d381cffdb8}
+
+- id: characters-are-scalar-values
+  on: language
+  of: means
+  name: a character is a Unicode scalar value
+  gives: A character value is a Unicode scalar value, a code point that is not a surrogate, from U+0000 to U+D7FF or
+    U+E000 to U+10FFFF. A surrogate can never be a character, so writing one out, as JSON's escapes do for characters
+    past U+FFFF, is arithmetic on the code point.
+  example: U+1F600 is one character; its JSON escape 😀 is two numbers worked out from it, not two
+    characters.
+  shows-as: [{annotation: char}]
+  usual: kept
+  from: [tally json-written, tally text-length-in-code-points]
+  stated:
+    - {in: rust-reference, version: 1.97.1, at: types/textual.html#r-type.text.char-value, digest: fdef23f06ff5}
+
+- id: text-order-by-bytes
+  on: runtime
+  of: rust
+  name: text compares byte by byte
+  gives: Two text values compare with the ordinary comparison operators, which ask the type's ordering. For text that
+    ordering goes by the bytes, one after another, which for valid UTF-8 is the order of the code points.
+  example: '"Z" comes before "a", and "é" (U+00E9) after "z".'
+  shows-as: [{form: string-comparison}, {method: sort}]
+  usual: kept
+  from: [tally text-order-by-code-point]
+  stated:
+    - {in: rust-reference, version: 1.97.1, at: expressions/operator-expr.html#comparison-operators, digest: 66f8f6ab40f4}
+    - {nowhere: "that text orders by its bytes is the standard library's ordering of str, which is not aboard the
+        library"}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The program and its end
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: main-and-exit-status
+  on: language
+  of: means
+  name: the program's status comes from its main function
+  gives: The program starts in its main function, which takes nothing and returns a value that says how the program
+    ended (nothing, an exit code, or a result whose failure is printed). The numbers of those statuses are the
+    standard library's.
+  example: A main that returns a failure ends the program with a failing status and the failure printed.
+  shows-as: [{form: main-function}]
+  usual: kept
+  from: [tally exit-status-from-return, x0 rust-apart]
+  stated:
+    - {in: rust-reference, version: 1.97.1, at: crates-and-source-files.html#main-functions, digest: 0f0c94123652}
+    - {nowhere: "the status numbers (0 for success, 1 for a returned failure) are the standard library's Termination
+        and ExitCode, which are not aboard the library"}
+
+- id: exit-skips-destructors
+  on: runtime
+  of: rust
+  name: ending the process at once runs no clean-up
+  gives: Ending the process at once, by the standard library's exit or abort, runs no destructors, so whatever they
+    would have done is not done, such as writing out output still held in a buffer.
+  example: Text written to a buffered writer and not flushed before an immediate exit is lost.
+  shows-as: [{call: std::process::exit}, {call: std::process::abort}]
+  usual: kept
+  from: [tally exit-status-from-return, tally print-line-end, x0 rust-apart]
+  stated:
+    - {in: rust-reference, version: 1.97.1, at: destructors.html#process-termination-without-unwinding,
+       digest: dc924a9f95b4}
+
+- id: panic-unwinds
+  on: runtime
+  of: rust
+  name: a panic unwinds and ends the program
+  gives: A panic, raised by the program or by the language itself (an index out of range, a division by zero),
+    unwinds the calls by default, running each frame's destructors, and ends the program unless something catches it
+    on the way.
+  example: Indexing a list of three at position 5 ends the program with a report on standard error.
+  shows-as: [{call: panic}, {call: std::panic::catch_unwind}]
+  usual: alike
+  from: [tally uncaught-error, x0 rust-apart]
+  stated:
+    - {in: rust-reference, version: 1.97.1, at: panic.html#unwinding, digest: a327d969688c}
+    - {in: rust-reference, version: 1.97.1, at: panic.html#r-panic.panic_handler.std.kinds, digest: a327d969688c}
+    - {nowhere: "the exit status of a program a panic ends (101) and the words of its report are the standard
+        library's, not the Reference's"}
+
+- id: map-order-varies
+  on: runtime
+  of: rust
+  name: a hashed map keeps no order
+  gives: The standard library's hashed map meets its entries in an order that depends on a random seed, so it can
+    differ from one run to the next; its sorted map meets them in key order.
+  example: Two runs printing the same hashed map of three names may list them in two different orders.
+  shows-as: [{call: HashMap::new}, {call: BTreeMap::new}]
+  usual: kept
+  from: [tally map-keeps-order, tally json-keys-sorted]
+  stated:
+    - {nowhere: "the hashed and sorted maps are the standard library's (std::collections), which is not aboard the
+        library; the Reference says nothing of them"}

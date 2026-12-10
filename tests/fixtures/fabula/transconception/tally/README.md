@@ -76,6 +76,26 @@ and is not gathered. The second rebuild was made from stage 9 and judged with th
 and gate 1 says "ready to keep" on stage 11, with all nine checks holding. `tests/test_transconception_fixture.py`
 holds that.
 
+## Gate 2 on judged verdicts (0.9.3)
+
+Two more cshorts were written blind, each by a fresh agent from `inputs/tally.9-fixed.fabulac.cosm` alone, using only
+the standard library (lane X, 2026-12-10). One is in Go, `outside/go-apart/`, and one in Rust, `outside/rust-apart/`.
+Agents do not run generated code, so neither has been built or run. **They are unjudged until the owner's sitting.**
+At the sitting, `tools/transconception/sitting.sh` builds each one in the sandbox and judges it against the recording
+from 0.9; the original is not run again. The sitting puts each cshort's `verdict.json`, `run.json` and `build.log`
+beside it.
+
+Once those verdicts exist, the maker writes one more stage:
+
+| # | made by | stage file (in `inputs/`) |
+|---|---|---|
+| 12 | the maker: each cshort's `shorts` entry with its verdict folded into its evidence; each language's spike re-aimed at the recorded cases of its use (A1, A5, B1 to B6, B8 to B11) and read from the same verdict on those cases alone, the re-aim recorded in the target's `provenance.fixed` | `tally.12-told.fabulac.cosm` |
+
+The re-aim is a fix. The weighing had aimed both spikes at `P:case/cli-json-and-error`, which no recording holds, so
+`spike_from_verdict` found no difference and gave level 3 whatever the verdict said. Given the cases file, it now
+refuses a spike aimed at a case the judge did not run. Until the verdicts exist, the maker writes no stage 12, and
+stages 0 to 11 are unchanged.
+
 ## Passing
 
 A compiler and a runtime conform on this folder as on `tests/fixtures/thym/` (THYM 24.3): every program compiles,

@@ -1,0 +1,9 @@
+This program is a transconception of tally, carried through its fabulac
+(tally.fabulac.cosm) into Go: a new program written from that description alone.
+
+The source, tally, is under the MIT licence, copyright 2026 Meadow Software
+(the copyright line as the fabulac gives it: "copyright 2026 Meadow Software";
+the fabulac does not quote the LICENSE file's own lines, which were not seen).
+
+No line of the source was read. The writer read only the fabulac; its
+source.path and span fields were never followed.
