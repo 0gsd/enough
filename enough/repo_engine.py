@@ -1548,6 +1548,9 @@ def catalogue(language: str) -> dict:
     lang = _languages.get(language)
     if lang is None or not lang.reads or not lang.ground:
         name = lang.title if lang else repr(language)
+        if lang is not None and lang.ground:
+            return {"ok": None, "why": f"{name} is not read by the syntax engine in this build: its ground catalogue "
+                                       "is cited, not applied by a survey"}
         return {"ok": None, "why": f"{name} has no ground catalogue in this build: it can be entailed into, not "
                                    "grounded"}
     try:

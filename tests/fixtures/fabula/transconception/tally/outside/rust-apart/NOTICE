@@ -1,0 +1,10 @@
+This program is a transconception of tally, carried into Rust through its fabulac
+(tally.fabulac.cosm) alone. No line of tally's source was read in writing it; what it
+does was taken from the fabulac's interfaces, behaviours, reliances and recorded cases.
+
+The source, tally, is under the MIT licence:
+copyright 2026 Meadow Software
+(the copyright line as the fabulac gives it; the fabulac does not quote the LICENSE file's
+own line, so its exact wording, such as "Copyright (c)", is not reproduced here).
+
+The MIT licence's terms carry to this work as a work made from tally.

@@ -70,3 +70,14 @@ The experiment's working fabulacs into 0.8's shapes (lane W1-X1); see its docstr
 The boundary the experiment agreed for sloppy-xml-py, a library with no command line of its own (worksheet item
 S-I0): one request on stdin, the result as JSON lines. Copied unchanged from the kit. It imports the library under
 test, so it runs only inside the sandbox, with `PYTHONPATH` at the copy being judged.
+
+## sitting.sh
+
+The owner's sitting for tally's gate 2 (0.9.3, lane X). It builds tally's Go and Rust cshorts
+(`tests/fixtures/fabula/transconception/tally/outside/go-apart/` and `rust-apart/`) under `sandbox-exec`, offline,
+then runs them on the recorded cases and judges them with `harness.py` against the 0.9 recording. It does not run the
+original again: the recording and the cases file are copied in, and their digests are checked first. The commands
+are `check`, `setup`, `build LABEL`, `judge LABEL`, `collect [DEST]` and `all [DEST]`; the head of the file explains
+each one. Like `x0.sh`, it is the owner's to run, because agents do not run generated code.
+`tests/test_transconception_gate2.py` checks only its syntax, its refusals, and a setup and collect that build
+nothing.

@@ -85,6 +85,9 @@ STAGES = (KEPT, GROUNDED, ASKED, SETTLED, ASKED_AGAIN, RULED, WEIGHED_GO, WEIGHE
 FIXED = "tally.9-fixed.fabulac.cosm"         # FINAL with the words on undoes fixed (the owner's word, 2026-11-22)
 RECORDED = "tally.10-recorded.fabulac.cosm"  # FIXED, the round trip's target, the recorded cases as outside items
 JUDGED = "tally.11-judged.fabulac.cosm"      # RECORDED with the round trip's verdict gathered (lane T1, 0.9)
+TOLD = "tally.12-told.fabulac.cosm"          # JUDGED with the Go and Rust cshorts' verdicts gathered, each spike read
+                                             # from its cshort's verdict (lane X, 0.9.3): made only once the owner's
+                                             # sitting has judged them (outside/<label>/verdict.json)
 
 # ---------------------------------------------------------------------------
 # The programs: the text's own
@@ -553,6 +556,97 @@ def _roundtrip(dest: Path) -> None:
     _write(dest / "inputs" / JUDGED, mc.dump({**new_cat, "nodes": t["nodes"]}))
 
 
+# ---------------------------------------------------------------------------
+# Gate 2 on judged verdicts (lane X, 0.9.3): the owner's sitting
+# ---------------------------------------------------------------------------
+#
+# Two cshorts of tally, in Go and in Rust, were written apart by fresh agents from JUDGED alone (standard library
+# only, never built by their writers) and are kept in `outside/go-apart/` and `outside/rust-apart/`. The owner builds
+# and judges them in the owner's sandbox (`tools/transconception/sitting.sh`, sheet docs/v093-x-sitting.md) against
+# the 0.9 recording, with the cases file the recorded stage gives, and hands back each `verdict.json` (with its
+# `run.json` and `build.log`) into the cshort's folder, and the sitting's `gate2-environment.txt` into `outside/`.
+# From those the maker writes TOLD after JUDGED, never over it:
+#
+# - each cshort's `shorts` entry, its verdict read into its evidence (`tc.fold_verdict`);
+# - each language's spike re-aimed at recorded cases and its level read from the same verdict on those cases alone
+#   (`tc.spike_from_verdict` with the cases file): the weighing aimed it at `P:case/cli-json-and-error`, a case of
+#   the decompiled fabulac that no recording holds, so no verdict could count for or against it. The re-aiming is
+#   written in the target's `provenance.fixed`, as the 0.9 fix was.
+#
+# A language with no verdict handed back keeps its simulated spike, and TOLD says so in its gates.
+
+TOLD_LABELS = {"go": "go-apart", "rust": "rust-apart"}
+TOLD_BY = ("a fresh agent (model opus, lane X of the 0.9.3 build) that had not seen tally's source nor any earlier "
+           f"rebuild, from inputs/{JUDGED} alone; standard library only; never built by its writer")
+SITTING_BY = ("the judge (tools/transconception/harness.py), run by the owner in the owner's sandbox "
+              "(tools/transconception/sitting.sh, 0.9.3)")
+#: The spike's riskiest use, the option reader, as recorded cases: its errors and exits (A5, B1 to B6, B8 to B11;
+#: B7's help words are ruled free) and the JSON a command prints (A1).
+SPIKE_RECORDED = (["P:case/trial-a1", "P:case/trial-a5"]
+                  + [f"P:case/trial-b{n}" for n in (1, 2, 3, 4, 5, 6, 8, 9, 10, 11)])
+SPIKE_WHY = ("lane X, 0.9.3: the weighing aimed the spike at P:case/cli-json-and-error, a case of the decompiled "
+             "fabulac that no recording holds, so the judge never ran it and no verdict could count for or against "
+             "it; re-aimed at the recorded cases of the same use (the option reader, its errors and its JSON)")
+
+
+def sitting_at(outside: Path) -> str:
+    """When the sitting ran: the stamp on the first line of `gate2-environment.txt` (`sitting 2026-12-11-0930`)."""
+    first = (outside / "gate2-environment.txt").read_text(encoding="utf-8").splitlines()[0]
+    m = re.fullmatch(r"sitting (\d{4}-\d{2}-\d{2})-(\d{2})(\d{2})", first.strip())
+    if not m:
+        raise RuntimeError(f"outside/gate2-environment.txt does not begin with the sitting's stamp: {first!r}")
+    return f"{m.group(1)}T{m.group(2)}:{m.group(3)}"
+
+
+def told(data: dict, outside: Path) -> tuple[dict | None, list[str]]:
+    """JUDGED (loaded) with every Go and Rust verdict `outside/` holds gathered, and the labels gathered; (None, [])
+    when the sitting has handed none back. Raises when a verdict was judged against another recording or cases file
+    than the fixture's."""
+    labels = [(lang, lab) for lang, lab in TOLD_LABELS.items() if (outside / lab / "verdict.json").is_file()]
+    if not labels:
+        return None, []
+    at = sitting_at(outside)
+    rec_sha = hashlib.sha256((outside / "recording" / "recorded.json").read_bytes()).hexdigest()
+    judging = (outside / ROUNDTRIP / "cases.json").read_bytes()
+    cases_doc = json.loads(judging)
+    out = copy.deepcopy(data)
+    cat = {k: v for k, v in out.items() if k != "nodes"}
+    for lang, lab in labels:
+        vraw = (outside / lab / "verdict.json").read_bytes()
+        verdict = tc.read_verdict(vraw)
+        if verdict.get("cshort") != lab or verdict.get("target") != lang:
+            raise RuntimeError(f"outside/{lab}/verdict.json judged {verdict.get('cshort')!r} for "
+                               f"{verdict.get('target')!r}, not {lab} for {lang}")
+        if verdict.get("recorded_digest") != rec_sha or verdict.get("rulings_digest") != \
+                hashlib.sha256(judging).hexdigest():
+            raise RuntimeError(f"outside/{lab}/verdict.json was not judged against the fixture's recording and the "
+                               f"cases file outside/{ROUNDTRIP}/cases.json: judge it again")
+        cat["shorts"] = list(cat.get("shorts") or []) + [{
+            "path": f"../outside/{lab}/", "at": at, "by": TOLD_BY, "mode": "model", "order": "code",
+            "language": lang, "entailed": "apart", "target": f"N:target/{lang}"}]
+        where = f"../outside/{lab}/verdict.json"
+        cat, _rep = tc.fold_verdict(cat, verdict, verdict_bytes=vraw, where=where, at=at, by=SITTING_BY)
+        t = next(n for n in out["nodes"] if n["id"] == f"N:target/{lang}")
+        was = list(tc.spike_cases(t.get("spike") or {}))
+        spike = {**dict(t.get("spike") or {}), "cases": list(SPIKE_RECORDED), "where": f"../outside/{lab}/"}
+        t["spike"] = tc.spike_from_verdict(spike, verdict, where=where, digest=hashlib.sha256(vraw).hexdigest(),
+                                           at=at, cases_doc=cases_doc)
+        prov = dict(t.get("provenance") or {})
+        prov["fixed"] = list(prov.get("fixed") or []) + [{
+            "field": "spike.cases", "was": was, "now": list(SPIKE_RECORDED), "on": at[:10],
+            "by": "lane X, on the owner's sitting", "why": SPIKE_WHY}]
+        t["provenance"] = prov
+    return {**cat, "nodes": out["nodes"]}, [lab for _l, lab in labels]
+
+
+def _told(dest: Path) -> None:
+    """TOLD, from JUDGED and what the owner's sitting handed back into `outside/`; nothing when it handed back none."""
+    data = mc.yaml_load((dest / "inputs" / JUDGED).read_text(encoding="utf-8"))
+    got, _labels = told(data, dest / "outside")
+    if got is not None:
+        _write(dest / "inputs" / TOLD, mc.dump(got))
+
+
 def judge_cases(data: dict) -> str:
     """The cases file the judge reads (`-`: its own rulings): `entail f as cases`'s rule over the recorded stage
     (its outside cases hold the recording; the owner's ruling of B7 is among the rulings it derives)."""
@@ -576,7 +670,8 @@ def gates_of(path: Path, source: Path) -> dict:
 def recorded_files(dest: Path) -> list[Path]:
     """The stage fabulacs whose checks and gates the fixture records: every stage, then the landed one."""
     return ([dest / "inputs" / s for s in STAGES] + [dest / "landed" / FINAL]
-            + [dest / "inputs" / s for s in (FIXED, RECORDED, JUDGED)])
+            + [dest / "inputs" / s for s in (FIXED, RECORDED, JUDGED)]
+            + [p for p in [dest / "inputs" / TOLD] if p.is_file()])
 
 
 def reports(dest: Path) -> tuple[dict, dict]:
@@ -674,6 +769,7 @@ def _make(dest: Path, scratch: Path | None) -> Path:
         if not (dest / "outside").is_dir():
             shutil.copytree(OUTSIDE, dest / "outside")
         _roundtrip(dest)
+        _told(dest)
         checks, gates = reports(dest)
         _write(dest / "recorded" / "checks.json", _json(checks))
         _write(dest / "recorded" / "gates.json", _json(gates))

@@ -35,3 +35,12 @@ recorded again on 3.13.15, which was already on the machine. Four steps differ. 
 quotes the choices (`(choose from 'add', 'show', 'undo')`). E7 step 0 and E8 steps 0 and 1 are tracebacks whose
 frame lines differ, and the judge reads them by exit status only. So B2 depends on the patch release. A recording
 made on 3.13.18 would differ there. 3.13.18 was not run.
+
+## Go and Rust (0.9.3)
+
+`go-apart/` and `rust-apart/` are tally's Go and Rust cshorts. Each was written by a fresh agent from
+`inputs/tally.9-fixed.fabulac.cosm` alone, with only the standard library. Each has its `CSHORT.md` (how it was
+written, and the interface table) and its `NOTES.md` (its choices). Neither has been built or run: they are unjudged
+until the owner's sitting (`tools/transconception/sitting.sh`). The sitting adds `build.log`, `run.json`,
+`verdict.json` and `verdict.txt` to each folder, and `gate2-environment.txt` here. Each verdict is judged against
+`recording/` and `py-roundtrip/cases.json` as they are: the maker refuses a verdict whose digests are not theirs.

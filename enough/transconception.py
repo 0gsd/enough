@@ -818,18 +818,43 @@ def _case_hits(ref: str, case: Any) -> bool:
     return bool(c) and (bare == c or bare.endswith("." + c))
 
 
+def judged_ids(refs: list[str], cases_doc: Mapping) -> tuple[dict[str, list[str]], list[str]]:
+    """Which cases of a cases file (the one the judge ran) each of a spike's `P:case` refs names: a case whose `item`
+    is the ref (`P:case/trial-a1` is case `A1`), or whose id the ref names (`_case_hits`). Returns `{ref: [case id,
+    ...]}` and the refs that name no case of the file (0.9.3: a spike aimed at a case the judge never ran can be
+    neither passed nor failed by its verdict)."""
+    ids = [c for c in (cases_doc.get("cases") or []) if isinstance(c, dict) and c.get("id") is not None]
+    got: dict[str, list[str]] = {}
+    for ref in refs:
+        got[ref] = [str(c["id"]) for c in ids if str(c.get("item") or "") == str(ref) or _case_hits(ref, c["id"])]
+    return got, [r for r, hit in got.items() if not hit]
+
+
 def spike_from_verdict(spike: Mapping, verdict: Mapping, *, where: str | None = None, digest: str | None = None,
-                       at: str | None = None) -> dict:
+                       at: str | None = None, cases_doc: Mapping | None = None) -> dict:
     """A spike with its level read from the judge's verdict on it (the runner builds and judges the spike outside;
     enough reads its verdict and runs nothing). Only the spike's own cases count (`spike_cases`): the judge runs every
     case, and a spike answers only its riskiest use. Level 3 when it built and every step of its cases agrees or
     differs only where a ruling says so (the cases are recorded: MacroCOSM 18.4.9's third level, for those cases),
     else 1 (it built). Returns the spike with `level` and `evidence: {level, against, cases, differ: {ruled, unruled},
-    where: {file, digest}, at}`; a CasesError when the spike names no case."""
+    where: {file, digest}, at}`; a CasesError when the spike names no case.
+
+    With `cases_doc`, the cases file the judge ran (0.9.3), each of the spike's cases must be one the judge ran, by
+    the case's `item` or its id (`judged_ids`): a CasesError names any that is not, since nothing in the verdict could
+    count against it; the differences counted are those of the cases so named. Without it, a difference counts when
+    its case id is the ref's own name (the experiment's cases, whose ids were their items' names)."""
     cases = spike_cases(spike)
     if not cases:
         raise CasesError("the spike names no case it aims at (spike.cases, or P:case refs in spike.use)")
-    rows = [r for r in differences_from_verdict(verdict) if any(_case_hits(c, r.get("case")) for c in cases)]
+    if cases_doc is not None:
+        named, unjudged = judged_ids(cases, cases_doc)
+        if unjudged:
+            raise CasesError(f"the spike aims at {', '.join(unjudged)}, which is no case the judge ran (no case of the "
+                             "cases file has it as its item or id): aim the spike at recorded cases")
+        ids = {i for hit in named.values() for i in hit}
+        rows = [r for r in differences_from_verdict(verdict) if str(r.get("case")) in ids]
+    else:
+        rows = [r for r in differences_from_verdict(verdict) if any(_case_hits(c, r.get("case")) for c in cases)]
     unruled = [r for r in rows if r.get("needs-ruling")]
     level = 1 if unruled else 3
     out = dict(spike)

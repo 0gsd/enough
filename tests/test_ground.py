@@ -112,16 +112,19 @@ def test_go_and_rust_are_weighed_and_entailed_into_and_read_nothing():
     for name, suffix in (("go", "go"), ("rust", "rs")):
         lang = L.require(name)
         assert lang.target and not (lang.reads or lang.parses or lang.runs)
-        assert lang.ground is None and lang.decompile is None and lang.compile is None and lang.names is None
+        assert lang.decompile is None and lang.compile is None and lang.names is None
         assert L.of_path(f"cmd/main.{suffix}") is lang and RE.language(f"x.{suffix}") == name
         assert RE.parse(f"x.{suffix}", "package main")["ok"] is None
         assert RE.outline(f"x.{suffix}", "fn main() {}")["ok"] is None
         assert RE.uses(f"x.{suffix}", "fn main() {}")["ok"] is None
-        assert RE.catalogue(name)["ok"] is None
+        # 0.9.3 (lane X): each has a ground catalogue, cited from its own text, which no survey applies: the syntax
+        # engine reads neither language, so the move `ground` is handed none
+        assert lang.ground_path is not None and lang.ground_path.is_file()
+        got = RE.catalogue(name)
+        assert got["ok"] is None and "cited, not applied" in got["why"]
+        assert L.catalogue(name)["language"] == name
         with pytest.raises(KeyError, match="no program decompiles"):
             L.program(name, "decompile")
-        with pytest.raises(KeyError, match="no ground catalogue"):
-            L.catalogue(name)
     assert set(L.targets()) == {"python", "go", "rust"}
     with pytest.raises(KeyError, match="no language this build knows"):
         L.require("cobol")
