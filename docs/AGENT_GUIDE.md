@@ -1457,7 +1457,7 @@ arbitrary tool names — extra inner tags (beyond `<path>`, `<content>`,
 `<command>`, `<url>`) end up in `ToolCall.extra` so new tools don't need
 parser changes; `ask_pal`'s `<prompt>` is one of those, chosen because
 `_trace_args_for` carries an unknown inner tag into the broker journal
-verbatim and summarizes `<content>` as `<N chars>`. Since 0.9.2 a second, strict pattern reads Gemma's native form, `<|tool_call>call:NAME{key:value,…}<tool_call|>`, for the tools in `_NATIVE_PARAMS` and their own parameters only; an unknown tool or key, and an example in a fence, inline code, a quote or an open `<tool>` block, stay text. A new tool that should be callable that way needs a row there; `tests/test_native_tool_calls.py` holds the table to the tools and to the prompt's examples. `first_tool_call_end` sees both forms.
+verbatim and summarizes `<content>` as `<N chars>`. Since 0.9.2 a second, strict pattern reads Gemma's native form, `<|tool_call>call:NAME{key:value,…}<tool_call|>` (since 0.9.3 also `call:tool:NAME{…}`, a prefix Gemma 4 12B writes now and then), for the tools in `_NATIVE_PARAMS` and their own parameters only; an unknown tool or key, and an example in a fence, inline code, a quote or an open `<tool>` block, stay text. A new tool that should be callable that way needs a row there; `tests/test_native_tool_calls.py` holds the table to the tools and to the prompt's examples. `first_tool_call_end` sees both forms.
 
 A runner that changes something the frontend has open returns a
 **`ToolResult.side_effects`** dict; `server._handle_tool` fans each key out

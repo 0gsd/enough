@@ -190,6 +190,10 @@ def first_tool_call_end(buffered_text: str) -> int | None:
 #   delimiters was never recorded and is not accepted: prose writes `call:`.
 # - NAME is a tool in `_NATIVE_PARAMS`, and every key is one of that tool's own
 #   parameters, given once. Anything else stays text.
+# - 0.9.3: `call:tool:NAME{...}` is the same call (Gemma 4 12B writes it now and
+#   then, always before `shell` in the 0.9.2 run). The prefix is taken only as
+#   exactly `tool:`, right before a NAME the rule above accepts; other "tool"
+#   forms (`call:tool_name:shell`, `call:tool{name: "shell",...}`) stay text.
 # - Not inside a code fence, an inline code span, a blockquote line, right
 #   after a quote mark, or inside an open `<tool name="...">` block: there it is
 #   an example, not a call.
@@ -259,8 +263,8 @@ _NATIVE_PARAMS: dict[str, frozenset[str]] = {
 }
 
 _NATIVE_BLOCK_RE = re.compile(r"<\|tool_call>(.*?)<tool_call\|>", re.DOTALL)
-_NATIVE_INNER_RE = re.compile(r"\s*call:([A-Za-z_][A-Za-z0-9_]*)[ \t]*\{(.*)\}\s*", re.DOTALL)
-_NATIVE_SECOND_CALL_RE = re.compile(r"\}\s*call:[A-Za-z_][A-Za-z0-9_]*\s*\{|<\|tool_call>")
+_NATIVE_INNER_RE = re.compile(r"\s*call:(?:tool:)?([A-Za-z_][A-Za-z0-9_]*)[ \t]*\{(.*)\}\s*", re.DOTALL)
+_NATIVE_SECOND_CALL_RE = re.compile(r"\}\s*call:(?:tool:)?[A-Za-z_][A-Za-z0-9_]*\s*\{|<\|tool_call>")
 _NATIVE_KEY_RE = re.compile(r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*:")
 _NATIVE_ANY_KEY_RE = re.compile(r",\s*[A-Za-z_][A-Za-z0-9_]*\s*:")
 _NATIVE_STRING_QUOTE = '<|"|>'

@@ -160,9 +160,37 @@ def test_other_parameters_land_in_extra_and_tools_without_arguments_parse():
     "<|tool_call>read_file{path:a}<tool_call|>",
     "<|tool_call>I would call:read_file{path:a}<tool_call|>",
     "<|tool_call>call:read_file{path:a} and more<tool_call|>",
+    # 0.9.3: the `tool:` prefix only before a native tool's name, written exactly so; the 12B's other "tool" forms
+    # (docs/v092-landed-E.md, section 3) stay text.
+    "<|tool_call>call:tool:translator{text:hello}<tool_call|>",
+    "<|tool_call>call:tool:update_node{path:g.md,id:n1,label:x}<tool_call|>",
+    "<|tool_call>call:tool:tool:shell{command:date}<tool_call|>",
+    "<|tool_call>call:tools:shell{command:date}<tool_call|>",
+    "<|tool_call>call:tool: shell{command:date}<tool_call|>",
+    "<|tool_call>call:TOOL:shell{command:date}<tool_call|>",
+    "<|tool_call>call:tool_name:shell\n<command>ls -R</command>\n</tool><tool_call|>",
+    '<|tool_call>call:tool{name: "shell",command: "ls -R"}<tool_call|>',
+    "<|tool_call>call:tool:read_file{path:a}call:tool:read_file{path:b}<tool_call|>",
+    "<|tool_call>call:tool:read_file{path:a}call:read_file{path:b}<tool_call|>",
 ])
 def test_what_does_not_follow_the_grammar_stays_text(text):
     nothing(text)
+
+
+#: The 0.9.2 model run's one `tool:`-prefixed call (12B at 32k, chat `wd-new-paradigm` r2), as recorded.
+TOOL_PREFIXED = '<|tool_call>call:tool:shell{command: "date +%Y-%m-%d_%H-%M"}<tool_call|>'
+
+
+def test_a_tool_prefix_before_a_native_tools_name_is_the_same_call():
+    call = one(TOOL_PREFIXED)
+    assert call.name == "shell" and fields(call) == {"command": "date +%Y-%m-%d_%H-%M"}
+    assert call.raw == TOOL_PREFIXED and call.span == (0, len(TOOL_PREFIXED))
+    assert fields(one(TOOL_PREFIXED.replace("call:tool:", "call:"))) == fields(call)
+    prefixed_read = one(f"<|tool_call>call:tool:read_file{{path:{READ}}}<tool_call|>")
+    assert prefixed_read.name == "read_file" and prefixed_read.path == READ
+    text = f"First the time.\n{TOOL_PREFIXED}\n"
+    assert T.has_complete_tool_call(text)
+    assert T.first_tool_call_end(text) == text.index(TOOL_PREFIXED) + len(TOOL_PREFIXED)
 
 
 # ---------------------------------------------------------------------------
