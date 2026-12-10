@@ -11,8 +11,10 @@ named (its digest is its tree, so a replay matches the record without the disk):
 - `run(code, as_word, arguments)`: the run, in the sandbox alone (`enough.sandbox`: `prepare`, `run_tests` or
   `run_tool`, then `discard`), answered as `{report: …}` (the report's host part; the move adds what it knows) or
   `{refused: <sentence>, reason}` when enough will not run it: not authored (the sandbox's own first check), a
-  service (serving comes in a later edition), a need outside the standard library, an interpreter too old, a system
-  with no box. A refusal is an answer, not a raise, so that a replay refuses in the same words.
+  service run as a service or as a tool (`SERVING_NOT_FROM_THYM`, reason `serving`: a Thym run is one whole step that
+  ends, and a service does not end, so enough serves it from the page, the command line or the client, where a person
+  can stop it; its tests run here as any program's), a need outside the standard library, an interpreter too old, a
+  system with no box. A refusal is an answer, not a raise, so that a replay refuses in the same words.
 
 The tool gets an empty standard input and hands over no file (20.12: "with those arguments and an empty standard
 input"); the page's and the command line's fabulac-first doors (`enough/fabulac_first.py`) keep handing files over.
@@ -28,11 +30,13 @@ from . import macrocosm as _mc
 from . import sandbox as _sb
 
 FABULAC_SUFFIX = ".fabulac.cosm"
-SERVING_LATER = ("{name} is a service. Serving is specified in this edition and comes in a later one: enough authors "
-                 "and entails services, and does not serve them yet.")
+SERVING_NOT_FROM_THYM = ("{name} is a service. A Thym run is one whole step that ends, and a service does not end, "
+                         "so enough does not serve it from a Thym run: it serves it from the page, the command line "
+                         "or the client, where a person can stop it. Its tests run here: run it as tests.")
 STOP_SAID = ("the person can stop a run at any moment (the page's Stop, the app's shutdown); a stopped run leaves "
              "nothing running, and its report says it was stopped")
-SERVING_SAID = "a service is refused: serving comes in a later edition, so nothing is served or listens on a port"
+SERVING_SAID = ("a Thym run serves nothing and listens on no port: a service's tests run here, and the service is "
+                "served from the page, the command line or the client, where a person can stop it")
 
 
 def _root(code: Any) -> Path | None:
@@ -126,7 +130,7 @@ def run(code: Any, as_word: str, arguments: Any = ()) -> dict:
     name = str(doc.get("name") or root.resolve().name)
     prog = doc.get("program") if isinstance(doc.get("program"), dict) else {}
     if as_word == "service" or (prog.get("kind") == "service" and as_word == "tool"):
-        return {"refused": SERVING_LATER.format(name=name), "reason": "serving"}
+        return {"refused": SERVING_NOT_FROM_THYM.format(name=name), "reason": "serving"}
     src = doc.get("source") if isinstance(doc.get("source"), dict) else {}
     try:
         r = _sb.prepare(root, source_kind=str(src.get("kind") or ""))
@@ -149,4 +153,4 @@ def thym_engine() -> SimpleNamespace:
     return SimpleNamespace(beside=beside, run=run)
 
 
-__all__ = ["SERVING_LATER", "beside", "report_of", "run", "thym_engine"]
+__all__ = ["SERVING_NOT_FROM_THYM", "beside", "report_of", "run", "thym_engine"]

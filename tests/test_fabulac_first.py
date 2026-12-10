@@ -2,7 +2,7 @@
 (`enough/fabulac_first.py`), the routes over them (`enough/routes/fabulac.py`), the readvisor's `fabulac` tool's
 `<do>` words, the command line (`python -m enough.fabulac`), the client (`enough/enough_client.py`) and the three
 starters (`defaults/fabulac-starters/`); running wired to the sandbox (a job thread, Stop, the app's shutdown); a
-service refused at run with the later-minor sentence.
+service's tests run, and the service is served on the person's yes alone (0.9.3, `fabulac-h5`).
 
 The model is a scripted one, as in tests/test_fabulac_entail.py: each source of a starter by its path, the catem
 with sentences. The sandbox runs for real on macOS (`sandbox-exec`); elsewhere those tests are skipped.
@@ -105,10 +105,30 @@ def greeting(name: str) -> str:
 '''
 
 GREET_MAIN = '''"""greet's service."""
+import argparse
+import http.server
+import os
+
+from greet import greeting
 
 
 def main(argv=None) -> int:
-    """Serve greetings (served in a later minor)."""
+    """Serve greetings at 127.0.0.1, on the port PORT names, until stopped."""
+    argparse.ArgumentParser(prog="greet").parse_args(argv)
+    port = int(os.environ.get("PORT") or 0)
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = greeting(self.path.strip("/") or "you").encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    http.server.HTTPServer(("127.0.0.1", port), Handler).serve_forever()
     return 0
 
 
@@ -433,16 +453,88 @@ def test_the_client_drives_a_running_enough(client: TestClient, project: Path, s
     assert err.value.status == 404
 
 
-def test_a_service_is_entailed_and_refused_at_run(client: TestClient, project: Path, scripted: None):
+def test_a_service_is_served_only_on_the_person_s_yes(client: TestClient, project: Path, scripted: None):
+    """0.9.3 (`fabulac-h5`): a service's tests run; `run` without the yes is refused with the sentence that says what
+    a yes does; with it, the service serves at 127.0.0.1 (status carries its url) until it is stopped."""
     e = enough_over(client)
     e.begin("greet", starter="service", licence="MIT")
     e.entail("greet")
     assert (project / "greet" / "pyproject.toml").is_file()
-    for call in (lambda: e.test("greet"), lambda: e.run("greet", [])):
-        with pytest.raises(EC.EnoughError) as err:
-            call()
-        assert err.value.status == 409
-        assert err.value.detail == sb.SERVING_LATER.format(name="greet")
+    with pytest.raises(EC.EnoughError) as err:
+        e.run("greet", [])
+    assert err.value.status == 409 and err.value.detail == FF.SERVE_NEEDS_YES.format(name="greet")
+    assert "127.0.0.1" in err.value.detail and "until you stop it" in err.value.detail
+    code, _out, said = cli(project, "run", "greet")
+    assert code == 2 and FF.SERVE_NEEDS_YES.format(name="greet") in said
+    if not MAC:
+        return
+    res = e.test("greet")
+    assert res["ok"] and res["ran"] >= 1, res["stderr"]
+    started = e.run("greet", yes=True, wait=False)
+    deadline = time.time() + 30
+    last = {}
+    while time.time() < deadline:
+        last = e.status("greet")["last_run"] or {}
+        if last.get("serving"):
+            break
+        time.sleep(0.05)
+    assert last.get("serving") and last["url"] == f"http://127.0.0.1:{last['port']}/", last
+    import urllib.request
+    with urllib.request.urlopen(last["url"] + "Ada", timeout=5) as r:
+        assert r.read() == b"Hello, Ada."
+    assert last["url"] in e.job(started["job"]["id"])["message"]
+    e.stop("greet")
+    while time.time() < deadline and (e.status("greet")["last_run"] or {}).get("serving"):
+        time.sleep(0.05)
+    ended = e.status("greet")["last_run"]
+    assert ended["serving"] is False and ended["ended"] and ended["stopped_by"] == "request", ended
+    assert ended["message"] == f"served at {last['url']} until stopped, as asked" and ended["ok"]
+    assert started["run"] not in sb.running()
+
+
+def test_a_service_that_asks_to_reach_a_host_is_refused_before_it_starts(project: Path, scripted: None):
+    begun(project, "service")
+    FF.entail(project, "greet", now=NOW)
+    fab = project / "greet.fabulac.cosm"
+    doc = mc.yaml_load(fab.read_text(encoding="utf-8"))
+    doc["program"]["serve"]["reach"] = ["example.com"]
+    fab.write_text(mc.dump(doc), encoding="utf-8")
+    with pytest.raises(FF.FirstError) as err:
+        FF.prepare(project, "greet", what="tool", yes=True)
+    assert err.value.status == 409 and err.value.args[0] == sb.REACH_LATER.format(name="greet", reach="`example.com`")
+    with pytest.raises(FF.FirstError) as err:                  # without the yes, the yes is asked for first
+        FF.run(project, "greet")
+    assert err.value.args[0] == FF.SERVE_NEEDS_YES.format(name="greet")
+
+
+@needs_box
+def test_a_service_run_by_the_plain_function_serves_and_stops(project: Path, scripted: None):
+    import threading
+    import urllib.request
+    begun(project, "service")
+    FF.entail(project, "greet", now=NOW)
+    with pytest.raises(FF.FirstError) as err:
+        FF.run(project, "greet", ["--loud"], yes=True)
+    assert err.value.args[0] == FF.SERVICE_TAKES_NOTHING.format(name="greet")
+    seen: dict = {}
+    up = threading.Event()
+
+    def listening(info):
+        seen.update(info)
+        up.set()
+    out: dict = {}
+    t = threading.Thread(target=lambda: out.update(FF.run(project, "greet", yes=True, on_listening=listening)),
+                         daemon=True)
+    t.start()
+    assert up.wait(20)
+    with urllib.request.urlopen(seen["url"] + "Bo", timeout=5) as r:
+        assert r.read() == b"Hello, Bo."
+    st = FF.status(project, "greet")["last_run"]
+    assert st["serving"] and st["port"] == seen["port"]
+    FF.stop_all()
+    t.join(15)
+    assert out["what"] == "service" and out["ok"] and out["url"] == seen["url"]
+    assert FF.status(project, "greet")["last_run"]["serving"] is False
 
 
 def test_a_library_has_tests_and_no_tool_to_start(client: TestClient, project: Path, scripted: None):

@@ -326,10 +326,17 @@ def language(path: str) -> str:
 
 
 def parse(path: str, text: str) -> dict:
-    """`{ok: true}` or `{ok: false, line, message}` for a file in a language this edition parses (Python), by
-    `ast.parse` on the text; `{ok: null, why}` for any other language. Nothing is imported or executed."""
-    if not _languages.parses(language(path)):
-        return {"ok": None, "why": f"{path} is not Python, and this edition parses Python only"}
+    """`{ok: true}` or `{ok: false, line, message}` for a file in a language this edition parses: Python by
+    `ast.parse` on the text, any other by its reader's `parse` (HTML, JavaScript and CSS: the reader's reading of
+    the text's structure, not a browser's parse); `{ok: null, why}` for any other language. Nothing is imported or
+    executed."""
+    lang = language(path)
+    if not _languages.parses(lang):
+        can = [x.title for x in _languages.LANGUAGES.values() if x.parses]
+        return {"ok": None, "why": f"{path} is not in a language this edition parses ({', '.join(can)})"}
+    mod = _reader(lang)
+    if mod is not None and mod is not sys.modules[__name__]:
+        return mod.parse(path, text)
     try:
         ast.parse(text, filename=path)
     except SyntaxError as e:

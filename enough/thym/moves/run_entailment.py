@@ -3,7 +3,9 @@ seen by `thym 1` programs only.
 
 `run code as tests` runs the entailment's tests (`tests/`, with the standard library's `unittest`); `run code as tool
 with ["count", "notes.md"]` starts a `tool` by its `program.start` with those arguments and an empty standard input;
-`run code as service` is specified and refused in this edition, in the host's words (serving comes in a later one).
+`run code as tests` runs a service's tests as any program's. `run code as service` (and `as tool` on a service) is
+refused, in the host's words: a Thym run is one whole step that ends, and a service does not end, so the host serves
+it from its page, its command line or its client, where a person can stop it.
 Each gives a **report** (`REPORT_KEYS`, in this order):
 
 | key | holds |
@@ -27,9 +29,9 @@ A test that fails is in the report, and the run still lands: the report is what 
 registers it), two calls, each recorded as every engine call is (Thym 12.4; `enough/thym/engines.py`):
 `sandbox.beside(code)`, what the fabulac beside the folder says (its `source.kind`, `program`, `entailed`), and
 `sandbox.run(code, as, arguments)`, the host's answer: `{report: …}`, or `{refused: <sentence>, reason}` when the host
-will not run it (no box on this system, a package outside the standard library, a service). A replay answers both from
-the record and runs nothing; a runtime with no sandbox replays a recorded run all the same. A host with no `sandbox`
-engine refuses at run time, as for an absent engine.
+will not run it (no box on this system, a package outside the standard library, a service to serve). A replay
+answers both from the record and runs nothing; a runtime with no sandbox replays a recorded run all the same. A host
+with no `sandbox` engine refuses at run time, as for an absent engine.
 
 **The checks.** `only-authored` is held before anything runs (the move refuses with that check's name, never asking the
 host to run it) and again of the report: the folder is an entailment (`ENTAILED.md`, no `CSHORT.md`), the fabulac of

@@ -1,0 +1,560 @@
+# The ground of JavaScript: the first entries (0.9.3). The gifts of the language that web programs commonly lean
+# on, and of the browser a script runs in, one entry each (MacroCOSM OES 18.4.9, "The ground"; Thym 20.10).
+# Read by enough/languages.py; the reader whose findings `shows-as` names is enough/js_reader.py (`uses`).
+#
+# An entry is shaped as Python's are (see python.ground.cosm's head): `id`, `on`, `of`, `name`, `gives` and
+# `example` in plain words that name neither the language nor a dependency, `shows-as` (conditions on what the
+# language's reader finds in a file: enough/languages.py CONDITIONS), `stated`, `from`.
+#
+# A gift written in a text the language library does not keep yet is `stated` as
+# `{nowhere: "not aboard yet: <the text's name in this head>, <where in it>"}`, and the head lists that text with
+# `aboard: false` (enough.languages.NOT_ABOARD; the lint holds the two together). When the owner fetches the
+# shelf, the head's row turns `aboard: true` and each such entry is given its `{in, version, at, digest}`. The
+# shelf and text names of those rows are proposals until the shelf is opened.
+#
+# Copyright © 2026 Graham Smith. CC BY 4.0, with a patent promise under OWFa 1.0. See defaults/cosm/NOTICE.md.
+ground: ground/1
+language: javascript
+title: "The ground of JavaScript"
+version: "17.0"
+about: >-
+  What a program written in JavaScript takes from its language and from the browser it runs in without saying so.
+  The language's gifts cite ECMA-262's 17th edition as the language library keeps it (one page, index.html, by the
+  publisher's section ids). The browser's gifts are written in texts that are not aboard yet, and say so.
+texts:
+  - shelf: "ecmascript"
+    text: "ecma-262"
+    version: "17.0"
+    name: "ECMA-262, ECMAScript 2026 Language Specification"
+    publisher: "Ecma International"
+    what: "standard"
+    form: "html"
+    lane: "open"
+    aboard: true
+    licence: {name: "Ecma International's alternative copyright notice and copyright license (the edition's annex)", url: "https://ecma-international.org/policies/by-ipr/ecma-text-copyright-policy/"}
+    from: "https://262.ecma-international.org/17.0/index.html"
+    cited-as: "ecmascript"
+    cited-version: "17.0"
+  - shelf: "dom"
+    text: "dom-standard"
+    version: "living"
+    name: "DOM Standard"
+    publisher: "WHATWG"
+    what: "standard"
+    aboard: false
+    from: "https://dom.spec.whatwg.org/"
+  - shelf: "html"
+    text: "html-standard"
+    version: "living"
+    name: "HTML Standard"
+    publisher: "WHATWG"
+    what: "standard"
+    aboard: false
+    from: "https://html.spec.whatwg.org/"
+  - shelf: "http"
+    text: "fetch-standard"
+    version: "living"
+    name: "Fetch Standard"
+    publisher: "WHATWG"
+    what: "standard"
+    aboard: false
+    from: "https://fetch.spec.whatwg.org/"
+  - shelf: "http"
+    text: "rfc-9110"
+    version: "2022"
+    name: "HTTP Semantics (RFC 9110)"
+    publisher: "IETF"
+    what: "standard"
+    aboard: false
+    from: "https://www.rfc-editor.org/rfc/rfc9110"
+  - shelf: "http"
+    text: "url-standard"
+    version: "living"
+    name: "URL Standard"
+    publisher: "WHATWG"
+    what: "standard"
+    aboard: false
+    from: "https://url.spec.whatwg.org/"
+pins:
+  - shelf: "ecmascript"
+    text: "test262"
+    version: "17.0"
+    name: "test262"
+    publisher: "Ecma International (TC39)"
+    what: "tests"
+    lane: "open"
+    aboard: false
+    licence: {name: "BSD 3-Clause", url: "https://github.com/tc39/test262/blob/main/LICENSE"}
+    from: "https://github.com/tc39/test262"
+    release: null
+    swhid: null
+    digest: null
+entries:
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Numbers
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: numbers-are-doubles
+  on: language
+  of: means
+  name: "one kind of number, a 64-bit fraction"
+  gives: >-
+    Every ordinary number is a 64-bit binary fraction. Whole numbers are exact up to 9007199254740991; past that,
+    and for most decimal fractions, the nearest number that can be held is used.
+  example: >-
+    0.1 plus 0.2 is 0.30000000000000004; 9007199254740992 plus 1 is 9007199254740992.
+  shows-as: [{form: "plus"}, {form: "division"}, {form: "float-literal"}, {form: "increment"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-ecmascript-language-types-number-type"}
+
+- id: division-never-fails
+  on: language
+  of: means
+  name: "dividing by zero gives a number"
+  gives: >-
+    Dividing never stops the program. A number divided by zero is positive or negative infinity, and zero divided by
+    zero is the value called not-a-number, which is equal to nothing, itself included.
+  example: >-
+    1 divided by 0 is Infinity; 0 divided by 0 is NaN, and NaN is not equal to NaN.
+  shows-as: [{form: "division"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-numeric-types-number-divide"}
+
+- id: remainder-keeps-the-sign
+  on: language
+  of: means
+  name: "a remainder takes the sign of what is divided"
+  gives: >-
+    The remainder of a division has the sign of the number being divided, not of the divisor.
+  example: >-
+    -5 remainder 3 is -2, and 5 remainder -3 is 2.
+  shows-as: [{form: "remainder"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-numeric-types-number-remainder"}
+
+- id: halves-round-up
+  on: language
+  of: means
+  name: "halves round toward positive infinity"
+  gives: >-
+    Rounding a number to a whole number takes the nearer whole number, and a number exactly halfway goes to the
+    larger one.
+  example: >-
+    2.5 rounds to 3, and -2.5 rounds to -2.
+  shows-as: [{call: "Math.round"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-math.round"}
+
+- id: number-read-from-the-start-of-text
+  on: language
+  of: means
+  name: "a whole number read from the start of text"
+  gives: >-
+    Reading a whole number from text skips leading white space, takes a sign and then as many digits as there are,
+    and ignores whatever follows. Text with no digit at its start gives not-a-number. With no base named, text that
+    starts 0x is read in base sixteen.
+  example: >-
+    '12px' is read as 12, '08' as 8, '0x1f' as 31, and 'px' as NaN.
+  shows-as: [{call: "parseInt"}, {call: "Number.parseInt"}, {form: "parseint-no-radix"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-parseint-string-radix"}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Comparing and choosing
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: loose-equality-converts
+  on: language
+  of: means
+  name: "the two-sign equality converts before it compares"
+  gives: >-
+    The equality written with two signs converts its sides, mostly toward numbers, when their kinds differ. The
+    empty value and the undefined value are equal to each other and to nothing else.
+  example: >-
+    1 == '1' and 0 == '' are true; null == undefined is true; null == 0 is false.
+  shows-as: [{form: "loose-equality"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-islooselyequal"}
+
+- id: strict-equality
+  on: language
+  of: means
+  name: "the three-sign equality never converts"
+  gives: >-
+    The equality written with three signs is false whenever the kinds differ. Two objects are equal only when they
+    are the same object. Not-a-number is equal to nothing.
+  example: >-
+    1 === '1' is false; [] === [] is false; NaN === NaN is false.
+  shows-as: [{form: "strict-equality"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-isstrictlyequal"}
+
+- id: falsy-values
+  on: language
+  of: means
+  name: "which values count as false"
+  gives: >-
+    Where a yes or no is wanted, exactly these count as no: false, zero (a big whole number's zero too), the empty
+    text, the empty value, the undefined value and not-a-number. Everything else counts as yes, an empty list and
+    the text '0' included. The or-sign gives its right side whenever its left side counts as no.
+  example: >-
+    count || 10 gives 10 when count is 0; '' || 'none' gives 'none'; [] || 1 gives the empty list.
+  shows-as: [{form: "or-default"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-toboolean"}
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-binary-logical-operators"}
+
+- id: nullish-default
+  on: language
+  of: means
+  name: "a default only for a missing value"
+  gives: >-
+    The double question mark gives its right side only when its left side is the empty value or the undefined value;
+    zero, false and the empty text are kept.
+  example: >-
+    count ?? 10 gives 0 when count is 0, and 10 when count is undefined.
+  shows-as: [{form: "nullish-default"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-binary-logical-operators"}
+
+- id: optional-chain
+  on: language
+  of: means
+  name: "a question-dot stops at a missing value"
+  gives: >-
+    Reading through a question-dot gives the undefined value, and does nothing further on that chain, when what
+    stands before it is the empty value or the undefined value; without it the same read stops the program with an
+    error.
+  example: >-
+    user?.name is undefined when user is null; user.name throws.
+  shows-as: [{form: "optional-chain"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-optional-chains"}
+
+- id: typeof-names-kinds
+  on: language
+  of: means
+  name: "the kind of a value, as text"
+  gives: >-
+    Asking a value's kind gives one of a fixed set of words. The empty value's kind is given as 'object', a list's
+    too, and a name never declared gives 'undefined' without an error.
+  example: >-
+    the kind of null is 'object'; of [1, 2], 'object'; of a function, 'function'.
+  shows-as: [{form: "typeof"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-typeof-operator"}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Text
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: plus-joins-text
+  on: language
+  of: means
+  name: "plus joins when either side is text"
+  gives: >-
+    The plus sign adds two numbers, but when either side is text it turns the other side into text and joins them.
+    The other arithmetic signs turn text into numbers instead.
+  example: >-
+    1 + '2' is '12'; '3' * '4' is 12; 1 + 2 + '3' is '33'.
+  shows-as: [{form: "plus"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-applystringornumericbinaryoperator"}
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-addition-operator-plus"}
+
+- id: text-in-a-template
+  on: language
+  of: means
+  name: "values written into text"
+  gives: >-
+    A value written into a template becomes text by the language's own rule: the undefined value becomes
+    'undefined', the empty value 'null', a list its members joined by commas, and a plain object '[object Object]'.
+  example: >-
+    `${[1, 2]} and ${undefined}` is '1,2 and undefined'.
+  shows-as: [{form: "template-literal"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-template-literals"}
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-tostring"}
+
+- id: trim-removes-white-space
+  on: language
+  of: means
+  name: "trimming text"
+  gives: >-
+    Trimming removes white space and line ends from both ends of text, the no-break space and the other Unicode
+    spaces included, and leaves the middle alone.
+  example: >-
+    '  a b \n' trimmed is 'a b'.
+  shows-as: [{method: "trim"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-string.prototype.trim"}
+
+- id: text-counts-code-units
+  on: language
+  of: means
+  name: "text is counted in 16-bit units"
+  gives: >-
+    Text is a run of 16-bit units. Its length, and every position in it, counts those units, so a character outside
+    the first 65,536 counts as two.
+  example: >-
+    the length of a single emoji such as U+1F600 is 2.
+  shows-as: [{method: "slice"}, {method: "substring"}, {method: "charAt"}, {method: "padStart"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-ecmascript-language-types-string-type"}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Lists and objects
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: sort-compares-as-text
+  on: language
+  of: means
+  name: "sorting without a rule compares as text"
+  gives: >-
+    Sorting a list with no comparing function turns each member into text and orders by 16-bit unit, so numbers are
+    not in numeric order. The list itself is reordered, members that compare equal keep their order, and undefined
+    members go last.
+  example: >-
+    [10, 9, 1] sorted with no rule is [1, 10, 9].
+  shows-as: [{form: "sort-no-comparator"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-array.prototype.sort"}
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-sortcompare"}
+
+- id: keys-in-order
+  on: language
+  of: means
+  name: "the order of an object's keys"
+  gives: >-
+    An object's keys come in a fixed order: keys that are whole numbers first, ascending, then the other keys in the
+    order they were first set.
+  example: >-
+    an object given b, then 2, then a, then 1 lists its keys as 1, 2, b, a.
+  shows-as: [{call: "Object.keys"}, {call: "Object.entries"}, {call: "Object.values"}, {form: "for-in"}, {call: "JSON.stringify"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-ordinaryownpropertykeys"}
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-object.keys"}
+
+- id: lists-walked-skip-holes
+  on: language
+  of: means
+  name: "walking a list"
+  gives: >-
+    Walking, filtering or mapping a list calls the function once for each member that is there, in order, passing
+    the member, its position and the list; places never set are skipped. Filtering and mapping give a new list and
+    leave the old one as it was.
+  example: >-
+    filtering [1, 2, 3] for odd numbers gives a new list [1, 3].
+  shows-as: [{method: "forEach"}, {method: "filter"}, {method: "map"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-array.prototype.foreach"}
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-array.prototype.filter"}
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-array.prototype.map"}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# JSON
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: json-read
+  on: language
+  of: means
+  name: "reading JSON"
+  gives: >-
+    Reading JSON text gives the value it writes, and stops with a syntax error for text that is not JSON: the empty
+    text, single quotes, a trailing comma or a comment. Reading the empty value first turns it into the text 'null',
+    and so gives the empty value.
+  example: >-
+    '[1, 2]' reads as a list of two numbers; '' and "{'a': 1}" are refused.
+  shows-as: [{call: "JSON.parse"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-json.parse"}
+
+- id: json-write
+  on: language
+  of: means
+  name: "writing JSON"
+  gives: >-
+    Writing a value as JSON leaves out an object's entries whose value is undefined or a function, writes such a
+    value inside a list as null, writes not-a-number and the infinities as null, and writes a date as its ISO text.
+    With no spacing asked for, nothing separates the parts.
+  example: >-
+    {a: 1, b: undefined} is written as '{"a":1}', and [NaN] as '[null]'.
+  shows-as: [{call: "JSON.stringify"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-json.stringify"}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Modules, time and waiting
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: modules-run-once-strict
+  on: language
+  of: means
+  name: "a module runs once, strictly, with its own names"
+  gives: >-
+    A file that imports or exports is a module: it is run once however many files import it, in strict mode, after
+    the modules it imports; the names it declares belong to it alone and are not global; and an imported name always
+    shows the exporting file's current value.
+  example: >-
+    two files importing the same module share its one list; a name it declares is not seen on the global object.
+  shows-as: [{form: "module"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-modules"}
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-strict-mode-code"}
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-source-text-module-records"}
+
+- id: now-in-milliseconds
+  on: language
+  of: means
+  name: "the time now, in milliseconds"
+  gives: >-
+    The time now is a whole number of milliseconds since the start of 1970 in UTC, leap seconds not counted.
+  example: >-
+    a moment one second after another is 1000 larger.
+  shows-as: [{call: "Date.now"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-date.now"}
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-time-values-and-time-range"}
+
+- id: async-gives-a-promise
+  on: language
+  of: means
+  name: "a function that waits gives a promise"
+  gives: >-
+    A function marked as waiting always gives back a promise at once: a value it returns settles that promise later,
+    and an error it throws rejects the promise and is not thrown to the caller.
+  example: >-
+    calling such a function and not waiting for it loses its error unless the promise is handled.
+  shows-as: [{form: "async"}, {form: "await"}]
+  from: ["0.9.3"]
+  stated:
+    - {in: "ecmascript", version: "17.0", digest: "5df49e088c2b", at: "index.html#sec-async-function-definitions"}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The browser (texts not aboard yet)
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: element-by-id
+  on: platform
+  of: runtime
+  name: "finding an element by its id"
+  gives: >-
+    Asking the page for the element with a given id gives the first such element in the page's order, or the empty
+    value when there is none; using that empty value as an element stops the script with an error.
+  example: >-
+    a script run before the page is read finds no element and fails at its first use of one.
+  shows-as: [{call: "document.getElementById"}, {call: "document.querySelector"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: DOM Standard, the document's getElementById and the query selectors"}
+
+- id: event-listeners
+  on: platform
+  of: runtime
+  name: "listening for an event"
+  gives: >-
+    A function added as a listener is called each time the event reaches the element, with the event as its one
+    argument, in the order the listeners were added; adding the same function twice for the same event adds it once.
+    Most events on an element also reach the elements around it, innermost first.
+  example: >-
+    a click on a list row calls the row's listener, then the list's.
+  shows-as: [{method: "addEventListener"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: DOM Standard, events: addEventListener and dispatch"}
+
+- id: prevent-default
+  on: platform
+  of: runtime
+  name: "stopping what the browser would do"
+  gives: >-
+    An event's default action, such as a form being sent or a link followed, happens after the listeners have run
+    unless one of them cancels it.
+  example: >-
+    a form's submit listener that cancels the event keeps the page where it is.
+  shows-as: [{method: "preventDefault"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: DOM Standard, events: the canceled flag and preventDefault"}
+
+- id: local-storage
+  on: platform
+  of: runtime
+  name: "text kept in the browser"
+  gives: >-
+    The browser keeps pairs of text under a key for the page's origin, and they are there on the next visit. Only
+    text is kept: any other value is turned into text first. Reading a key never set gives the empty value. Writing
+    can fail with an error when the store is full or switched off, and the person can clear the store at any time.
+  example: >-
+    a list saved without being written as JSON comes back as the text '[object Object]'.
+  shows-as: [{call: "localStorage.getItem"}, {call: "localStorage.setItem"}, {call: "sessionStorage.getItem"}, {call: "sessionStorage.setItem"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: HTML Standard, Web storage"}
+
+- id: fetch-resolves-on-any-answer
+  on: platform
+  of: runtime
+  name: "asking a server"
+  gives: >-
+    A request made from a script gives a promise that is settled with the server's answer whatever its status, a 404
+    or a 500 included; it is rejected only when no answer came. The body is read by a second, waiting step, and a
+    request to another origin is answered only if that server allows it.
+  example: >-
+    a request for a missing page succeeds with an answer whose status is 404.
+  shows-as: [{call: "fetch"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: Fetch Standard, the fetch method"}
+    - {nowhere: "not aboard yet: HTTP Semantics (RFC 9110), status codes"}
+
+- id: query-parameters
+  on: platform
+  of: runtime
+  name: "reading the address's query"
+  gives: >-
+    A named value of the address's query is given decoded, with a plus sign read as a space; the first one when the
+    name is there more than once, and the empty value when it is not there.
+  example: >-
+    for ?only=open the value of only is 'open', and the value of page is null.
+  shows-as: [{call: "URLSearchParams"}, {attr: "location.search"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: URL Standard, URLSearchParams"}
+
+- id: timers-are-not-exact
+  on: platform
+  of: runtime
+  name: "doing something later"
+  gives: >-
+    A function set to run after a delay runs no sooner than the delay, and later when the page is busy or in the
+    background; the delay is in milliseconds, and a repeating timer does not make up for lost time.
+  example: >-
+    a one-second repeating timer in a background tab may run once a second or far less often.
+  shows-as: [{call: "setTimeout"}, {call: "setInterval"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: HTML Standard, timers"}

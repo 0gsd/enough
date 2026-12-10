@@ -104,6 +104,34 @@ def program_path(name: str = PROGRAM_FILE) -> Path:
     return _host.SHIPPED_PROGRAMS / name
 
 
+def folder_language(folder: Path) -> str:
+    """The language a folder's build goes by (0.9.3): the first of the registry's that reads, has a decompile program
+    and owns a file here (`languages.of_folder`: Python wherever there is a Python file, then a web app's page,
+    script or sheet), else the default, whose program says in its own words what it did not find. Names only: no
+    file is opened."""
+    names: list[str] = []
+    for dirpath, dirnames, filenames in os.walk(folder, followlinks=False):
+        dirnames[:] = sorted(n for n in dirnames if not n.startswith(".") and n not in _SKIP_DIRS)
+        names += [(Path(dirpath) / n).relative_to(folder).as_posix() for n in filenames]
+    return _languages.of_folder(names) or _languages.DEFAULT
+
+
+#: Folders a build never reads (Thym's folder rule), left out when a folder's language is chosen.
+_SKIP_DIRS = ("__pycache__", "node_modules")
+
+
+def fabulac_language(fab: Path) -> str:
+    """The language a fabulac's compile goes by: its `source.language` when the registry has a compile program for
+    it, else the default."""
+    try:
+        src = _load(fab).get("source")
+    except Exception:                                    # noqa: BLE001 - an unreadable head is the compile's to refuse
+        src = None
+    name = str((src or {}).get("language") or "").lower() if isinstance(src, dict) else ""
+    lang = _languages.get(name)
+    return lang.name if lang is not None and lang.compile and lang.flavour == "fabulac" else _languages.DEFAULT
+
+
 def _stamp(now: dt.datetime | None = None) -> str:
     return (now or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -258,8 +286,9 @@ def build_runs(doc: dict) -> list[dict]:
     names the file is read too), in order."""
     d = doc.get("derived") if isinstance(doc.get("derived"), dict) else {}
     runs = d.get("runs") if isinstance(d.get("runs"), list) else []
+    files = {x.decompile for x in _languages.LANGUAGES.values() if x.decompile and x.flavour == "fabulac"}
     return [r for r in runs if isinstance(r, dict)
-            and (str(r.get("program") or "").endswith(PROGRAM_FILE) or r.get("program") in STAGES)]
+            and (str(r.get("program") or "").rsplit("/", 1)[-1] in files or r.get("program") in STAGES)]
 
 
 def build_state(project_dir: Path, folder: Path) -> dict:
@@ -540,7 +569,7 @@ def run_build(project_dir: Path, folder: Path, *, mode: str, why: str = "", rout
     refuse_authored(folder)                            # never a decompile over an authored fabulac (18.4.1)
     state = build_state(project_dir, folder)
     first = start_index(state, restart=restart, resume_only=resume_only)
-    prog = program_path()
+    prog = program_path(_languages.program(folder_language(folder), "decompile"))
     checked = _checked(prog)
     make = runtime or app_runtime(project_dir, why=why, route=route, model=model, calls=calls, complete=complete)
     tally: dict = {"calls": 0}
@@ -751,7 +780,7 @@ def run_compile(project_dir: Path, fab: Path, *, what: str, mode: str, why: str 
     from .thym import run as _run
     project_dir = Path(project_dir)
     if what == "code":
-        prog: Any = program_path(COMPILE_FILE)
+        prog: Any = program_path(_languages.program(fabulac_language(fab), "compile"))
         checked = _checked(prog)
         source: Any = prog
     else:
@@ -819,7 +848,7 @@ def run_compile(project_dir: Path, fab: Path, *, what: str, mode: str, why: str 
         entry = {"path": f"{dst.name}/", "at": at, "by": by, "mode": run_mode, "order": "code"}
         if run_route:
             entry["route"] = run_route
-        entry.update({"language": _languages.DEFAULT, "files": len(files)})
+        entry.update({"language": fabulac_language(fab), "files": len(files)})
         entries.append(("shorts", entry))
         out["cshort"] = {"path": rel_of(project_dir, dst) + "/", "files": len(files)}
         manual = Path(t.outputs["manual"])

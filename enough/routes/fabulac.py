@@ -195,14 +195,16 @@ def build_router(ctx: AppContext) -> APIRouter:
         hand = _list(body.get("hand_over"), "hand_over") if what == "tool" else []
         given = await call(_ff._hand_over, project_dir, hand)
         args = _ff.args_for(args, hand, given)
-        fab, run = await call(_ff.prepare, project_dir, rel, what="tests" if what == "tests" else "tool")
+        fab, run = await call(_ff.prepare, project_dir, rel, what="tests" if what == "tests" else "tool",
+                              yes=body.get("yes") is True)             # a service is served on the person's yes only
         rel = _ff._rel(project_dir, fab)
 
         def work(job: Any) -> dict:
             job.progress({"phase": "running", "message": f"running {'the tests of ' if what == 'tests' else ''}"
                                                          f"{run.program.name} in the sandbox"})
             return _ff.execute(project_dir, fab, run, what=what, args=args, stdin=stdin, hand_over=given,
-                               should_stop=job.should_stop)
+                               should_stop=job.should_stop, on_listening=lambda i: job.progress(
+                                   {"phase": "serving", "message": f"serving {run.program.name} at {i['url']}"}))
         try:
             snap = jobs.start(kind=JOB_SANDBOX, path=rel, mode="rules", work=work, key="run:" + str(fab.resolve()),
                               message=f"running {'the tests' if what == 'tests' else run.program.name} in the sandbox",

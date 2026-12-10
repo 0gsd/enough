@@ -126,7 +126,7 @@ HELLO_MAIN = '''"""hello's service."""
 
 
 def main(argv=None) -> int:
-    """Serve greetings (served in a later minor)."""
+    """Serve greetings until stopped."""
     return 0
 
 
@@ -349,21 +349,36 @@ def test_pyproject_and_running_are_written_by_rules_for_each_kind():
         assert "python -m unittest discover -s tests -t ." in run
     cat, items = doc_of("words")
     assert tomllib.loads(AC.pyproject_text(cat, items, "w"))["project"]["scripts"] == {"words": "words.__main__:main"}
-    assert "serving comes in a later minor" in AC.running_text(*doc_of("hello"), "hello.fabulac.cosm")
+    assert AC.SERVING_HERE in AC.running_text(*doc_of("hello"), "hello.fabulac.cosm")
 
 
-def test_a_service_s_running_says_enough_runs_neither_its_tests_nor_it_as_the_sandbox_does():
-    """W5-F7's find: a service's RUNNING.md said enough runs its tests, and the sandbox refuses a service's tests."""
+def test_a_service_s_running_says_what_the_sandbox_does_with_it():
+    """W5-F7's find held RUNNING.md to the sandbox; 0.9.3 (`fabulac-h5`) switched serving on, so a service's
+    RUNNING.md says enough runs its tests and serves it at 127.0.0.1 on the person's yes, and the sandbox agrees."""
     from enough import sandbox as sb
     run = AC.running_text(*doc_of("hello"), "hello.fabulac.cosm")
     said = run.split("## What enough runs here", 1)[1]
-    assert "enough runs its tests" not in said
-    assert "runs neither its tests nor the service" in said and "its tests included" in said
+    assert "enough runs its tests in its sandbox, and serves it there on your yes" in said
+    assert "127.0.0.1" in said and "PORT" in said and "until you stop it" in said and "later minor" not in run
+    assert "the port the PORT variable names" in run.split("## Starting it", 1)[1]
     prog = sb.program_from_block("hello", {"kind": "service", "start": ["-m", "hello"],
                                            "serve": {"port": 0, "reach": []}})
-    with pytest.raises(sb.Refusal) as e:                 # the sandbox: tests and run go through this one refusal
-        sb.check_program(prog)
-    assert e.value.reason == "service"
+    sb.check_program(prog)                               # its tests are not refused
+    cat, items = doc_of("hello")
+    cat = {**cat, "program": {**cat["program"], "serve": {"port": 0, "reach": ["example.com"]}}}
+    said = AC.running_text(cat, items, "hello.fabulac.cosm").split("## What enough runs here", 1)[1]
+    assert "does not serve it here while it asks to reach `example.com`" in said and AC.SERVING_HERE not in said
+
+
+def test_a_service_s_command_line_is_told_to_bind_127_0_0_1_and_read_port():
+    cat, items = doc_of("hello")
+    plan = AC.plan_sources(cat, items)
+    cmd = next(s for s in plan if s["role"] == "the command line")
+    brief, _ids = AC.source_brief(cat, items, cmd, plan)
+    role = brief["file"]["role"]
+    assert "bound to 127.0.0.1 only" in role and "PORT environment variable" in role and "0 (a free port)" in role
+    words = next(s for s in AC.plan_sources(*doc_of("words")) if s["role"] == "the command line")
+    assert "PORT" not in AC.source_brief(*doc_of("words"), words, AC.plan_sources(*doc_of("words")))[0]["file"]["role"]
 
 
 def test_a_need_outside_the_standard_library_is_pinned_and_running_says_why_enough_cannot_run_it():
@@ -487,17 +502,17 @@ def test_a_library_is_entailed_and_a_command_case_of_it_is_named(project: Path):
     assert sb.read_program(folder).kind == "library"
 
 
-def test_a_service_is_entailed_and_refused_at_run(project: Path):
+def test_a_service_is_entailed_and_its_running_says_it_is_served(project: Path):
     entail(project, "hello")
     folder = project / "hello"
     data = tomllib.loads((folder / "pyproject.toml").read_text())
     assert data["tool"]["enough"] == {"kind": "service", "start": ["-m", "hello"], "serve": {"port": 0, "reach": []}}
     prog = sb.read_program(folder)
     assert prog.kind == "service"
-    with pytest.raises(sb.Refusal) as e:
-        sb.check_program(prog)
-    assert e.value.reason == "service" and "serving comes in a later minor" in e.value.sentence
-    assert "serving comes in a later minor" in (folder / "RUNNING.md").read_text()
+    sb.check_program(prog)
+    if sys.platform == "darwin" and os.access("/usr/bin/sandbox-exec", os.X_OK):
+        sb.check_serving(prog)                           # served on macOS: no reach, a box
+    assert AC.SERVING_HERE in (folder / "RUNNING.md").read_text()
 
 
 def test_a_decompiled_fabulac_is_not_entailed_here(tmp_path: Path):

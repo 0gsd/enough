@@ -8,9 +8,11 @@ thing, and returns plain data (JSON-able, paths relative to the project). A refu
 Only an **authored** fabulac is taken here (its `source.kind` is `authored`): a fabulac decompiled from a folder is
 changed through its questions and its code is read, never run (MacroCOSM OES 18.4.7, the run rule).
 
-What runs code: `test` (the entailed tests) and `run` (the tool), both through `enough.sandbox` alone. They block;
-the routes run them in a job thread, where Stop and the app's shutdown call `sandbox.stop` / `sandbox.stop_all`. A
-service is authored and entailed, and refused at run with the sandbox's sentence (serving comes in a later minor).
+What runs code: `test` (the entailed tests) and `run` (the tool, or the service), both through `enough.sandbox`
+alone. They block; the routes run them in a job thread, where Stop and the app's shutdown call `sandbox.stop` /
+`sandbox.stop_all`. `run` on a service serves it (`sandbox.run_service`) on the person's yes (`yes=True`; without it,
+409 with `SERVE_NEEDS_YES`, so a door can ask and call again): on this machine alone, at 127.0.0.1 on a port enough
+chooses, until it is stopped. While it serves, `LAST_RUNS` (read by `status`) carries its `url` and `port`.
 
 What asks a model: `begin` (with `mode: model`), `entail` (only a model writes sources), `take_back` (the read
 stage). The functions take the model's `complete` (or a Thym `runtime`) from the caller; `RUNTIME`, when a test sets
@@ -36,8 +38,14 @@ KINDS = ("tool", "library", "service")
 ADD_AS = ("requirement", "decision", "case", "interface")
 #: A Thym runtime factory every entailment and take-back uses when it is given none (tests set it).
 RUNTIME: Callable | None = None
-#: What the last test or run of each program gave (the fabulac's resolved path → a summary), for `status`.
+#: What the last test or run of each program gave (the fabulac's resolved path → a summary), for `status`. A
+#: service's entry is there from its start: `serving` true with its `url` and `port` while it serves, then `ended`.
 LAST_RUNS: dict[str, dict] = {}
+SERVE_NEEDS_YES = ("{name} is a service. With your yes, enough starts it on this machine alone, at 127.0.0.1 on a "
+                   "port enough chooses, where it reaches nothing outside, and keeps it serving until you stop it. "
+                   "Ask again with yes to serve it.")
+SERVICE_TAKES_NOTHING = ("{name} is a service: enough starts it as its start says, with no arguments, no input and "
+                         "no files handed over.")
 
 
 class FirstError(_fj.BuildError):
@@ -370,17 +378,24 @@ def parts_moved(project_dir: Path, rel: str) -> dict:
 # Running: the sandbox alone
 # ---------------------------------------------------------------------------
 
-def prepare(project_dir: Path, rel: str, *, what: str, root: Path | None = None) -> tuple[Path, _sb.Run]:
-    """The sandbox run of an authored fabulac's entailment (`what`: tests or tool), refused before anything is copied
-    when enough will not run it: not authored (read, never run), not entailed, a service (serving comes in a later
-    minor), a library started as a tool, a need outside the standard library. Only `standard-library` is offered."""
+def prepare(project_dir: Path, rel: str, *, what: str, root: Path | None = None,
+            yes: bool = False) -> tuple[Path, _sb.Run]:
+    """The sandbox run of an authored fabulac's entailment (`what`: tests, or tool, which for a service means serve
+    it), refused before anything is copied when enough will not run it: not authored (read, never run), not entailed,
+    a library started as a tool, a need outside the standard library; a service without the person's `yes`, or one
+    enough will not serve (its `serve.reach` names a host; Linux). Only `standard-library` is offered."""
     fab = authored(project_dir, rel)
     doc = _doc(fab)
     prog = _program(doc)
     name = str(doc.get("name") or fab.name)
-    if prog.get("kind") == "service":
-        raise FirstError(_sb.SERVING_LATER.format(name=name), 409)
-    if what == "tool" and prog.get("kind") != "tool":
+    if prog.get("kind") == "service" and what != "tests":
+        if yes is not True:
+            raise FirstError(SERVE_NEEDS_YES.format(name=name), 409)
+        try:
+            _sb.check_serving(_sb.program_from_block(name, prog))
+        except _sb.Refusal as e:
+            raise FirstError(e.sentence, 409) from None
+    elif what == "tool" and prog.get("kind") != "tool":
         raise FirstError(f"{name} is a {prog.get('kind') or 'program'}, not a tool: there is nothing to start; run its "
                          "tests instead", 409)
     folder = _fe.entailed_path(fab)
@@ -416,6 +431,17 @@ def args_for(args: Iterable[str], hand_over: Iterable[str], given: Iterable[Path
 
 def _summary(what: str, res: _sb.Result) -> dict:
     d = res.as_dict()
+    if res.what == "service":
+        served = res.served or {}
+        url, listened = served.get("url"), bool(served.get("listened"))
+        d["url"], d["port"] = url, served.get("port")
+        d["ok"] = listened and (res.stopped_by == "request" or (not res.stopped_by and res.exit_code == 0))
+        d["message"] = ((f"served at {url} until stopped, as asked" if res.stopped_by == "request" else
+                         f"did not serve: {res.stopped}" if res.stopped_by == "start" else
+                         f"stopped: {res.stopped}" if res.stopped_by else
+                         f"served at {url}, and ended with exit status {res.exit_code}")
+                        + ("" if res.enforced else "; the box did not hold this run"))
+        return d
     d["ok"] = res.exit_code == 0 and not res.stopped_by
     if what == "tests":
         m = re.search(r"Ran (\d+) tests?", res.stderr or "")
@@ -427,13 +453,21 @@ def _summary(what: str, res: _sb.Result) -> dict:
     return d
 
 
+def _now() -> str:
+    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def execute(project_dir: Path, fab: Path, run: _sb.Run, *, what: str, args: Iterable[str] = (), stdin: str = "",
             hand_over: Iterable[Path] = (), should_stop: Callable[[], bool] | None = None,
-            limits: _sb.Limits = _sb.Limits()) -> dict:
-    """Run a prepared sandbox run (blocking): the tests, or the tool with its arguments; a watcher stops it when
-    `should_stop` says so (the job's Stop). Returns the sandbox's result with `ok`, `message`, `fabulac`, `run`."""
+            limits: _sb.Limits = _sb.Limits(), on_listening: Callable[[dict], Any] | None = None) -> dict:
+    """Run a prepared sandbox run (blocking): the tests, or the tool with its arguments, or (`what` tool or service,
+    on a service `prepare` took the yes for) the service until it ends or is stopped; a watcher stops it when
+    `should_stop` says so (the job's Stop). `on_listening({port, url})` is told once a service serves. Returns the
+    sandbox's result with `ok`, `message`, `fabulac`, `run` (and a service's `url`, `port`)."""
     import threading
     done = threading.Event()
+    key = str(fab.resolve())
+    serving = what != "tests" and run.program.kind == "service"
 
     def watch() -> None:
         while not done.wait(0.1):
@@ -443,12 +477,27 @@ def execute(project_dir: Path, fab: Path, run: _sb.Run, *, what: str, args: Iter
     if should_stop is not None:
         threading.Thread(target=watch, name=f"sandbox-stop-{run.run_id}", daemon=True).start()
     try:
-        if what == "tests":
+        if serving:
+            if list(args or ()) or list(hand_over or ()) or stdin:
+                raise FirstError(SERVICE_TAKES_NOTHING.format(name=run.program.name), 409)
+            LAST_RUNS[key] = {"what": "service", "run": run.run_id, "serving": False, "started": _now(),
+                              "message": "starting it in the sandbox"}
+
+            def listening(info: dict) -> None:
+                LAST_RUNS[key] = {"what": "service", "run": run.run_id, "serving": True, "url": info["url"],
+                                  "port": info["port"], "started": LAST_RUNS.get(key, {}).get("started"),
+                                  "message": f"serving at {info['url']} until stopped"}
+                if on_listening is not None:
+                    on_listening(dict(info))
+            res = _sb.run_service(run, limits=limits, on_listening=listening)
+        elif what == "tests":
             res = _sb.run_tests(run, limits=limits)
         else:
             res = _sb.run_tool(run, list(args), stdin=str(stdin or "").encode("utf-8"),
                                handed_over=list(hand_over), limits=limits)
     except _sb.Refusal as e:
+        if serving:
+            LAST_RUNS.pop(key, None)
         raise FirstError(e.sentence, 409) from None
     finally:
         done.set()
@@ -456,8 +505,13 @@ def execute(project_dir: Path, fab: Path, run: _sb.Run, *, what: str, args: Iter
     out = _summary(what, res)
     out["fabulac"] = _rel(project_dir, fab)
     out["run"] = run.run_id
-    LAST_RUNS[str(fab.resolve())] = {k: out[k] for k in ("what", "run", "ok", "exit_code", "message", "wall_time",
-                                                          "stopped_by", "enforced") if k in out} | (
+    if serving:
+        LAST_RUNS[key] = {k: out[k] for k in ("what", "run", "ok", "exit_code", "message", "wall_time", "stopped_by",
+                                              "enforced", "url", "port")} | {
+            "serving": False, "started": LAST_RUNS.get(key, {}).get("started"), "ended": _now()}
+        return _jsonable(out)
+    LAST_RUNS[key] = {k: out[k] for k in ("what", "run", "ok", "exit_code", "message", "wall_time",
+                                          "stopped_by", "enforced") if k in out} | (
         {"ran": out.get("ran")} if what == "tests" else {})
     return _jsonable(out)
 
@@ -470,13 +524,14 @@ def test(project_dir: Path, rel: str, *, should_stop: Callable[[], bool] | None 
 
 
 def run(project_dir: Path, rel: str, args: Iterable[str] = (), *, stdin: str = "", hand_over: Iterable[str] = (),
-        should_stop: Callable[[], bool] | None = None, root: Path | None = None) -> dict:
-    """The tool with its arguments, in the sandbox (blocking); files handed over are copied in, read-only."""
+        should_stop: Callable[[], bool] | None = None, root: Path | None = None, yes: bool = False,
+        on_listening: Callable[[dict], Any] | None = None) -> dict:
+    """The tool with its arguments, in the sandbox (blocking); files handed over are copied in, read-only. A service
+    is served instead, on the person's `yes` only, until it ends or is stopped (`on_listening` is told its URL)."""
     given = _hand_over(project_dir, hand_over)
-    fab, r = prepare(project_dir, rel, what="tool", root=root)
+    fab, r = prepare(project_dir, rel, what="tool", root=root, yes=yes)
     return execute(project_dir, fab, r, what="tool", args=args_for(args, hand_over, given), stdin=stdin,
-                   hand_over=given,
-                   should_stop=should_stop)
+                   hand_over=given, should_stop=should_stop, on_listening=on_listening)
 
 
 def stop(run_id: str) -> dict:
@@ -489,7 +544,8 @@ def stop_all() -> None:
     _sb.stop_all()
 
 
-__all__ = ["ADD_AS", "FirstError", "KINDS", "LAST_RUNS", "RUNTIME", "STARTERS", "add", "answer", "authored", "begin",
+__all__ = ["ADD_AS", "FirstError", "KINDS", "LAST_RUNS", "RUNTIME", "SERVE_NEEDS_YES", "STARTERS", "add",
+           "answer", "authored", "begin",
            "check", "entail", "execute", "fabulac_path", "folder_there", "from_starter", "head", "keep", "let_go",
            "moved",
            "parts_moved", "prepare", "run", "starters", "status", "stop", "stop_all", "take_back", "test"]

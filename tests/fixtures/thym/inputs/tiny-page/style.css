@@ -1,0 +1,42 @@
+/* Tiny list's look: one column, done things struck through. */
+:root {
+  --accent: #2a6;
+  --gap: 0.5rem;
+}
+
+body {
+  font-family: system-ui, sans-serif;
+  margin: 2rem auto;
+  max-width: 30rem;
+}
+
+#new {
+  display: flex;
+  gap: var(--gap);
+}
+
+#items li {
+  cursor: pointer;
+  padding: var(--gap) 0;
+}
+
+#items li.done {
+  color: gray;
+  text-decoration: line-through;
+}
+
+.only-open #items li.done {
+  display: none;
+}
+
+button {
+  background: var(--accent);
+  border: 0;
+  color: white;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #6c9;
+  }
+}

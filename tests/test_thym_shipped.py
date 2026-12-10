@@ -174,9 +174,11 @@ def test_the_shipped_programs_are_the_six_of_the_design_and_the_three_of_0_5_0()
     # author-python (0.8) is Thym 20.11's block on v080-texts, ahead of the bundled text: tests/test_fabulac_author.py
     # compiles, plans and enumerates it; it joins ROUND when the sync brings 20.11 here. entail-authored-python (0.8)
     # is Thym 20.7's second block on v080-texts, the same way: tests/test_fabulac_entail.py holds it to the text
-    assert sorted(p.stem for p in SHIPPED.glob("*.thym")) == sorted(ROUND + ("open-house", "publish-story",
-                                                                             "read-my-way", "author-python",
-                                                                             "entail-authored-python"))
+    # the web's six (0.9.3: decompile- and compile- for html, javascript and css) are blocks the Thym text does not
+    # carry yet: tests/test_thym_web.py checks, plans and runs them; they join ROUND when the text names them
+    web = tuple(f"{way}-{name}" for way in ("decompile", "compile") for name in ("html", "javascript", "css"))
+    assert sorted(p.stem for p in SHIPPED.glob("*.thym")) == sorted(ROUND + web + (
+        "open-house", "publish-story", "read-my-way", "author-python", "entail-authored-python"))
 
 
 def test_the_shipped_programs_plan_as_the_text_says():

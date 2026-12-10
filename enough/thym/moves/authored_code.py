@@ -84,8 +84,14 @@ _PACKAGE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 _ENTAILED_FOOT = re.compile(r"^\*an entailment of (?P<f>\S.*?), in (?P<lang>[A-Za-z][\w+ #-]*), entailed on "
                             r"(?P<day>\d{4}-\d{2}-\d{2}) by (?P<who>.+)\*$")
 _ROW = re.compile(r"^\| (?P<path>[^|]+?) \| (?P<from>[^|]+?) \| (?P<sha>[0-9a-f]{64}) \| (?P<brief>[0-9a-f]{64}) \|$")
-SERVING_LATER = ("{name} is a service. enough authors and entails services, but serving comes in a later minor: "
-                 "enough cannot serve it here yet.")
+#: What a service's RUNNING.md says enough does with it (0.9.3, `fabulac-h5`: serving switched on).
+SERVING_HERE = ("enough runs its tests in its sandbox, and serves it there on your yes: on this machine alone, at "
+                "127.0.0.1 on a port enough chooses (its serve.port when that is free), handed to it as the PORT "
+                "variable, until you stop it. It reaches nothing outside: the sandbox denies every other network "
+                "operation.")
+#: What the command line of a service is told, beside the argparse rule every command line has.
+SERVICE_COMMAND = ("it is a service: it serves until it is stopped, bound to 127.0.0.1 only (never 0.0.0.0), on the "
+                   "port the PORT environment variable names, else on {port}")
 
 
 # ---------------------------------------------------------------------------
@@ -407,6 +413,11 @@ def source_brief(cat: dict, items: list[dict], src: dict, plan: list[dict]) -> t
         role = (f"the command line, started as python -m {src['module'].rsplit('.', 1)[0]}: it defines main(argv=None) "
                 "-> int, which reads its arguments with argparse, and ends with `if __name__ == \"__main__\": raise "
                 "SystemExit(main())`")
+        prog = program_of(cat)
+        if prog.get("kind") == "service":
+            serve = prog.get("serve") if isinstance(prog.get("serve"), dict) else {}
+            port = serve.get("port") if isinstance(serve.get("port"), int) and serve.get("port") else 0
+            role += "; " + SERVICE_COMMAND.format(port=port if port else "0 (a free port)")
     brief = {"file": {"path": src["path"], "module": src["module"], "role": role},
              "items": [_code._compact(x) for x in mine + about],
              "program": [_code._compact(x) for x in program], "elsewhere": elsewhere}
@@ -849,7 +860,8 @@ def running_text(cat: dict, items: list[dict], fab_file: str) -> str:
             serve = prog.get("serve") if isinstance(prog.get("serve"), dict) else {}
             port = serve.get("port") if isinstance(serve.get("port"), int) else 0
             reach = serve.get("reach") if isinstance(serve.get("reach"), list) else []
-            out += [f"It serves on port {port if port else 'one the host chooses'}, and may reach "
+            out += [f"It serves at 127.0.0.1 on the port the PORT variable names, else on "
+                    f"{port if port else 'a free one'}, and may reach "
                     + (", ".join(f"`{r}`" for r in reach) if reach else "nothing outside it") + ".", ""]
     else:
         out += [f"{name} is a {kind}, and its fabulac does not say how it starts (`program.start`).", ""]
@@ -868,9 +880,12 @@ def running_text(cat: dict, items: list[dict], fab_file: str) -> str:
                    "standard library, and enough's sandbox has the standard library only and installs nothing. Its "
                    "source is entailed and can run elsewhere.")
     elif kind == "service":
-        can.append(f"{SERVING_LATER.format(name=name)} Its sandbox refuses a service whole, its tests included: "
-                   "enough authors it, entails it and checks its fabulac, but runs neither its tests nor the "
-                   "service. Run its tests from this folder yourself, as above.")
+        reach = (prog.get("serve") or {}).get("reach") if isinstance(prog.get("serve"), dict) else None
+        reach = [r for r in reach if r != "none"] if isinstance(reach, list) else []
+        can.append(SERVING_HERE if not reach else
+                   "enough runs its tests in its sandbox. It does not serve it here while it asks to reach "
+                   + ", ".join(f"`{r}`" for r in reach) + ": enough serves a program on this machine only, at "
+                   "127.0.0.1, and lets it reach nothing else; reaching other hosts comes later.")
     elif kind == "library":
         can.append("enough runs its tests in its sandbox; a library has nothing to start.")
     else:

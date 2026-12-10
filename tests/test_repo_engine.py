@@ -95,7 +95,10 @@ def test_parse_says_where_a_file_breaks_and_runs_nothing(tmp_path):
     assert not canary.exists()
     bad = RE.parse("bad.py", "def f(:\n    pass\n")
     assert bad["ok"] is False and bad["line"] == 1 and bad["message"]
-    assert RE.parse("x.js", "let x")["ok"] is None and "Python only" in RE.parse("x.js", "")["why"]
+    # 0.9.3: a page, a script and a sheet are read by their own readers (tests/test_thym_web.py); the rest are not
+    assert RE.parse("x.ts", "let x")["ok"] is None
+    assert "this edition parses (Python, HTML, JavaScript, CSS)" in RE.parse("x.ts", "")["why"]
+    assert RE.parse("x.js", "let x") == {"ok": True}
     assert RE.outline("x.rs", "fn main(){}")["ok"] is None
 
 

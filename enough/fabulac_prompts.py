@@ -27,6 +27,8 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from enough import web_prompts as _web
+
 STEPS = ("read", "fold", "code", "readme", "catem")
 
 
@@ -148,6 +150,9 @@ QUOTING = ("Put in single quotes any value that is not a plain word or number: a
 def read_messages(contract: dict, inputs: dict) -> list[dict]:
     role = _text(inputs, "role") or ("test" if _text(inputs, "test") == "yes" else "code")
     say, shape = ROLES.get(role, ("", READ_SHAPE))
+    system = _web.read_system(_text(inputs, "path"))    # a page, a script or a sheet: its own words (0.9.3)
+    if system and role not in ROLES:
+        shape = _web.READ_SHAPE
     part = _text(inputs, "part")
     head = f"File: {_text(inputs, 'path')} (lines {_text(inputs, 'lines')}). Test file: {_text(inputs, 'test')}.\n"
     if say:
@@ -163,13 +168,15 @@ def read_messages(contract: dict, inputs: dict) -> list[dict]:
             + (f"Terms the specification already has (reuse their words): {terms}\n\n"
                if terms and terms.strip() not in ("", "[]") else "")
             + f"What this file imports from the other files (elsewhere):\n```yaml\n{_text(inputs, 'elsewhere')}\n```\n\n"
-            + (f"Every definition of the file, private ones too (lines, name, signature). Tell a private helper "
-               f"inside the behaviour of the interface that uses it, by its name and signature:\n```\n"
-               f"{_text(inputs, 'definitions')}\n```\n\n" if _text(inputs, "definitions") else "")
+            + ((f"What the reader found in the file, by line, and last what it could not read:\n```\n"
+                f"{_text(inputs, 'definitions')}\n```\n\n" if system else
+                f"Every definition of the file, private ones too (lines, name, signature). Tell a private helper "
+                f"inside the behaviour of the interface that uses it, by its name and signature:\n```\n"
+                f"{_text(inputs, 'definitions')}\n```\n\n") if _text(inputs, "definitions") else "")
             + f"The code, its lines numbered:\n```\n{_text(inputs, 'code')}\n```\n\n"
             f"Answer in this shape (the values are examples):\n```yaml\n{shape}\n```\n"
             f"{QUOTING}")
-    msgs = [{"role": "system", "content": READ_SYSTEM}, {"role": "user", "content": user}]
+    msgs = [{"role": "system", "content": system or READ_SYSTEM}, {"role": "user", "content": user}]
     if _text(inputs, "failed"):
         msgs.append({"role": "user", "content": "Your last answer for these lines could not be taken: "
                                                 f"{_text(inputs, 'failed')}. Answer again, whole, so that it can."})
@@ -253,16 +260,19 @@ def readme_system(inputs: dict) -> str:
     program has a command line."""
     path = _text(inputs, "path")
     ext = path.rsplit(".", 1)[-1].lower() if "." in path.rsplit("/", 1)[-1] else ""
-    return (README_SYSTEM.replace("{format}", README_FORMATS.get(ext, "Markdown"))
-            .replace("{uses}", README_USES.get(_text(inputs, "commands") or "yes", README_USES["yes"])))
+    system = README_SYSTEM.replace("{format}", README_FORMATS.get(ext, "Markdown"))
+    if _web.is_web(_text(inputs, "language")):          # a web app's README: what a person does on the page
+        return system.replace("the Python and packages it needs", _web.README_NEEDS).replace(
+            "{uses}", _web.README_USES)
+    return system.replace("{uses}", README_USES.get(_text(inputs, "commands") or "yes", README_USES["yes"]))
 
 
 def code_messages(contract: dict, inputs: dict) -> list[dict]:
     readme = step(inputs) == "readme"
     user = (f"The program: {_text(inputs, 'name')}. Its atem:\n```yaml\n{_text(inputs, 'atem')}```\n\n"
             f"Write the file {_text(inputs, 'path')}. Its specification:\n```yaml\n{_text(inputs, 'brief')}```")
-    return [{"role": "system", "content": readme_system(inputs) if readme else CODE_SYSTEM},
-            {"role": "user", "content": user}]
+    system = readme_system(inputs) if readme else (_web.code_system(_text(inputs, "path")) or CODE_SYSTEM)
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
 # ---------------------------------------------------------------------------
