@@ -427,3 +427,79 @@ def test_a_structures_fields_are_where_to_look_for_a_hinge():
     row["sides"][0]["grounds"] = [{"of": "Chain.Data", "lines": "33"}]
     [h] = P.parse_hinges([row], items=lemmas, used=set())
     assert h["where"] == ["C:definition/Chain.Data"] and h["sides"][0]["grounds"][0]["lines"] == "33"
+
+
+# ---------------------------------------------------------------------------
+# What the two rebuilds on the mended engine found (run 2 and run 3 of 2026-12-10)
+# ---------------------------------------------------------------------------
+
+def test_a_line_inside_one_listed_comment_is_that_comments_and_no_second_try():
+    """Six of the eight second tries of the two rebuilds were an audit that gave a person, an aim or a work one
+    line of the comment that names it, not the comment's lines as listed."""
+    asked = {"1-5", "11-40", "44"}
+    assert P.comment_holding((3, 3), asked) == (1, 5) and P.comment_holding((12, 20), asked) == (11, 40)
+    assert P.comment_holding((6, 6), asked) is None and P.comment_holding((4, 12), asked) is None
+    assert P.comment_holding((3, 3), {"1-5", "2-9"}) is None            # two hold it: nothing is guessed
+    source = f"{TEXT_ONLY}\n\n/-- A note\nby a person\nof some length. -/\ntheorem a : True := trivial\n"
+    rows = [{"lines": "3-5", "kind": "doc", "on": "a"}]
+    data = {"audit": [{"lines": "3-5", "verdict": "nothing"}],
+            "people": [{"name": "A Person", "summary": "The note's author, as the note says.", "lines": "4"}]}
+
+    def parse(d):
+        return P.parse_comments(d, fname="X.lean", cat={}, items=[_lemma("a", "6-6")], rows=rows, taken=set(),
+                                source=source)
+    _done, new = parse(data)
+    person = next(it for it in new if it["type"] == "person")
+    assert person["provenance"]["sources"] == ["X.lean#L3-L5"]      # the comment's lines, not the one line given
+    with pytest.raises(P.Faults) as e:                      # a line in no listed comment is refused as before
+        parse({**data, "people": [{**data["people"][0], "lines": "9"}]})
+    assert e.value.faults == ["people entry 1: lines must be those of the comment that names it, as the comments "
+                              "are listed"]
+
+
+def test_a_head_does_not_tell_a_lemma_it_holds_as_a_result_taken_from_a_dependency():
+    """Run 2's head told four lemmas of the folder as known results taken on trust: the target's part had read them
+    as a dependency's (they stand in other files), and the head copied the reliances beside the lemmas themselves."""
+    target = {"id": "C:statement/top", "type": "statement", "lean": "top", "reached": "yes",
+              "span": {"file": "Top.lean", "lines": "3-9"}}
+    crossing = {"id": "C:lemma/Deep.sign_of_half", "type": "lemma", "lean": "Deep.sign_of_half", "reached": "yes",
+                "span": {"file": "Deep.lean", "lines": "1-2"}}
+
+    def reliance(slug: str, lean: list[str]) -> dict:
+        return {"id": f"C:reliance/{slug}", "type": "reliance", "name": slug, "summary": "It gives a sign.",
+                "stance": "assumed", "on": "dependency", "lean": lean, "gives": "A sign.",
+                "used-by": ["C:statement/top"]}
+    pdoc = {"id": "fabula/x--Top", "nodes": [dict(target), reliance("ours-in-full", ["Deep.sign_of_half"]),
+                                             reliance("ours-by-last-name", ["sign_of_half"]),
+                                             reliance("outside", ["Nat.Prime.eq_one_or_self_of_dvd"])]}
+    comp = {"id": "C:component/Top", "file": "Lib/Top.lean", "offers": ["C:statement/top"]}
+    doc = {"nodes": [{"id": "C:component/Top", "type": "component", "files": ["C:file/f"],
+                      "offers": ["C:statement/top"]}, {"id": "C:file/f", "type": "file", "path": "Lib/Top.lean"},
+                     dict(target), dict(crossing)]}
+    HD._copy_proof(doc, pdoc, comp, "oes:fabula/x--Top")
+    assert [n["id"] for n in doc["nodes"] if n.get("type") == "reliance"] == ["C:reliance/outside"]
+    assert HD._ours("sign_of_half", {"Deep.sign_of_half"}) and not HD._ours("of_half", {"Deep.sign_of_half"})
+
+
+def test_a_name_of_one_letter_is_a_use_where_the_file_declares_it():
+    """Run 2 left a definition unread that every sign of the proof is a value of: its name is one letter with a
+    subscript, which the reader took for a variable wherever it stood."""
+    text = (f"{TEXT_ONLY}\nnamespace Sign\n\ndef χ₄ (n : Nat) : Int := if n % 4 = 1 then 1 else -1\n\n"
+            "theorem at_one : χ₄ 1 = 1 := by\n  decide\n\n"
+            "theorem free (n : Nat) : n + m = m + n := by\n  omega\n\nend Sign\n")
+    ol = LR.outline("Sign.lean", text)
+    assert ol["ok"]
+    refs = {d["qual"]: [(r["name"], r["to"]) for r in d["refs"]] for d in ol["defs"]}
+    assert ("χ₄", "Sign.χ₄") in refs["Sign.at_one"]
+    assert all(name != "m" for name, _to in refs["Sign.free"])      # a letter the file does not declare is no use
+    assert all(to != "Sign.χ₄" for _n, to in refs["Sign.χ₄"])       # and a declaration does not use itself by it
+    reach = LR.reach(LR.graph({"Sign.lean": ol}), ["Sign.at_one"])
+    assert reach["decls"]["Sign.χ₄"]["reached"] == "yes"
+
+
+def test_the_part_of_an_archive_item_claims_nothing_the_head_does_not_hold(tmp_path: Path):
+    """Run 2's scorer: the item said that what the proof takes from the modules left out "is told as a result it
+    leans on", and the head named no such result. It says only that it was not followed."""
+    it = P.part_of_item("Lib", ["Lib.Deep"], ["Lib/A.lean"], 2, "Lib")
+    assert it["says"].endswith("Those modules were not read, and what the proof takes from them was not followed "
+                               "into them.") and "leans on" not in it["says"]

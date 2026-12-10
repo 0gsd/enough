@@ -269,6 +269,12 @@ def _derived(told: str, it: dict, default: float) -> dict:
             "confidence": (it.get("provenance") or {}).get("confidence", default), "state": "known"}
 
 
+def _ours(name: str, ours: set[str]) -> bool:
+    """Whether `name`, as a part's reading wrote it, is a declaration the head holds: the name itself, or its last
+    names (a reading often leaves the namespace off: `χ₄_eq_neg_one_pow` for `ZMod.χ₄_eq_neg_one_pow`)."""
+    return name in ours or any(o.endswith("." + name) for o in ours)
+
+
 def _copy_proof(doc: dict, pdoc: dict, comp: dict, part_uri: str) -> list[str]:
     """What a part that gives its spine adds to the head beside its crossing items (MacroCOSM OES 18.4.10, "A head
     fabulam and its parts"; the 0.9.2 design's 2.2), by rule. Returns the ids of the head's copies of this part.
@@ -276,7 +282,9 @@ def _copy_proof(doc: dict, pdoc: dict, comp: dict, part_uri: str) -> list[str]:
     - each `C:lemma` of the part with `role: spine` and `reached: "yes"` that does not cross already, in the shape a
       crossing item has;
     - each `C:step` whose `inside` is an item the head now holds;
-    - each `C:reliance` on a dependency that an item the head now holds leans on;
+    - each `C:reliance` on a dependency that an item the head now holds leans on, unless the result it names is a
+      declaration the head holds: a part's reading calls a lemma of another file a dependency's, and in the head
+      that lemma stands itself, proved in the archive (0.9.3);
     - each `P:hinge` all of whose grounds, its own and its sides', name items the head now holds, its `of` the
       head's statement;
     - each `P:claim` the source contradicts (`checked: contradicted`, or `partial` with `false-as-written: "yes"`).
@@ -352,9 +360,14 @@ def _copy_proof(doc: dict, pdoc: dict, comp: dict, part_uri: str) -> list[str]:
                 "inside": held[it["inside"]], "says": it.get("says"), "span": span(it),
                 "confidence": it.get("confidence"), "told-in": told, "provenance": _derived(told, it, 0.35)})
     leans: dict[str, list[str]] = {}
+    #: every declaration the head holds, by its Lean name: a lemma of the archive is no outside result (0.9.3)
+    ours = {str(n.get("lean")) for n in list(by_id.values()) + new if _kind(n) in DECL_KINDS and n.get("lean")}
     for it in pitems:
         users = [held[u] for u in it.get("used-by") or [] if u in held]
         if _kind(it) != "reliance" or it.get("on") != "dependency" or not users:
+            continue
+        named = it.get("lean") if isinstance(it.get("lean"), list) else [it.get("lean")]
+        if any(_ours(str(x), ours) for x in named if x):
             continue
         told = _proof.item_uri(part_uri, it["id"])
         rid = put(it["id"], told, {
