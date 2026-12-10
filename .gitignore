@@ -100,6 +100,8 @@ docs/v090-*.md
 docs/v090-*/
 docs/v092-*.md
 docs/v092-*/
+docs/v093-*.md
+docs/v093-*/
 
 # The language library (0.8): copied from cosmoes.org's shelf by scripts/sync_languages.py. Third parties' texts
 # under their own licences, kept and published with their notices at cosmoes.org; never committed here (unlike

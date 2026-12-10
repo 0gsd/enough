@@ -1744,7 +1744,7 @@
     "fm.top.pending": "pas encore lu : cela attend un modèle",
     "fm.top.plainIf": "vrai si : {if}",
     "fm.top.questions": "ses questions",
-    "fm.top.read": "{read} fichiers sur {files} lus par un modèle · {reached} déclarations sur {declarations} atteintes, dont {spine} de la colonne · {comments} commentaires : {agrees} concordent, {nothing} ne disent rien des mathématiques, {claim} gardés comme affirmations, {contradicted} contredits",
+    "fm.top.read": "{read} fichiers sur {files} lus par un modèle · {reached} déclarations sur {declarations} atteintes, dont {spine} de la ligne principale · {comments} commentaires : {agrees} concordent, {nothing} ne disent rien des mathématiques, {claim} gardés comme affirmations, {contradicted} contredits",
     "fm.top.stages": "les étapes, dans l’ordre d’enseignement",
     "fm.top.statement": "l’énoncé",
     "fm.top.steps": "ses pas",
