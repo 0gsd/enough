@@ -15,11 +15,13 @@ The shape
     run = prepare(entailed_folder, source_kind="authored")      # a copy, never the original
     result = run_tests(run)                                      # python -m unittest, inside the box
     result = run_tool(run, ["count", "notes.txt"], stdin=b"", handed_over=["/path/the/person/chose/notes.txt"])
+    result = run_service(run, on_listening=print)                # a service: serves until it ends or is stopped
     stop(run.run_id)                                             # from another thread: stops a run in progress
 
-`prepare`, `run_tests` and `run_tool` raise `Refusal` (its `.sentence` is for the person) when enough will not run
-the program: not authored, a service, a need outside the standard library, an interpreter older than the program
-asks, a platform with no box. A run that starts always returns a `Result`, also when it was stopped.
+`prepare`, `run_tests`, `run_tool` and `run_service` raise `Refusal` (its `.sentence` is for the person) when enough
+will not run the program: not authored, a need outside the standard library, an interpreter older than the program
+asks, a platform with no box; and for serving, a service that asks to reach other hosts, or Linux (below). A run that
+starts always returns a `Result`, also when it was stopped.
 
 A run folder is `<root>/<run-id>/` (`root` defaults to `<thym root>/sandbox`, the Thym root being
 `ENOUGH_THYM_ROOT` else `~/enough/thym`, so a scratch server's override moves the sandbox too):
@@ -89,24 +91,40 @@ The Thymop Register (`thymop-snake-harness`) will be a third value; the install 
 into `<run>/venv`, under a profile that allows the network for that step only, and the run itself has the network
 denied again.
 
-Serving (specified; switched on in a later minor, tracker `fabulac-h5`)
------------------------------------------------------------------------
+Serving (0.9.3, tracker `fabulac-h5`)
+-------------------------------------
 
 A program's kind is read from the `program` block of the fabulac's catalog, mirrored in the entailed
 `pyproject.toml` as `[tool.enough]`: `kind` (`tool` | `library` | `service`), `start` (`["-m", "<module>"]` or
-`["<file>.py"]`, relative to the folder), `serve: {port, reach}`. In 0.8 a `service` is authored and entailed and
-refused here with `SERVING_LATER`. When serving is switched on it promises, with no change of format:
+`["<file>.py"]`, relative to the folder), `serve: {port, reach}`. The format did not change when serving was switched
+on. A service's tests run as any program's do (`run_tests`, the network denied). The service itself is served by
+`run_service`, which blocks until it ends or is stopped:
 
-- The port is chosen by enough, never by the program: a free port on the loopback interface only
-  (`127.0.0.1`), handed to the program as `PORT` in its environment; `serve.port` is a wish, kept when free.
-  macOS adds `(allow network-bind (local ip "localhost:<port>"))` and `(allow network-inbound (local ip
-  "localhost:<port>"))`; Linux keeps the network namespace and forwards the port from a socket enough opens.
-- Outbound network stays denied. `serve.reach` lists what the service may reach (hosts, or `"none"`); every entry
-  waits for the person's yes, and a host the box cannot filter by name (macOS filters by address or not at all) is
-  refused with the reason rather than widened.
-- Stopping is the same `stop(run_id)`: `SIGTERM` to the group, `SIGKILL` after the grace; the app's shutdown stops
-  every service it started; a service has no wall-clock limit but keeps its CPU, file, output and disk limits, and
-  its output is kept as a rolling tail rather than a cap that stops it.
+- The port is chosen by enough, never by the program: `serve.port` is a wish, kept when it is free on 127.0.0.1,
+  else (and for 0) a free port on the loopback interface. enough itself opens the socket, bound to 127.0.0.1:<port>
+  and listening, and hands it to the program: its number is `LISTEN_FD` in the program's environment, with
+  `PORT=<port>` and `HOST=127.0.0.1`. The launcher maps the program's own `bind(("127.0.0.1" or "localhost",
+  PORT))` of a TCP socket onto that socket (and its `listen` to nothing, as the socket listens already), so a program
+  written the ordinary way (`http.server`, `socketserver`, `asyncio`) serves unchanged. A program may also take the
+  socket itself, `socket.socket(fileno=int(os.environ["LISTEN_FD"]))`.
+- On macOS the box keeps `(deny network*)` whole: no bind, no listen, no connection out, for a service as for any
+  run. Accepting on the inherited socket needs no rule. The rules first specified here, `(allow network-bind (local
+  ip "localhost:<port>"))` and `(allow network-inbound (local ip "localhost:<port>"))`, were tried on macOS 15
+  (Darwin 25) and not used: sandbox-exec filters a network address by its port only (the host may be only `*` or
+  `localhost`, and `localhost` matched every local address), so they let the program bind 0.0.0.0:<port> and be
+  reached from the machine's other addresses. Handing over a socket enough bound keeps it at 127.0.0.1.
+- Linux: refused for now (`SERVING_LINUX`). Bubblewrap gives the program a network namespace with only a loopback of
+  its own, which nothing outside the box can reach; handing enough's socket into the box would work the same way,
+  but it is not built or tested there yet.
+- `serve.reach` (hosts the service may reach) must be empty (or `"none"`): anything else is refused before the run
+  starts (`REACH_LATER`); nothing is widened. Reaching other hosts comes later.
+- Stopping is the same `stop(run_id)` (and `stop_all` at the app's shutdown): `SIGTERM` to the group, `SIGKILL`
+  after the grace. A service has no wall-clock limit; it keeps its CPU, file-size, open-files and disk limits. Its
+  output goes to pipes and is kept as a rolling tail (the last `Limits.output` bytes of each stream), which never
+  stops it.
+- `on_listening({"port", "url"})` is called once, when the program has taken its socket (the launcher says so
+  through a pipe). A program that ends before that, or has not taken it within `LISTEN_WITHIN` seconds, is stopped
+  (`stopped_by` is `"start"`) and the result says which, in a sentence.
 """
 from __future__ import annotations
 
@@ -116,8 +134,10 @@ import json
 import os
 import re
 import secrets
+import select
 import shutil
 import signal
+import socket
 import stat
 import subprocess
 import sys
@@ -133,8 +153,17 @@ ENOUGH_VENV = "enough-venv"                             # the owner's own code o
 PACKAGE_SOURCES = frozenset({PACKAGE_SOURCE, ENOUGH_VENV})
 OFFERED_SOURCES = (PACKAGE_SOURCE,)                     # all the page and the readvisor may ask for
 
-SERVING_LATER = ("{name} is a service. enough authors and entails services, but serving comes in a later minor: "
-                 "enough cannot serve it here yet. Its source is entailed and can run elsewhere.")
+SERVICE_NOT_A_TOOL = ("{name} is a service, not a tool: enough serves it, on your yes, rather than starting it with "
+                      "arguments.")
+NOT_A_SERVICE = "{name} is a {kind}, not a service: there is nothing to serve."
+SERVING_LINUX = ("{name} is a service, and enough serves programs only on macOS for now. On Linux its box "
+                 "(bubblewrap) gives a program no network but a loopback of its own, which nothing outside the box "
+                 "can reach, and handing a port into that box is not built yet. Its tests run here, and its source "
+                 "is entailed and can run elsewhere.")
+REACH_LATER = ("{name} asks to reach {reach}. enough serves a program on this machine only, at 127.0.0.1, and lets "
+               "it reach nothing else; reaching other hosts comes later, so enough will not serve it while its "
+               "serve.reach names any. Its tests run here.")
+LISTEN_WITHIN = 20.0   # seconds a service has to take its socket before it is stopped
 NOT_AUTHORED = ("{name} was not authored in enough, so its code is read, never run (the rule for a cshort of code "
                 "you did not author).")
 OWNERS_ONLY = ("{name} asks for enough's own packages ({source}); those are lent only to a round trip of the owner's "
@@ -198,14 +227,14 @@ class Run:
 @dataclasses.dataclass
 class Result:
     run_id: str
-    what: str                         # "tests" | "tool"
+    what: str                         # "tests" | "tool" | "service"
     exit_code: int | None
     stdout: str
     stderr: str
     stdout_truncated: bool
     stderr_truncated: bool
     wall_time: float
-    stopped_by: str | None            # None | "time" | "cpu" | "output" | "disk" | "request"
+    stopped_by: str | None            # None | "time" | "cpu" | "output" | "disk" | "request" | "start"
     stopped: str | None               # the sentence for the person, when stopped
     refused: list[str]                # what the box or the limits refused, as sentences
     enforced: bool                    # True only when the box (sandbox-exec or bubblewrap) held the run
@@ -213,6 +242,7 @@ class Result:
     guarantees: dict[str, str]
     handed_over: list[str]
     disk_used: int
+    served: dict | None = None        # a service: {port, url, wish, listened}
 
     def as_dict(self) -> dict[str, Any]:
         return dataclasses.asdict(self)
@@ -257,9 +287,8 @@ def read_program(folder: str | os.PathLike) -> Program:
 
 
 def check_program(program: Program, *, source: str = PACKAGE_SOURCE) -> None:
-    """Refuse what this minor does not run: a service, a newer Python, a need the package source cannot meet."""
-    if program.kind == "service":
-        raise Refusal(SERVING_LATER.format(name=program.name), reason="service")
+    """Refuse what enough does not run: a newer Python, a need the package source cannot meet. (A service's tests run
+    as any program's; serving it is checked again by `check_serving`.)"""
     floor = re.fullmatch(r"\s*>=\s*(\d+)\.(\d+)(?:\.\d+)?\s*", program.requires_python or "")
     if floor and sys.version_info[:2] < (int(floor.group(1)), int(floor.group(2))):
         raise Refusal(f"{program.name} needs Python {floor.group(1)}.{floor.group(2)} or later; enough runs "
@@ -272,6 +301,52 @@ def check_program(program: Program, *, source: str = PACKAGE_SOURCE) -> None:
             if not names:
                 return
         raise Refusal(needs_sentence(program.name, names, source=source), reason="needs")
+
+
+def reach_of(program: Program) -> list[str]:
+    """What a service's `serve.reach` names, with an empty list, `"none"` and `["none"]` read as nothing."""
+    reach = (program.serve or {}).get("reach")
+    if reach is None or reach == "none":
+        return []
+    if isinstance(reach, str):
+        reach = [reach]
+    if not isinstance(reach, (list, tuple)):
+        return [str(reach)]
+    return [str(r) for r in reach if str(r).strip() and str(r).strip() != "none"]
+
+
+def check_serving(program: Program) -> None:
+    """Refuse a service enough will not serve, before anything is copied or started: not a service, one that asks to
+    reach other hosts, a system where serving is not built (Linux) or that has no box at all."""
+    if program.kind != "service":
+        raise Refusal(NOT_A_SERVICE.format(name=program.name, kind=program.kind), reason="kind")
+    reach = reach_of(program)
+    if reach:
+        raise Refusal(REACH_LATER.format(name=program.name, reach=", ".join(f"`{r}`" for r in reach)),
+                      reason="reach")
+    mech, _path = machinery()
+    if mech != "sandbox-exec":
+        raise Refusal(SERVING_LINUX.format(name=program.name), reason="serving")
+
+
+def port_wish(program: Program) -> int:
+    """The port a service's `serve.port` wishes for, 0 when it names none (or one that is not a port)."""
+    wish = (program.serve or {}).get("port")
+    return wish if isinstance(wish, int) and not isinstance(wish, bool) and 0 < wish < 65536 else 0
+
+
+def open_listener(wish: int = 0):
+    """A TCP socket enough opens for a service: bound to 127.0.0.1 only, on the wished port when it is free there,
+    else on a free one, and listening. The service is handed this socket; it binds nothing itself."""
+    for port in ((wish, 0) if wish else (0,)):
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            s.bind(("127.0.0.1", port))
+            s.listen(128)
+            return s
+        except OSError:
+            s.close()
+    raise Refusal("enough could not open a port on 127.0.0.1 for the service.", reason="port")
 
 
 # ---- the package source -----------------------------------------------------------------------------------------
@@ -644,20 +719,24 @@ def macos_profile(run: Run, interp: dict[str, Any] | None = None) -> str:
     return "\n".join(lines) + "\n"
 
 
-def environment(run: Run) -> dict[str, str]:
+def environment(run: Run, serving: dict | None = None) -> dict[str, str]:
     """The whole environment of the program; nothing is inherited. With `enough-venv` the lent folders are also on
     `PYTHONPATH`, so an interpreter the program starts itself (only the interpreter may be started) finds them; the
-    program's own interpreter runs with `-I` and takes them from the launcher instead."""
+    program's own interpreter runs with `-I` and takes them from the launcher instead. A service is also told
+    `PORT`, `HOST=127.0.0.1` and `LISTEN_FD`, the socket enough opened for it."""
     env = {"PATH": "/usr/bin:/bin", "HOME": str(run.sub("home")), "TMPDIR": str(run.sub("tmp")),
            "LANG": "C.UTF-8", "PYTHONHASHSEED": "0", "PYTHONDONTWRITEBYTECODE": "1", "NO_COLOR": "1",
            "COLUMNS": "80"}
     lent = lent_packages(run)
     if lent:
         env["PYTHONPATH"] = os.pathsep.join(lent)
+    if serving:
+        env.update({"PORT": str(serving["port"]), "HOST": "127.0.0.1", "LISTEN_FD": str(serving["listen_fd"])})
     return env
 
 
-def _python_argv(run: Run, inner: Sequence[str], limits: Limits, interp: dict[str, Any], linux: bool) -> list[str]:
+def _python_argv(run: Run, inner: Sequence[str], limits: Limits, interp: dict[str, Any], linux: bool,
+                 serving: dict | None = None) -> list[str]:
     argv = [interp["executable"], "-I", "-S", "-X", "utf8", "-B", str(run.sub("box") / "launch.py"),
             "--work", str(run.work), "--cpu", str(limits.cpu), "--fsize", str(limits.fsize),
             "--nofile", str(limits.nofile)]
@@ -666,6 +745,9 @@ def _python_argv(run: Run, inner: Sequence[str], limits: Limits, interp: dict[st
     lent = lent_packages(run)
     if lent:
         argv += ["--path", os.pathsep.join(lent)]
+    if serving:
+        argv += ["--listen", str(serving["listen_fd"]), "--port", str(serving["port"]),
+                 "--ready", str(serving["ready_fd"])]
     return argv + ["--", *inner]
 
 
@@ -699,14 +781,18 @@ def _packages_words(run: Run) -> str:
     return run.package_source
 
 
-def build_command(run: Run, inner: Sequence[str], limits: Limits = Limits()) -> tuple[list[str], str, dict]:
-    """(argv, mechanism, guarantees) for one run, or Refusal."""
+def build_command(run: Run, inner: Sequence[str], limits: Limits = Limits(),
+                  serving: dict | None = None) -> tuple[list[str], str, dict]:
+    """(argv, mechanism, guarantees) for one run, or Refusal. `serving` ({port, wish, listen_fd, ready_fd}) makes it
+    a service's run: macOS only, the network still denied whole, the socket enough opened handed over."""
     mech, path = machinery()
     interp = interpreter()
+    if serving is not None and mech != "sandbox-exec":
+        raise Refusal(SERVING_LINUX.format(name=run.program.name), reason="serving")
     if mech == "sandbox-exec":
         prof = run.sub("box") / "sandbox.sb"
         prof.write_text(macos_profile(run, interp), encoding="utf-8")
-        argv = [path, "-f", str(prof)] + _python_argv(run, inner, limits, interp, linux=False)
+        argv = [path, "-f", str(prof)] + _python_argv(run, inner, limits, interp, linux=False, serving=serving)
         g = {"network": "denied by sandbox-exec",
              "writes": "only in the run's work, home and tmp folders (sandbox-exec)",
              "reads": "only the run folder, the system's libraries and the interpreter's own files (sandbox-exec); "
@@ -718,6 +804,20 @@ def build_command(run: Run, inner: Sequence[str], limits: Limits = Limits()) -> 
              "disk": f"{limits.disk} bytes in the run folder (measured every {DISK_POLL:g} s), "
                      f"{limits.fsize} bytes in any one file",
              "packages": _packages_words(run)}
+        if serving is not None:
+            port = serving["port"]
+            wish = serving.get("wish") or 0
+            g.update({
+                "network": f"denied by sandbox-exec, every operation (bind, listen and every connection out "
+                           f"included); the program serves only through the socket enough opened on "
+                           f"127.0.0.1:{port} and handed to it",
+                "serving": f"on this machine alone, at http://127.0.0.1:{port}/; nothing outside this machine can "
+                           "reach it, and it reaches nothing",
+                "port": f"{port}, chosen by enough and handed to the program as PORT"
+                        + (f" (its wish, {wish}, was free)" if wish and wish == port else
+                           f" (its wish, {wish}, was taken)" if wish else ""),
+                "time": f"no wall-clock limit (it serves until it ends or is stopped), {limits.cpu} s CPU",
+                "output": f"the last {limits.output} bytes of each stream kept; output never stops it"})
     else:
         argv = linux_argv(run, inner, limits, path, interp)
         g = {"network": "denied by bubblewrap (a network namespace of its own: loopback only)",
@@ -869,16 +969,30 @@ def _execute(run: Run, what: str, inner: Sequence[str], stdin: bytes, limits: Li
         stopped_by = "disk"
     stdout, so_trunc = _read_capped(so_path, limits.output)
     stderr, se_trunc = _read_capped(se_path, limits.output)
-    sentences = {
+    sentences = _sentences(limits)
+    refused: list[str] = []
+    if stopped_by:
+        refused.append(sentences[stopped_by])
+    res = _result(run, what, mech, guarantees, code, stdout, stderr, so_trunc, se_trunc, wall, stopped_by,
+                  sentences.get(stopped_by) if stopped_by else None, refused, limits, handed, disk_used)
+    (out_dir / "result.json").write_text(json.dumps(res.as_dict(), indent=1), encoding="utf-8")
+    return res
+
+
+def _sentences(limits: Limits) -> dict[str, str]:
+    return {
         "time": f"Stopped: it ran past the limit of {limits.wall:g} seconds.",
         "cpu": f"Stopped: it used more than {limits.cpu} seconds of CPU.",
         "output": f"Stopped: its output passed the limit of {limits.output} bytes.",
         "disk": f"Stopped: its folder passed the limit of {limits.disk} bytes.",
         "request": "Stopped, as asked.",
     }
-    refused: list[str] = []
-    if stopped_by:
-        refused.append(sentences[stopped_by])
+
+
+def _result(run: Run, what: str, mech: str, guarantees: dict, code: int | None, stdout: str, stderr: str,
+            so_trunc: bool, se_trunc: bool, wall: float, stopped_by: str | None, stopped: str | None,
+            refused: list[str], limits: Limits, handed: list[str], disk_used: int,
+            served: dict | None = None) -> Result:
     enforced = True
     if mech == "bwrap" and code not in (None, 0) and stderr.startswith("bwrap:"):
         enforced = False
@@ -888,13 +1002,10 @@ def _execute(run: Run, what: str, inner: Sequence[str], stdin: bytes, limits: Li
         refused.append("The box refused at least one operation (\"Operation not permitted\" is in the output).")
     if "File too large" in stderr:
         refused.append(f"The box refused a file larger than {limits.fsize} bytes.")
-    res = Result(run_id=run.run_id, what=what, exit_code=code, stdout=stdout, stderr=stderr,
-                 stdout_truncated=so_trunc, stderr_truncated=se_trunc, wall_time=round(wall, 3),
-                 stopped_by=stopped_by, stopped=sentences.get(stopped_by) if stopped_by else None,
-                 refused=refused, enforced=enforced, mechanism=mech, guarantees=guarantees, handed_over=handed,
-                 disk_used=disk_used)
-    (out_dir / "result.json").write_text(json.dumps(res.as_dict(), indent=1), encoding="utf-8")
-    return res
+    return Result(run_id=run.run_id, what=what, exit_code=code, stdout=stdout, stderr=stderr,
+                  stdout_truncated=so_trunc, stderr_truncated=se_trunc, wall_time=round(wall, 3),
+                  stopped_by=stopped_by, stopped=stopped, refused=refused, enforced=enforced, mechanism=mech,
+                  guarantees=guarantees, handed_over=handed, disk_used=disk_used, served=served)
 
 
 def run_tests(run: Run, *, limits: Limits = Limits()) -> Result:
@@ -940,9 +1051,20 @@ def run_tool(run: Run, argv: Sequence[str] = (), *, stdin: bytes = b"",
     an argument that names a handed-over path exactly is rewritten to the copy's path."""
     prog = run.program
     check_program(prog, source=run.package_source)
+    if prog.kind == "service":
+        raise Refusal(SERVICE_NOT_A_TOOL.format(name=prog.name), reason="service")
     if prog.kind != "tool":
         raise Refusal(f"{prog.name} is a {prog.kind}, not a tool: there is nothing to start; run its tests instead.",
                       reason="kind")
+    start = _start_of(run)
+    copies = _hand_over(run, handed_over)
+    args = [copies.get(str(a), str(a)) for a in argv]
+    return _execute(run, "tool", start + args, stdin, limits, sorted(copies.values()))
+
+
+def _start_of(run: Run) -> list[str]:
+    """The program's `start`, held to the two forms enough runs (`-m <module>`, `<file>.py` inside the folder)."""
+    prog = run.program
     start = list(prog.start)
     if len(start) >= 2 and start[0] == "-m" and re.fullmatch(r"[A-Za-z_][\w.]*", start[1]):
         pass
@@ -953,15 +1075,170 @@ def run_tool(run: Run, argv: Sequence[str] = (), *, stdin: bytes = b"",
     else:
         raise Refusal(f"{prog.name} does not say how it starts (start = [\"-m\", \"<module>\"] or "
                       "[\"<file>.py\"]).", reason="start")
-    copies = _hand_over(run, handed_over)
-    args = [copies.get(str(a), str(a)) for a in argv]
-    return _execute(run, "tool", start + args, stdin, limits, sorted(copies.values()))
+    return start
+
+
+class _Tail:
+    """A stream read to its end in a thread, keeping only its last `keep` bytes: a service's output never stops it."""
+
+    def __init__(self, stream, keep: int):
+        self.keep, self.seen, self.data = keep, 0, bytearray()
+        self.thread = threading.Thread(target=self._read, args=(stream,), daemon=True)
+        self.thread.start()
+
+    def _read(self, stream) -> None:
+        try:
+            while True:
+                chunk = stream.read1(65536) if hasattr(stream, "read1") else stream.read(65536)
+                if not chunk:
+                    break
+                self.seen += len(chunk)
+                self.data += chunk
+                if len(self.data) > self.keep:
+                    del self.data[:len(self.data) - self.keep]
+        except (OSError, ValueError):
+            pass
+
+    def text(self) -> tuple[str, bool]:
+        self.thread.join(timeout=2.0)
+        return bytes(self.data).decode("utf-8", errors="replace"), self.seen > self.keep
+
+
+def run_service(run: Run, *, limits: Limits = Limits(), on_listening=None,
+                listen_within: float = LISTEN_WITHIN) -> Result:
+    """Serve a service (blocking) until it ends or is stopped (`stop(run_id)`, `stop_all()`): on this machine alone,
+    through a socket enough opens on 127.0.0.1 and hands over (module docstring, "Serving"). `on_listening(info)` is
+    called once with `{"port", "url"}` when the program has taken its socket. No wall-clock limit; the output is
+    kept as a rolling tail. Refused (`Refusal`) when enough will not serve it: not a service, a `serve.reach` that
+    names a host, Linux."""
+    prog = run.program
+    check_program(prog, source=run.package_source)
+    check_serving(prog)
+    start = _start_of(run)
+    wish = port_wish(prog)
+    listener = open_listener(wish)
+    port = listener.getsockname()[1]
+    ready_r, ready_w = os.pipe()
+    serving = {"port": port, "wish": wish, "listen_fd": listener.fileno(), "ready_fd": ready_w}
+    url = f"http://127.0.0.1:{port}/"
+    served = {"port": port, "url": url, "wish": wish, "listened": False}
+    try:
+        argv, mech, guarantees = build_command(run, start, limits, serving=serving)
+        p = subprocess.Popen(argv, env=environment(run, serving), cwd=str(run.work), stdin=subprocess.DEVNULL,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True,
+                             close_fds=True, pass_fds=(listener.fileno(), ready_w), shell=False)
+    except BaseException:
+        os.close(ready_r)
+        raise
+    finally:
+        listener.close()                    # the program holds it now; when it ends, the port closes
+        os.close(ready_w)
+    t0 = time.monotonic()
+    with _LOCK:
+        _LIVE[run.run_id] = p
+    tails = (_Tail(p.stdout, limits.output), _Tail(p.stderr, limits.output))
+    writable = (run.work, run.sub("home"), run.sub("tmp"))
+    stopped_by: str | None = None
+    try:
+        next_disk = t0
+        while p.poll() is None:
+            now = time.monotonic()
+            if not served["listened"] and select.select([ready_r], [], [], 0)[0]:
+                if os.read(ready_r, 16):
+                    served["listened"] = True
+                    if on_listening is not None:
+                        try:
+                            on_listening({"port": port, "url": url})
+                        except Exception:  # noqa: BLE001 - a caller's callback never takes the service down
+                            pass
+            with _LOCK:
+                asked = run.run_id in _STOP_ASKED
+            if asked:
+                stopped_by = "request"
+            elif not served["listened"] and now - t0 > listen_within:
+                stopped_by = "start"
+            elif now >= next_disk:
+                next_disk = now + DISK_POLL
+                if _tree_size(*writable) > limits.disk:
+                    stopped_by = "disk"
+            if stopped_by:
+                _kill(p, limits.grace)
+                break
+            time.sleep(POLL)
+    finally:
+        if p.poll() is None:
+            _kill(p, limits.grace)
+        os.close(ready_r)
+        with _LOCK:
+            _LIVE.pop(run.run_id, None)
+            _STOP_ASKED.discard(run.run_id)
+    wall = time.monotonic() - t0
+    code = p.returncode
+    sentences = _sentences(limits)
+    if stopped_by is None and code is not None and code == -getattr(signal, "SIGXCPU", 24):
+        stopped_by = "cpu"
+    if stopped_by is None and not served["listened"]:
+        stopped_by = "start"
+        sentences["start"] = (f"It ended (exit status {code}) before it took its port, {port}: it did not serve. A "
+                              "service binds 127.0.0.1 on the port in its PORT variable.")
+    else:
+        sentences["start"] = (f"Stopped: it did not take its port, {port}, within {listen_within:g} seconds. A "
+                              "service binds 127.0.0.1 on the port in its PORT variable.")
+    disk_used = _tree_size(*writable)
+    if stopped_by is None and disk_used > limits.disk:
+        stopped_by = "disk"
+    stdout, so_trunc = tails[0].text()
+    stderr, se_trunc = tails[1].text()
+    out_dir = run.sub("out")
+    (out_dir / "stdout").write_text(stdout, encoding="utf-8")
+    (out_dir / "stderr").write_text(stderr, encoding="utf-8")
+    refused = [sentences[stopped_by]] if stopped_by else []
+    res = _result(run, "service", mech, guarantees, code, stdout, stderr, so_trunc, se_trunc, wall, stopped_by,
+                  sentences.get(stopped_by) if stopped_by else None, refused, limits, [], disk_used, served)
+    (out_dir / "result.json").write_text(json.dumps(res.as_dict(), indent=1), encoding="utf-8")
+    return res
 
 
 # ---- the launcher, run inside the box (standard library only, no enough) ----------------------------------------
 
 _LAUNCHER = r'''"""enough's sandbox launcher: limits first, then the program. Written by enough/sandbox.py per run."""
 import os, resource, runpy, signal, sys
+
+def serve(fd, port, ready):
+    """Map the program's bind of 127.0.0.1:PORT (or localhost:PORT) onto the socket enough handed over, already
+    bound and listening; the box denies every bind and listen of its own. Say through `ready` that it took it."""
+    import socket, weakref
+    os.set_inheritable(fd, False)
+    os.set_inheritable(ready, False)
+    held = weakref.WeakSet()
+    told = []
+    def tell():
+        if not told:
+            told.append(1)
+            try:
+                os.write(ready, b"1")
+                os.close(ready)
+            except OSError:
+                pass
+    bind0, listen0, init0 = socket.socket.bind, socket.socket.listen, socket.socket.__init__
+    def bind(self, address):
+        if (self.family == socket.AF_INET and self.type == socket.SOCK_STREAM and isinstance(address, tuple)
+                and len(address) == 2 and address[0] in ("127.0.0.1", "localhost") and address[1] == port):
+            os.dup2(fd, self.fileno(), inheritable=False)
+            held.add(self)
+            tell()
+            return None
+        return bind0(self, address)
+    def listen(self, *backlog):
+        if self in held:
+            return None   # it listens already
+        return listen0(self, *backlog)
+    def init(self, family=-1, type=-1, proto=-1, fileno=None):
+        init0(self, family, type, proto, fileno)
+        if fileno is not None and fileno == fd:
+            held.add(self)
+            tell()
+    socket.socket.bind, socket.socket.listen, socket.socket.__init__ = bind, listen, init
 
 def main(argv):
     opts, i = {}, 0
@@ -986,6 +1263,8 @@ def main(argv):
     if "as" in opts:
         lim(resource.RLIMIT_AS, opts["as"])
     signal.signal(signal.SIGXFSZ, signal.SIG_IGN)   # a file past the limit fails with EFBIG instead of a kill
+    if "listen" in opts:   # a service: the socket enough opened on 127.0.0.1 stands in for the program's own bind
+        serve(int(opts["listen"]), int(opts["port"]), int(opts["ready"]))
     work = opts["work"]
     os.chdir(work)
     sys.path.insert(0, work)

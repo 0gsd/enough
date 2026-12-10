@@ -10,7 +10,7 @@ here, not a branch elsewhere.
 | field | means |
 |---|---|
 | `reads` | the syntax engine (`enough.repo_engine`) reads its files, through its `reader`: an outline, the survey's rules |
-| `parses` | the syntax engine parses its files (`parse`), and the `parses` check holds for it (a cshort in it is parsed) |
+| `parses` | the syntax engine parses its files (`parse`), and the `parses` check holds for it (a cshort in it is parsed): Python by its own parser, the web's three by their readers' reading of structure |
 | `runs` | enough may run an authored entailment in it, in the sandbox only (Thym 20.12) |
 | `target` | it may be weighed (`weigh f in <language>`) and entailed into (`entail f as code in <language>`) |
 | `ground` | its ground catalogue, relative to the repository (`defaults/cosm/ground/<language>.ground.cosm`) |
@@ -19,8 +19,8 @@ here, not a branch elsewhere.
 | `shelf` | its shelf in the language library (cosmoes-site `library/<shelf>/`, `library.json`) |
 | `runtime` | the package name its runtime's `C:dependency` carries (`C:dependency/<runtime>`) |
 | `names` | the words a text uses when it names the language, its runtime or its standard library (`stands-alone`) |
-| `reader` | the module whose `outline` (and `uses`, `graph`, `reach`, where it has them) the syntax engine hands on to |
-| `flavour` | the flavour of fabula a decompile of the language makes (`fabulac` for Python, `fabulam` for Lean) |
+| `reader` | the module whose `outline` (and `uses`, `parse`, `graph`, `reach`, where it has them) the syntax engine hands on to |
+| `flavour` | the flavour of fabula a decompile of the language makes (`fabulac` for Python and the web's three, `fabulam` for Lean) |
 
 Standalone: the standard library, and `enough.macrocosm` only to read a ground catalogue.
 """
@@ -98,6 +98,23 @@ LANGUAGES: dict[str, Language] = {
                    provides="defaults/cosm/ground/targets/go.cosm"),
     "rust": Language(name="rust", title="Rust", suffixes=("rs",), target=True, shelf="rust", runtime="rust",
                      provides="defaults/cosm/ground/targets/rust.cosm"),
+    # A web app's three (0.9.3, the waiting entry `fabulac-h5`): read as text by a reader each, never run by enough
+    # (a browser runs them), and no target yet. `parses` is each reader's reading of the text's structure, not a
+    # browser's parse. A folder's fabulac names the first of the three it holds (`of_folder`): a page's inline
+    # script and style are handed to the other two readers.
+    "html": Language(
+        name="html", title="HTML", suffixes=("html", "htm"), reads=True, parses=True, runs=False, target=False,
+        ground="defaults/cosm/ground/html.ground.cosm", decompile="decompile-html.thym",
+        compile="compile-html.thym", shelf=None, runtime="browser", reader="enough.html_reader", flavour="fabulac"),
+    "javascript": Language(
+        name="javascript", title="JavaScript", suffixes=("js", "mjs", "cjs"), reads=True, parses=True, runs=False,
+        target=False, ground="defaults/cosm/ground/javascript.ground.cosm", decompile="decompile-javascript.thym",
+        compile="compile-javascript.thym", shelf="ecmascript", runtime="browser", reader="enough.js_reader",
+        flavour="fabulac"),
+    "css": Language(
+        name="css", title="CSS", suffixes=("css",), reads=True, parses=True, runs=False, target=False,
+        ground="defaults/cosm/ground/css.ground.cosm", decompile="decompile-css.thym",
+        compile="compile-css.thym", shelf=None, runtime="browser", reader="enough.css_reader", flavour="fabulac"),
 }
 
 
@@ -125,13 +142,14 @@ def suffixes() -> dict[str, str]:
 
 
 def reads(name: Any) -> bool:
-    """Whether the syntax engine reads the language (Python and Lean in this build)."""
+    """Whether the syntax engine reads the language (Python, Lean, HTML, JavaScript and CSS in this build)."""
     lang = get(name)
     return bool(lang and lang.reads)
 
 
 def parses(name: Any) -> bool:
-    """Whether the syntax engine parses the language (Python only: Lean is read as text and never parsed)."""
+    """Whether the syntax engine parses the language: Python by its own parser; HTML, JavaScript and CSS by their
+    readers' reading of the text's structure (not a browser's parse); Lean is read as text and never parsed."""
     lang = get(name)
     return bool(lang and lang.parses)
 
@@ -169,6 +187,18 @@ def flavour(name: Any) -> str | None:
     return lang.flavour if lang else None
 
 
+def of_folder(paths: Any) -> str | None:
+    """The language a folder's fabulac is built in, from its files' names: the first entry, in the registry's
+    order, that builds a fabulac (it reads, decompiles, and its flavour is `fabulac`) and owns one of the files. So
+    a folder with any Python file is Python's, a web app is its page's (`html`), scripts alone `javascript`, sheets
+    alone `css`; None for a folder none of them owns. (Lean's fabulam is asked for by its own name.)"""
+    names = [str(p) for p in paths]
+    for lang in LANGUAGES.values():
+        if lang.reads and lang.decompile and lang.flavour == "fabulac" and any(lang.owns(p) for p in names):
+            return lang.name
+    return None
+
+
 def program(name: Any, which: str) -> str:
     """The shipped program that decompiles (`which="decompile"`) or compiles (`"compile"`) a language; a KeyError
     in plain words for a language that has none."""
@@ -198,6 +228,20 @@ PIN_KEYS = ("shelf", "text", "version", "name", "publisher", "what", "lane", "ab
             "swhid", "digest")
 _ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _AT = re.compile(r"^[a-z0-9_./-]+\.html#[A-Za-z0-9_.:-]+$")
+
+
+#: How a `stated` entry says its text is written but not kept yet: `{nowhere: "not aboard yet: <the text's name in
+#: the head>, <where in it>"}`. The fabulac's format is unchanged (a `nowhere` it is, until the text is fetched, the
+#: head's row turns `aboard: true` and the entry is given its `{in, version, at, digest}`).
+NOT_ABOARD = "not aboard yet: "
+
+
+def not_aboard(stated: Any) -> str | None:
+    """The name of the text a `stated` entry waits for, or None for a citation or a plain `nowhere`."""
+    text = stated.get("nowhere") if isinstance(stated, dict) else None
+    if not isinstance(text, str) or not text.startswith(NOT_ABOARD):
+        return None
+    return text[len(NOT_ABOARD):].split(",", 1)[0].strip()
 
 
 @functools.lru_cache(maxsize=8)
@@ -235,6 +279,8 @@ def lint_catalogue(doc: dict) -> list[str]:
         out.append(f"the head names {doc.get('language')!r}, no language of the registry")
     for k, keys in (("texts", TEXT_KEYS), ("pins", PIN_KEYS)):
         rows = doc.get(k)
+        if k == "pins" and rows == []:                     # said outright: nothing is pinned (a browser is no one build)
+            continue
         if not isinstance(rows, list) or not rows:
             out.append(f"the head carries no {k}")
             continue
@@ -243,6 +289,7 @@ def lint_catalogue(doc: dict) -> list[str]:
             if extra:
                 out.append(f"{k}[{i}]: fields the head does not name: {', '.join(map(str, extra))}")
     cited = {(t.get("cited-as"), str(t.get("cited-version"))) for t in doc.get("texts") or [] if isinstance(t, dict)}
+    waiting = {str(t.get("name")) for t in doc.get("texts") or [] if isinstance(t, dict) and t.get("aboard") is False}
     seen: set[str] = set()
     for i, e in enumerate(doc.get("entries") or []):
         where = f"entries[{i}]"
@@ -290,6 +337,9 @@ def lint_catalogue(doc: dict) -> list[str]:
             if isinstance(s, dict) and set(s) == {"nowhere"}:
                 if not (isinstance(s["nowhere"], str) and s["nowhere"].strip()):
                     out.append(f"{where}: stated[{j}] says what no text states")
+                elif s["nowhere"].startswith(NOT_ABOARD) and not_aboard(s) not in waiting:
+                    out.append(f"{where}: stated[{j}] waits for {not_aboard(s)!r}, a text the head does not carry "
+                               f"with aboard: false")
                 continue
             if not isinstance(s, dict) or set(s) != {"in", "version", "at", "digest"}:
                 out.append(f"{where}: stated[{j}] is {{in, version, at, digest}} or {{nowhere: text}}")
@@ -414,6 +464,7 @@ def catalogue_agrees(doc: dict, library: dict) -> list[str]:
     return out
 
 
-__all__ = ["DEFAULT", "LANGUAGES", "Language", "PROVIDED_BY", "TABLE_POINTS", "catalogue", "catalogue_agrees",
-           "entries", "flavour", "get", "lint_catalogue", "lint_provides", "of_path", "parses", "program", "provides_table",
+__all__ = ["DEFAULT", "LANGUAGES", "Language", "NOT_ABOARD", "PROVIDED_BY", "TABLE_POINTS", "catalogue",
+           "catalogue_agrees", "entries", "flavour", "get", "lint_catalogue", "lint_provides", "not_aboard", "of_folder",
+           "of_path", "parses", "program", "provides_table",
            "reader", "reading", "reads", "require", "runs", "source_names", "suffixes", "targets"]

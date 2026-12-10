@@ -1,0 +1,15 @@
+thym 1
+
+program compile-css
+  why: a fabulac compiled back into CSS, file by file, with the manual of everything a person can do
+       with the program.
+  must: nothing it entails is run, opened in a browser, loaded or fetched.
+  decided 2026-12-10: a cshort is read in enough and never run there; "it parses" is the reader's reading of
+       the text, not a browser's.
+
+  takes f: fabula
+  gives code: folder, manual: short
+
+  give code: entail f as code                      -- one file at a time; it reads, and every interface is there
+  give manual: entail f as manual                  -- the catem at its deepest
+end

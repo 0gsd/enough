@@ -99,21 +99,25 @@ def test_not_authored_is_read_never_run(tmp_path):
     assert not (tmp_path / "runs").exists()
 
 
-def test_service_is_refused_with_the_later_minor(tmp_path):
+def test_a_service_is_prepared_and_is_not_a_tool(tmp_path):
+    """0.9.3 (`fabulac-h5`): serving is switched on; a service is prepared like any program (its tests run), and
+    starting it as a tool is refused with a sentence that says it is served instead."""
     d = entailed(tmp_path, "print('hi')\n", kind="service", extra_toml="serve = {port = 0, reach = []}")
+    run = sb.prepare(d, source_kind="authored", root=tmp_path / "runs")
+    assert run.program.kind == "service"
     with pytest.raises(sb.Refusal) as e:
-        sb.prepare(d, source_kind="authored", root=tmp_path / "runs")
+        sb.run_tool(run, [])
     assert e.value.reason == "service"
-    assert "serving comes in a later minor" in e.value.sentence
+    assert e.value.sentence == sb.SERVICE_NOT_A_TOOL.format(name="tally")
+    assert not hasattr(sb, "SERVING_LATER")
 
 
 def test_program_block_from_the_catalog():
     p = sb.program_from_block("tally", {"kind": "service", "start": ["-m", "tally"],
                                         "serve": {"port": 8080, "reach": []}})
     assert p.kind == "service" and p.serve == {"port": 8080, "reach": []}
-    with pytest.raises(sb.Refusal) as e:
-        sb.check_program(p)
-    assert e.value.sentence.startswith("tally is a service.")
+    sb.check_program(p)                                   # a service is no longer refused whole
+    assert sb.port_wish(p) == 8080 and sb.reach_of(p) == []
     with pytest.raises(sb.Refusal):
         sb.program_from_block("tally", {"kind": "daemon"})
 
@@ -672,3 +676,247 @@ def test_the_seam_keeps_run_folders_for_debugging(tmp_path, monkeypatch):
     assert sb.discard(run) is False and sb.sweep(root) == []
     monkeypatch.setenv("ENOUGH_SANDBOX_KEEP", "0")
     assert sb.sweep(root) == [stale.name] and sb.discard(run) is True
+
+
+# ---- serving (0.9.3, tracker `fabulac-h5`) ----------------------------------------------------------------------
+
+SERVICE_MAIN = """
+    import http.server, os, socket
+
+    port = int(os.environ["PORT"])
+    OTHER = 9
+    print("port", port, os.environ["HOST"], flush=True)
+
+
+    def attempt(name, f):
+        try:
+            f()
+            print(name, "allowed", flush=True)
+        except OSError as e:
+            print(name, "denied", e.errno, flush=True)
+
+
+    def bind(host, p):
+        s = socket.socket()
+        s.bind((host, p))
+        s.listen()
+        s.close()
+
+
+    attempt("bind-any", lambda: bind("0.0.0.0", port))
+    attempt("bind-other", lambda: bind("127.0.0.1", port + 1))
+    attempt("bind-v6", lambda: socket.socket(socket.AF_INET6).bind(("::1", port)))
+    attempt("out-loopback", lambda: socket.create_connection(("127.0.0.1", OTHER), timeout=2).close())
+    attempt("out-public", lambda: socket.create_connection(("192.0.2.1", 80), timeout=2).close())
+
+
+    class Hello(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = b"hello from the box"
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+
+    http.server.HTTPServer(("127.0.0.1", port), Hello).serve_forever()
+"""
+
+
+def service(tmp_path: Path, main: str = SERVICE_MAIN, *, port: int = 0, reach: str = "[]") -> sb.Run:
+    d = entailed(tmp_path, main, name="greet", kind="service",
+                 extra_toml=f"serve = {{port = {port}, reach = {reach}}}")
+    return sb.prepare(d, source_kind="authored", root=tmp_path / "runs")
+
+
+def serve_in_thread(run: sb.Run, **kw):
+    """run_service in a thread; (thread, holder, listening event, info)."""
+    got: dict = {}
+    listening = threading.Event()
+
+    def on(info):
+        got.update(info)
+        listening.set()
+
+    def go_():
+        got["result"] = sb.run_service(run, limits=kw.pop("limits", sb.Limits(grace=1)), on_listening=on, **kw)
+    t = threading.Thread(target=go_, daemon=True)
+    t.start()
+    return t, got, listening
+
+
+def test_reach_is_refused_before_anything_starts(tmp_path):
+    run = service(tmp_path, reach='["example.com"]')
+    with pytest.raises(sb.Refusal) as e:
+        sb.run_service(run)
+    assert e.value.reason == "reach"
+    assert e.value.sentence == sb.REACH_LATER.format(name="greet", reach="`example.com`")
+    assert "reaching other hosts comes later" in e.value.sentence
+    for nothing in ([], "none", ["none"], None):
+        assert sb.reach_of(sb.Program("greet", "service", serve={"reach": nothing})) == []
+
+
+def test_only_a_service_is_served(tmp_path):
+    run = sb.prepare(entailed(tmp_path, "print('hi')\n"), source_kind="authored", root=tmp_path / "runs")
+    with pytest.raises(sb.Refusal) as e:
+        sb.run_service(run)
+    assert e.value.reason == "kind" and e.value.sentence == "tally is a tool, not a service: there is nothing to serve."
+
+
+def test_serving_is_refused_on_linux_in_words(tmp_path, monkeypatch):
+    """The bubblewrap box has a loopback of its own nothing outside can reach; handing a port in is not built, so
+    serving there is refused (its tests still run)."""
+    monkeypatch.setattr(sb, "_platform", lambda: "linux")
+    monkeypatch.setattr(sb, "_bwrap", lambda: "/usr/bin/bwrap")
+    run = service(tmp_path)
+    with pytest.raises(sb.Refusal) as e:
+        sb.run_service(run)
+    assert e.value.reason == "serving" and e.value.sentence == sb.SERVING_LINUX.format(name="greet")
+    with pytest.raises(sb.Refusal):
+        sb.build_command(run, ["-m", "greet"], serving={"port": 1, "wish": 0, "listen_fd": 3, "ready_fd": 4})
+
+
+def test_the_port_wish_is_kept_when_free_and_replaced_when_taken():
+    taken = socket.socket()
+    taken.bind(("127.0.0.1", 0))
+    taken.listen()
+    try:
+        busy = taken.getsockname()[1]
+        s = sb.open_listener(busy)
+        try:
+            assert s.getsockname()[0] == "127.0.0.1" and s.getsockname()[1] not in (busy, 0)
+        finally:
+            s.close()
+        free = sb.open_listener(0)
+        port = free.getsockname()[1]
+        free.close()
+        s = sb.open_listener(port)
+        try:
+            assert s.getsockname() == ("127.0.0.1", port)
+        finally:
+            s.close()
+    finally:
+        taken.close()
+    assert sb.port_wish(sb.Program("g", "service", serve={"port": 0})) == 0
+    assert sb.port_wish(sb.Program("g", "service", serve={"port": "80"})) == 0
+    assert sb.port_wish(sb.Program("g", "service", serve={"port": 70000})) == 0
+
+
+def test_the_environment_and_launcher_options_of_a_service(tmp_path):
+    run = service(tmp_path)
+    serving = {"port": 4321, "wish": 0, "listen_fd": 7, "ready_fd": 8}
+    env = sb.environment(run, serving)
+    assert env["PORT"] == "4321" and env["HOST"] == "127.0.0.1" and env["LISTEN_FD"] == "7"
+    assert "PORT" not in sb.environment(run)
+    argv = sb._python_argv(run, ["-m", "greet"], sb.Limits(), sb.interpreter(), False, serving=serving)
+    assert argv[argv.index("--listen") + 1] == "7" and argv[argv.index("--port") + 1] == "4321"
+    assert argv[argv.index("--ready") + 1] == "8" and argv[-3:] == ["--", "-m", "greet"]
+
+
+@needs_mac
+def test_a_service_serves_on_127_0_0_1_alone_and_reaches_nothing(tmp_path, monkeypatch):
+    """The real run (a, b, c): a request from outside the box is answered; inside, every bind (0.0.0.0, another
+    port, ::1) and every connection out (another loopback port, a public address) is denied."""
+    other = socket.socket()
+    other.bind(("127.0.0.1", 0))
+    other.listen()
+    other.settimeout(0.2)
+    main = SERVICE_MAIN.replace("OTHER = 9", f"OTHER = {other.getsockname()[1]}")
+    run = service(tmp_path, main)
+    t, got, listening = serve_in_thread(run)
+    try:
+        assert listening.wait(20), "the service never took its port"
+        assert got["url"] == f"http://127.0.0.1:{got['port']}/"
+        import urllib.request
+        with urllib.request.urlopen(got["url"], timeout=5) as r:
+            assert r.read() == b"hello from the box"
+        assert run.run_id in sb.running()
+    finally:
+        sb.stop(run.run_id)
+        t.join(15)
+    res = got["result"]
+    assert res.what == "service" and res.stopped_by == "request" and res.enforced
+    assert res.served == {"port": got["port"], "url": got["url"], "wish": 0, "listened": True}
+    lines = res.stdout.splitlines()
+    assert f"port {got['port']} 127.0.0.1" in lines
+    for name in ("bind-any", "bind-other", "bind-v6", "out-loopback", "out-public"):
+        assert any(line.startswith(name + " denied") for line in lines), (name, res.stdout, res.stderr)
+    with pytest.raises(OSError):
+        other.accept()                                   # nothing reached the other loopback port
+    other.close()
+    assert "(deny network*)" in (run.folder / "box" / "sandbox.sb").read_text()
+    assert "network-bind" not in (run.folder / "box" / "sandbox.sb").read_text()
+    g = res.guarantees
+    assert "127.0.0.1:" + str(got["port"]) in g["network"] and "no wall-clock limit" in g["time"]
+    assert g["serving"].startswith("on this machine alone")
+    with pytest.raises(OSError):                         # the port is closed once it is stopped
+        socket.create_connection(("127.0.0.1", got["port"]), timeout=1).close()
+
+
+@needs_mac
+def test_the_wished_port_is_used_when_free(tmp_path):
+    probe = socket.socket()
+    probe.bind(("127.0.0.1", 0))
+    wish = probe.getsockname()[1]
+    probe.close()
+    run = service(tmp_path, port=wish)
+    t, got, listening = serve_in_thread(run)
+    try:
+        assert listening.wait(20)
+        assert got["port"] == wish
+    finally:
+        sb.stop(run.run_id)
+        t.join(15)
+    assert "its wish" in got["result"].guarantees["port"]
+
+
+@needs_mac
+def test_a_service_that_ends_before_it_listens_says_so(tmp_path):
+    run = service(tmp_path, "import sys\nprint('bye')\nsys.exit(3)\n")
+    res = sb.run_service(run, limits=sb.Limits(grace=1))
+    assert res.stopped_by == "start" and res.exit_code == 3 and res.served["listened"] is False
+    assert res.stopped.startswith("It ended (exit status 3) before it took its port")
+
+
+@needs_mac
+def test_a_service_that_never_listens_is_stopped(tmp_path):
+    run = service(tmp_path, "import time\nwhile True:\n    time.sleep(0.05)\n")
+    t0 = time.monotonic()
+    res = sb.run_service(run, limits=sb.Limits(grace=1), listen_within=1.0)
+    assert time.monotonic() - t0 < 10
+    assert res.stopped_by == "start" and res.stopped.startswith("Stopped: it did not take its port")
+
+
+@needs_mac
+def test_a_service_keeps_a_rolling_tail_and_is_not_stopped_by_its_output(tmp_path):
+    main = """
+        import os, socket, sys
+        s = socket.socket(fileno=int(os.environ["LISTEN_FD"]))   # the socket taken as it is handed over
+        for i in range(3000):
+            print(f"line {i:05d}", flush=False)
+        sys.stdout.flush()
+        c, _ = s.accept()
+        c.close()
+    """
+    run = service(tmp_path, main)
+    t, got, listening = serve_in_thread(run, limits=sb.Limits(output=2000, grace=1))
+    assert listening.wait(20)
+    socket.create_connection(("127.0.0.1", got["port"]), timeout=5).close()
+    t.join(15)
+    res = got["result"]
+    assert res.stopped_by is None and res.exit_code == 0, (res.stopped, res.stderr)
+    assert res.stdout_truncated and len(res.stdout.encode()) <= 2000
+    assert res.stdout.rstrip().endswith("line 02999") and "line 00000" not in res.stdout
+
+
+@needs_mac
+def test_stop_all_stops_a_service(tmp_path):
+    run = service(tmp_path)
+    t, got, listening = serve_in_thread(run)
+    assert listening.wait(20)
+    sb.stop_all()
+    t.join(15)
+    assert not t.is_alive() and got["result"].stopped_by == "request"

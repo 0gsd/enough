@@ -82,7 +82,7 @@ program start-the-tool
 end
 
 program serve-it
-  why: a service is specified and refused in this edition.
+  why: a service is served from the page, the command line or the client, never from a Thym run.
 
   takes code: folder
   gives r: report
@@ -280,10 +280,26 @@ def test_a_host_with_no_sandbox_refuses_at_run_time(tmp_path, no_running):
     assert r.check == "in-sandbox" and r.message.endswith(RE.NO_SANDBOX)
 
 
-def test_serving_is_refused_in_this_edition(tmp_path, no_running):
+def test_serving_is_refused_from_a_thym_run(tmp_path, no_running):
+    """0.9.3 (`fabulac-h5`): serving is switched on, but not from Thym: a Thym run is one whole step that ends, and a
+    service does not end. `as service`, and `as tool` on a service, are refused in the host's words."""
     project(tmp_path, kind="service")
-    r = refused(go(tmp_path, "serve-it"))
-    assert r.check == "in-sandbox" and "comes in a later one" in r.message
+    said = TS.SERVING_NOT_FROM_THYM.format(name="tally")
+    for program in ("serve-it", "start-the-tool"):
+        r = refused(go(tmp_path, program))
+        assert r.check == "in-sandbox" and said in r.message, r.message
+    assert "Its tests run here" in said and "later" not in said
+    assert TS.run(tmp_path / "tally", "service") == {"refused": said, "reason": "serving"}
+    assert not hasattr(TS, "SERVING_LATER")
+
+
+@needs_box
+def test_a_service_s_tests_run_as_any_program_s(tmp_path):
+    project(tmp_path, kind="service")
+    r = report(go(tmp_path, "test-the-entailment"))
+    assert r["as"] == "tests" and len(r["tests"]) == 3
+    assert r["sandbox"]["rows"]["serving"]["said"] == TS.SERVING_SAID
+    assert r["sandbox"]["rows"]["no-network"]["enforced"] is True
 
 
 def test_a_system_with_no_box_refuses_in_words(tmp_path, monkeypatch):

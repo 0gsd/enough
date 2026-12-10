@@ -1,0 +1,176 @@
+# The ground of CSS: the first entries (0.9.3). What a style sheet takes from the browser's rules, one entry
+# each (MacroCOSM OES 18.4.9, "The ground"; Thym 20.10). Read by enough/languages.py; the reader whose
+# findings `shows-as` names is enough/css_reader.py (`uses`).
+#
+# An entry is shaped as Python's are (see python.ground.cosm's head): `id`, `on`, `of`, `name`, `gives` and
+# `example` in plain words that name neither the language nor a dependency, `shows-as` (conditions on what the
+# language's reader finds in a file: enough/languages.py CONDITIONS), `stated`, `from`.
+#
+# A gift written in a text the language library does not keep yet is `stated` as
+# `{nowhere: "not aboard yet: <the text's name in this head>, <where in it>"}`, and the head lists that text with
+# `aboard: false` (enough.languages.NOT_ABOARD; the lint holds the two together). When the owner fetches the
+# shelf, the head's row turns `aboard: true` and each such entry is given its `{in, version, at, digest}`. The
+# shelf and text names of those rows are proposals until the shelf is opened.
+#
+# Nothing is pinned: a browser is no one build.
+#
+# Copyright © 2026 Graham Smith. CC BY 4.0, with a patent promise under OWFa 1.0. See defaults/cosm/NOTICE.md.
+ground: ground/1
+language: css
+title: "The ground of CSS"
+version: "latest"
+about: >-
+  What a style sheet takes from the browser without saying so: which declaration wins, what a length is measured
+  against, what is dropped without a word. The texts that write these down are not aboard yet, and each entry says
+  so.
+texts:
+  - shelf: "css"
+    text: "css-snapshot"
+    version: "latest"
+    name: "CSS Snapshot"
+    publisher: "W3C"
+    what: "standard"
+    aboard: false
+    from: "https://www.w3.org/Style/CSS/"
+pins: []
+entries:
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Which declaration wins
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: specificity
+  on: language
+  of: means
+  name: "the more specific rule wins, then the later"
+  gives: >-
+    When two rules set the same property of the same element, the rule whose selector is more specific wins, an id
+    counting above any number of classes and a class above any number of element names; between equally specific
+    rules the later one wins.
+  example: >-
+    a rule for #items li beats a later rule for li.done on the same row.
+  shows-as: [{form: "id-selector"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: CSS Snapshot, Cascading and Inheritance; Selectors, specificity"}
+
+- id: important-wins
+  on: language
+  of: means
+  name: "a declaration marked important"
+  gives: >-
+    A declaration marked important beats every unmarked declaration of the page's sheets for that property, whatever
+    their selectors, and can be beaten only by another marked one.
+  example: >-
+    a marked colour on a class beats an unmarked colour set through an id.
+  shows-as: [{form: "important"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: CSS Snapshot, Cascading and Inheritance"}
+
+- id: unknown-is-dropped
+  on: language
+  of: means
+  name: "what a browser does not know is dropped"
+  gives: >-
+    A declaration whose property or value the browser does not know is dropped without an error, and the rest of the
+    rule stands; a rule whose selector it cannot read is dropped whole.
+  example: >-
+    a prefixed property written before the plain one is used only by the browsers that know it.
+  shows-as: [{form: "vendor-prefix"}, {form: "nesting"}, {form: "layer"}, {form: "registered-property"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: CSS Snapshot, Syntax, error handling"}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Values
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: custom-properties
+  on: language
+  of: means
+  name: "a value given a name"
+  gives: >-
+    A property whose name starts with two hyphens holds any text and is inherited by everything inside the element
+    it is set on. Where it is used, the element's own nearest value is taken; when there is none the fallback
+    written with the use is taken, and with no fallback the declaration that used it counts as unset.
+  example: >-
+    --accent set on the root colours every button, and a rule under a media query changes them all at once.
+  shows-as: [{form: "custom-property"}, {form: "var"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: CSS Snapshot, Custom Properties for Cascading Variables"}
+
+- id: relative-lengths
+  on: language
+  of: means
+  name: "lengths relative to the text size"
+  gives: >-
+    A length in rem is that many times the root element's text size, which is 16 pixels unless the person or the
+    page changed it; a length in em is that many times the element's own text size.
+  example: >-
+    0.5rem is 8 pixels at the usual setting, and 10 for a person who set their text to 20.
+  shows-as: [{form: "relative-unit"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: CSS Snapshot, Values and Units"}
+
+- id: viewport-lengths
+  on: language
+  of: means
+  name: "lengths relative to the window"
+  gives: >-
+    A length in vw or vh is that many hundredths of the window's width or height, and changes as the window does; on
+    a phone the height counts the space the browser's own bars may cover.
+  example: >-
+    100vh on a phone can be taller than what is seen.
+  shows-as: [{form: "viewport-unit"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: CSS Snapshot, Values and Units"}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Layout and conditions
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: media-queries
+  on: language
+  of: means
+  name: "rules that hold only under a condition"
+  gives: >-
+    Rules inside a media condition apply only while the condition holds, and start or stop applying at once when the
+    window or the person's settings change; they win or lose against other rules as if the condition were not there.
+  example: >-
+    under a preference for a dark scheme the accent colour becomes the lighter one, with no reload.
+  shows-as: [{form: "media-query"}, {form: "media-prefers-color-scheme"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: CSS Snapshot, Media Queries"}
+
+- id: flex-rows
+  on: language
+  of: means
+  name: "children laid in a row"
+  gives: >-
+    An element displayed as flex lays its children in one row in the page's order, each as wide as its content,
+    shrinking them when the row is too narrow and never wrapping unless told to.
+  example: >-
+    a text field told to grow takes the row's spare width beside its button.
+  shows-as: [{form: "display-flex"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: CSS Snapshot, Flexible Box Layout"}
+
+- id: display-none
+  on: language
+  of: means
+  name: "an element not displayed"
+  gives: >-
+    An element whose display is none takes no space, shows nothing of itself or of what is inside it, and is skipped
+    by screen readers; it is still in the page and scripts still find it.
+  example: >-
+    a done row hidden this way is still counted by a script that counts rows.
+  shows-as: [{form: "display-none"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: CSS Snapshot, Display"}

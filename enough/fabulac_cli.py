@@ -8,7 +8,8 @@ failed); 1 done, and it failed (a test, a check, the tool's own non-zero status)
 
 Only `begin` with `--model` and `entail` and `take-back` ask a model (`--model local`, this machine's llama-server at
 `--llm-url`; or `cloud`, through enough's gate); everything else runs by rules. `test` and `run` run in enough's
-sandbox only; Ctrl-C stops the run.
+sandbox only; Ctrl-C stops the run. `run` on a service serves it, with `--yes` only (the person's yes): on this machine
+alone, at 127.0.0.1 on a port enough chooses; it prints the address once it serves, and serves until Ctrl-C.
 
     python -m enough.fabulac starters
     python -m enough.fabulac begin tally --starter tool --licence MIT
@@ -16,6 +17,7 @@ sandbox only; Ctrl-C stops the run.
     python -m enough.fabulac entail tally --model local
     python -m enough.fabulac test tally
     python -m enough.fabulac run tally -- count notes.md --hand notes.md
+    python -m enough.fabulac run greet --yes
     python -m enough.fabulac moved-parts docs/v090-g --tree . --ref v0.9.0 --base v0.8.0
 
 `moved-parts` is the moved-parts rule (`enough/fabulac_moved.py`): given part fabulacs (files or folders, heads with
@@ -168,6 +170,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("args", nargs="*")
     sp.add_argument("--stdin-file", help="a file in the project whose text is the tool's input")
     sp.add_argument("--hand", action="append", default=[], metavar="FILE", help="hand a project file over, read-only")
+    sp.add_argument("--yes", action="store_true", help="serve a service: on this machine alone, at 127.0.0.1, until "
+                                                       "Ctrl-C")
     for name in ("keep", "let-go"):
         sp = sub.add_parser(name, help=f"{name} files changed by hand")
         sp.add_argument("path")
@@ -225,7 +229,8 @@ def dispatch(args: argparse.Namespace) -> dict:
         if args.stdin_file:
             from . import fabulac_job as _fj
             stdin = _fj.project_path(project, args.stdin_file, what="input file").read_text(encoding="utf-8")
-        return FF.run(project, args.path, args.args, stdin=stdin, hand_over=args.hand)
+        return FF.run(project, args.path, args.args, stdin=stdin, hand_over=args.hand, yes=args.yes,
+                      on_listening=lambda info: print(f"serving at {info['url']} (Ctrl-C stops it)", flush=True))
     if cmd == "keep":
         return FF.keep(project, args.path, args.files, because=args.because)
     if cmd == "let-go":

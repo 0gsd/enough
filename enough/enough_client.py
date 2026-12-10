@@ -19,7 +19,9 @@ done and gives its result (`wait=False` gives the snapshot at once). A refusal i
 enough's own sentence.
 
 What enough runs, it runs only in its sandbox: a folder of its own, no network, limits on time, output and disk, and
-a stop. A service is authored and entailed, and refused at run (serving comes in a later minor).
+a stop. A service's tests run as any program's; `run(path, yes=True, wait=False)` serves the service, on the person's
+yes, on enough's machine alone (127.0.0.1, a port enough chooses) until `stop(path)`; while it serves,
+`status(path)["last_run"]` holds its `url`.
 """
 from __future__ import annotations
 
@@ -186,9 +188,11 @@ class Enough:
         return self._maybe_wait(self._post("/api/fabulac/test", path=path), wait)
 
     def run(self, path: str, args: Iterable[str] = (), *, stdin: str = "", hand_over: Iterable[str] = (),
-            wait: bool = True) -> dict:
+            yes: bool = False, wait: bool = True) -> dict:
+        """The tool, in the sandbox. A service is served instead, and only with `yes=True` (the person's yes); it
+        serves until stopped, so pass `wait=False` and read its `url` from `status`."""
         return self._maybe_wait(self._post("/api/fabulac/run", path=path, args=list(args), stdin=stdin or None,
-                                           hand_over=list(hand_over) or None), wait)
+                                           hand_over=list(hand_over) or None, yes=True if yes else None), wait)
 
     def stop(self, path: Optional[str] = None, *, run: Optional[str] = None) -> dict:
         return self._post("/api/fabulac/stop", path=path, run=run)

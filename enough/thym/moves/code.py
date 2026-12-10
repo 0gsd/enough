@@ -411,10 +411,13 @@ def survey(ctx: Any, repo: Value, **_: Any) -> Value:
     Lean file, or a folder of Lean, is the fabulam's (`proof.py`, Thym 20.13)."""
     branch = _pf().survey_branch(ctx, repo, _)
     if branch is not None: return branch  # noqa: E701
+    branch = _wb().survey_branch(ctx, repo, _)          # a web app: pages, scripts and sheets (`web.py`, 0.9.3)
+    if branch is not None: return branch  # noqa: E701
     f = _folder_of(repo, "survey")
     py = [e for e in f.texts() if e.suffix == "py"]
     if not py:
-        raise MoveError("there is no Python file here: this edition builds a fabulac of Python only")
+        raise MoveError("there is no Python file here, and no page, script or style sheet: this edition builds a "
+                        "fabulac of Python, or of a web app's HTML, JavaScript and CSS")
     if len(py) > BAND_FILES:
         raise MoveError("more than sixty Python files: past what this build reads")
     if sum(lines_in(f.text(e.path)) for e in py) > BAND_LINES:
@@ -1960,8 +1963,11 @@ def read_file(ctx: Any, t: Value, **mods: Any) -> Request | Value:
     files = _file_items(items)
     if path not in files:
         raise MoveError(f"{path or 'the text'} is not in the outline: survey the folder first, and read its own files")
-    if files[path].get("language") != "python":
-        raise MoveError(f"{path} is {files[path].get('language')}; this edition reads Python files as code")
+    web = _wb().reads(files[path])                      # a page, a script or a sheet (`web.py`, 0.9.3)
+    if files[path].get("language") != "python" and not web:
+        raise MoveError(f"{path} is {files[path].get('language')}; this edition reads Python, HTML, JavaScript and "
+                        "CSS files as code")
+    if web and _wb().not_read(files[path]): return _wb().unread_reading(cat, items, path)  # noqa: E701
     text = t.text()
     n = lines_in(text)
     module = module_name(path, set())
@@ -1971,9 +1977,9 @@ def read_file(ctx: Any, t: Value, **mods: Any) -> Request | Value:
     feed = (getattr(ctx, "engines", None) or {}).get("feed")
     parts = chunks_of(text)
     ol = engine(ctx, "syntax").outline(path, text)
-    defs = _definitions(ol)
+    defs = _wb().definitions(ol) if web else _definitions(ol)
     role = read_role(path, local)
-    others = elsewhere_of(items, path, ol, role == "test")
+    others = _wb().elsewhere(items, path) if web else elsewhere_of(items, path, ol, role == "test")
     comps = [x["id"] for x in local if item_kind(x) == "component"]
 
     def inputs(a: int, b: int, first: bool) -> dict:
@@ -2691,11 +2697,11 @@ def _who(meta: dict) -> str:
 
 
 def cshort_md(ctx: Any, cat: dict, fab: Value, rows: list[tuple[str, str]], texts: dict, rest: list[dict],
-              meta: dict, no_packaging: str = "") -> str:
+              meta: dict, no_packaging: str = "", language: str = "Python") -> str:
     """`CSHORT.md` (MacroCOSM OES 18.4.7): the footer line first, the files written with their `C:file` (or `rules`,
     for the packaging file rules wrote) and sha256, what was not rebuilt, why no packaging file was written when none
     was, and last the source's licence line."""
-    head = (f"*a cshort of {fabulac_file(cat, fab)}, in Python, compiled on {utc_day(ctx)} by {_who(meta)}; "
+    head = (f"*a cshort of {fabulac_file(cat, fab)}, in {language}, compiled on {utc_day(ctx)} by {_who(meta)}; "
             "never run*")
     out = [head, "", "| file | from | sha256 |", "|---|---|---|"]
     for p, fid in rows:
@@ -3156,6 +3162,7 @@ def _parses(output: Value, inputs: dict, node: dict, decl: Any, ctx: Any) -> tup
     f, _cat, _items, _fab = _cshort_parts(output, inputs)
     if f is None:
         return False, "the output is not a folder"
+    if _wb().is_web(_cat): return _wb().parses(f, output, ctx)  # noqa: E701 - a web app's cshort
     bad = []
     for e in f.entries:
         if not e.path.endswith(".py"):
@@ -3182,6 +3189,7 @@ def _interfaces_present(output: Value, inputs: dict, node: dict, decl: Any, ctx:
     if f is None:
         return False, "the output is not a folder"
     if _ac().is_entailment(f): return _ac().interfaces_present(f, _cat, items, output, ctx)  # noqa: E701
+    if _wb().is_web(_cat): return _wb().interfaces_present(f, items, output, ctx)  # noqa: E701 - a web app's cshort
     by = _by_id(items)
     problems = []
     for it in items:
@@ -3261,6 +3269,7 @@ def _files_present(output: Value, inputs: dict, node: dict, decl: Any, ctx: Any)
         return False, "the output is not a folder"
     if _ac().is_entailment(f): return _ac().files_present(f, cat, items, fab)  # noqa: E701 - an authored entailment
     if _tr().is_cshort_in_language(output): return _tr().files_present_in(f)  # noqa: E701 - in another language
+    if _wb().is_web(cat): return _wb().files_present(f, items)  # noqa: E701 - a web app's cshort
     want, _rest = rebuilt(items)
     want = [str(x["path"]) for x in want]
     pack = packaging_file(cat, items, fabulac_file(cat, fab))[0] if fab is not None else None
@@ -3495,10 +3504,17 @@ def _pf() -> Any:
     return proof
 
 
+def _wb() -> Any:
+    """The web app's moves (`web.py`, 0.9.3): HTML, JavaScript and CSS, reached by one dispatch line in each place."""
+    from enough.thym.moves import web
+    return web
+
+
 def entail_branch(ctx: Any, x: Value, mods: dict) -> Any:
     a = mods.get("as")
     if a in _pf().DENSITIES: return _pf().entail_pshort(ctx, x, a, **mods)  # noqa: E701 - a pshort (Thym 20.13)
     if a == "code" and _ac().is_authored_fabula(x): return _ac().entail_authored(ctx, x, **mods)  # noqa: E701
+    if a == "code" and _wb().is_web_fabula(x): return _wb().entail_code(ctx, x, **mods)  # noqa: E701 - a web app
     if a == "code":
         return entail_code(ctx, x, **mods)
     if a in CATEM_DEPTHS:

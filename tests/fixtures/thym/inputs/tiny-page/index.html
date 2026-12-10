@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<!-- Tiny list: a list of things to do, kept in this browser. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tiny list</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <h1>Tiny list</h1>
+  <form id="new">
+    <label for="title">What needs doing?</label>
+    <input id="title" name="title" required maxlength="80" placeholder="buy milk">
+    <button>Add</button>
+  </form>
+  <ul id="items"></ul>
+  <p id="count">Nothing to do.</p>
+  <button id="clear" type="button">Clear done</button>
+</body>
+</html>

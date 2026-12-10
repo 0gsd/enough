@@ -1,0 +1,208 @@
+# The ground of HTML: the first entries (0.9.3). What a page takes from the browser's reading of its tags, one
+# entry each (MacroCOSM OES 18.4.9, "The ground"; Thym 20.10). Read by enough/languages.py; the reader whose
+# findings `shows-as` names is enough/html_reader.py (`uses`: its page forms, and its inline scripts' and
+# styles' uses).
+#
+# An entry is shaped as Python's are (see python.ground.cosm's head): `id`, `on`, `of`, `name`, `gives` and
+# `example` in plain words that name neither the language nor a dependency, `shows-as` (conditions on what the
+# language's reader finds in a file: enough/languages.py CONDITIONS), `stated`, `from`.
+#
+# A gift written in a text the language library does not keep yet is `stated` as
+# `{nowhere: "not aboard yet: <the text's name in this head>, <where in it>"}`, and the head lists that text with
+# `aboard: false` (enough.languages.NOT_ABOARD; the lint holds the two together). When the owner fetches the
+# shelf, the head's row turns `aboard: true` and each such entry is given its `{in, version, at, digest}`. The
+# shelf and text names of those rows are proposals until the shelf is opened.
+#
+# Nothing is pinned: a browser is no one build.
+#
+# Copyright © 2026 Graham Smith. CC BY 4.0, with a patent promise under OWFa 1.0. See defaults/cosm/NOTICE.md.
+ground: ground/1
+language: html
+title: "The ground of HTML"
+version: "living"
+about: >-
+  What a page written in HTML takes from the browser without saying so: what a form does when nothing says, when a
+  script runs, what holds a page back. Every text that writes these down is not aboard yet, and each entry says so.
+texts:
+  - shelf: "html"
+    text: "html-standard"
+    version: "living"
+    name: "HTML Standard"
+    publisher: "WHATWG"
+    what: "standard"
+    aboard: false
+    from: "https://html.spec.whatwg.org/"
+  - shelf: "http"
+    text: "rfc-9110"
+    version: "2022"
+    name: "HTTP Semantics (RFC 9110)"
+    publisher: "IETF"
+    what: "standard"
+    aboard: false
+    from: "https://www.rfc-editor.org/rfc/rfc9110"
+  - shelf: "css"
+    text: "css-snapshot"
+    version: "latest"
+    name: "CSS Snapshot"
+    publisher: "W3C"
+    what: "standard"
+    aboard: false
+    from: "https://www.w3.org/Style/CSS/"
+pins: []
+entries:
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Forms
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: form-sends-by-get
+  on: language
+  of: means
+  name: "a form is sent by GET to the page's own address"
+  gives: >-
+    A form with no method named is sent by GET, and one with no address named is sent to the page's own address: the
+    named fields, encoded, replace the address's query and the page is loaded again. A field with no name is not
+    sent.
+  example: >-
+    a form with a field named title holding 'buy milk' loads the page again at ?title=buy+milk.
+  shows-as: [{form: "form-get"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: HTML Standard, form submission"}
+
+- id: form-sends-by-post
+  on: language
+  of: means
+  name: "a form sent by POST"
+  gives: >-
+    A form whose method is POST is sent with its named fields in the request's body, encoded as a query is unless
+    another encoding is named, and the browser then shows the server's answer.
+  example: >-
+    a form with fields a and b is sent with the body a=1&b=2.
+  shows-as: [{form: "form-post"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: HTML Standard, form submission"}
+    - {nowhere: "not aboard yet: HTTP Semantics (RFC 9110), POST"}
+
+- id: required-fields
+  on: language
+  of: means
+  name: "a required field holds the form back"
+  gives: >-
+    A form is not sent, and no submit event is raised, while a field marked required is empty or a field's value
+    breaks its own rule; the browser shows its own message at the first such field. A script that sends the form
+    itself is not held back.
+  example: >-
+    pressing the button with the required field empty shows the browser's message and sends nothing.
+  shows-as: [{form: "input-required"}, {form: "input-pattern"}, {form: "input-type-email"}, {form: "input-type-number"}, {form: "input-type-url"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: HTML Standard, constraint validation"}
+
+- id: a-button-in-a-form-submits
+  on: language
+  of: means
+  name: "a button in a form sends it"
+  gives: >-
+    A button inside a form sends the form when pressed unless its type says otherwise, and pressing Enter in a
+    one-line field does the same.
+  example: >-
+    a button with no type inside a form sends the form; one whose type is button does not.
+  shows-as: [{form: "form"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: HTML Standard, the button element and implicit submission"}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Scripts and sheets
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: module-scripts-wait
+  on: language
+  of: means
+  name: "a module script runs after the page is read"
+  gives: >-
+    A script marked as a module is fetched without holding the page up and run once the whole page has been read, in
+    the order the page names such scripts; it is run in strict mode, and it does not load from a file opened
+    straight from the disk in most browsers, only from a server.
+  example: >-
+    a module script in the head finds the elements that come after it in the page.
+  shows-as: [{form: "script-module"}, {form: "script-inline-module"}, {form: "script-defer"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: HTML Standard, the script element"}
+
+- id: plain-scripts-run-in-place
+  on: language
+  of: means
+  name: "a plain script runs where it stands"
+  gives: >-
+    A script with no mark is fetched and run at the point the page names it, before anything after it is read, and
+    the names it declares at its top are shared with every other plain script of the page.
+  example: >-
+    a plain script in the head finds none of the page's elements yet.
+  shows-as: [{form: "script-blocking"}, {form: "script-inline"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: HTML Standard, the script element"}
+
+- id: inline-handlers
+  on: language
+  of: means
+  name: "code written in an attribute"
+  gives: >-
+    Code written in an element's on-attribute runs when the event reaches the element, with the event under the name
+    event and the element as this; it reaches global names, and no name declared inside a module.
+  example: >-
+    an onclick that calls a function declared inside a module finds no such function.
+  shows-as: [{form: "inline-handler"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: HTML Standard, event handler content attributes"}
+
+- id: a-sheet-holds-the-page
+  on: language
+  of: means
+  name: "a linked sheet is applied before the page shows"
+  gives: >-
+    A style sheet the page links is fetched before the page is first shown; one that cannot be fetched is left out
+    without stopping the page, which then shows unstyled.
+  example: >-
+    with the sheet missing, the page still works and shows in the browser's own styles.
+  shows-as: [{form: "link-stylesheet"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: HTML Standard, the link element"}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The page
+# ---------------------------------------------------------------------------------------------------------------------
+
+- id: no-doctype-means-quirks
+  on: language
+  of: means
+  name: "a page without a doctype"
+  gives: >-
+    A page that does not begin with the doctype is laid out in the browser's quirks mode, where sizes and some
+    styles are worked out by older rules.
+  example: >-
+    the same boxes come out a different size with and without the first line.
+  shows-as: [{form: "no-doctype"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: HTML Standard, the DOCTYPE and quirks mode"}
+
+- id: viewport-width
+  on: language
+  of: means
+  name: "the page's width on a phone"
+  gives: >-
+    A page that names the device's width as its viewport is laid out at the screen's own width on a phone; without
+    that, a phone lays it out wide and shows it small.
+  example: >-
+    on a phone the text is readable without zooming.
+  shows-as: [{form: "meta-viewport"}]
+  from: ["0.9.3"]
+  stated:
+    - {nowhere: "not aboard yet: CSS Snapshot, the viewport meta element (CSS Viewport)"}
