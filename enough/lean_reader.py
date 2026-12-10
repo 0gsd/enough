@@ -1042,6 +1042,10 @@ class _Reader:
                         seen[(nm, True)] = {"name": nm, "line": t.line, "dot": True}
                 continue
             if len(parts) == 1 and _SINGLE.match(x):
+                # one letter is nearly always a variable no binder showed; it is a use only where the file itself
+                # declares that name (`χ₄` in Mathlib), which `place_all` decides (0.9.3)
+                if (x, False) not in seen:
+                    seen[(x, False)] = {"name": x, "line": t.line, "dot": False, "single": True}
                 continue
             if (x, False) not in seen:
                 seen[(x, False)] = {"name": x, "line": t.line, "dot": False}
@@ -1057,6 +1061,8 @@ class _Reader:
             for r in d["refs"]:
                 how, to, cands = place(r["name"], r["dot"], r["line"], d["qual"], d["_ns"],
                                        [o for o in self.opens if _holds(o, r["line"])], table, last)
+                if r.get("single") and (to is None or to == d["qual"]):
+                    continue
                 row: dict[str, Any] = {"name": r["name"], "line": r["line"], "to": to, "how": how}
                 if cands:
                     row["candidates"] = cands

@@ -242,6 +242,14 @@ def _lines_text(a: int, b: int | None = None) -> str:
     return f"{a}" if not b or b == a else f"{a}-{b}"
 
 
+def comment_holding(ab: tuple[int, int], asked: Any) -> tuple[int, int] | None:
+    """The one listed comment whose lines hold `ab`, as `(first, last)`; None when none or several do (0.9.3). An
+    audit that gave a person, an aim or a work a line inside the comment that names it meant that comment: six of
+    the eight second tries of the first two runs after the mends were for nothing else."""
+    held = [r for r in (lines_of(k) for k in asked) if r is not None and r[0] <= ab[0] and ab[1] <= r[1]]
+    return held[0] if len(held) == 1 else None
+
+
 def _span_of(it: dict) -> tuple[str, int, int] | None:
     sp = it.get("span")
     if not isinstance(sp, dict):
@@ -910,8 +918,7 @@ def part_of_item(root: str, mods: list[str], files: list[str], n_files: int, sou
             "says": f"The folder holds {n_files} Lean file{'s' if n_files != 1 else ''} of {root}. "
                     f"{len(files)} of them import{'s' if len(files) == 1 else ''} {k} other "
                     f"module{'s' if k != 1 else ''} of {root} that the folder does not hold: {shown}{more}. Those "
-                    f"modules were not read. What the proof takes from them is told as a result it leans on, and "
-                    f"was not followed into them.",
+                    f"modules were not read, and what the proof takes from them was not followed into them.",
             "checked": "no", "carries": "must",
             "if-false": "A step of the argument that rests on a module left out is missing from this telling, and "
                         "the telling is then of the folder and not of the whole proof.",
@@ -1976,7 +1983,9 @@ def parse_comments(data: dict, *, fname: str, cat: dict, items: list[dict], rows
                 faults.append(f"{section} entry {i} needs name, summary and lines")
                 continue
             ab = lines_of(row.get("lines"))
-            if ab is None or _lines_text(*ab) not in asked:
+            if ab is not None and _lines_text(*ab) not in asked:
+                ab = comment_holding(ab, asked)        # lines inside one listed comment are that comment's
+            if ab is None:
                 faults.append(f"{section} entry {i}: lines must be those of the comment that names it, as the "
                               "comments are listed")
                 continue
@@ -4105,7 +4114,7 @@ __all__ = ["BAND_FILES", "BAND_LINES", "CHUNK_LINES", "COUNT_KEYS", "DENSITIES",
            "FOLLOWED", "Faults", "HEAD_CUTS", "HEAD_PARTS", "HINGE_FIELDS", "LINKED", "NEIGHBOUR_CHARS",
            "PART_OF_ID", "PROOF_AXES", "PSHORT_CHARS", "READ_LINE", "REQUEST_CHARS", "SIDE_FIELDS",
            "SIGNAL_FIELDS", "SUMMARY_CHARS", "WANTS", "RequestTooLarge",
-           "blank_comments", "carried_names", "carried_run", "carries_fault", "checking_says", "chunks_of",
+           "blank_comments", "carried_names", "carried_run", "carries_fault", "checking_says", "chunks_of", "comment_holding",
            "construe", "covered", "crossing_in",
            "decl_kind", "decl_name", "derive_branch", "ends_cut", "entail_branch", "entail_pshort", "faults_of",
            "fold_grounded",
