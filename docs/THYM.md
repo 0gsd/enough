@@ -717,7 +717,7 @@ The moves `thym 1` adds or extends. Every move in this table carries `since: 1` 
 | move | signature | asks | contract | scaffold |
 |---|---|---|---|---|
 | `derive` | text \| folder → fabula; `as` prose \| verse \| code \| proof; `with` fabula | yes | a text as prose or verse: as above, with `fabula-checks` · a text as verse with a fabulap: the same, with `nothing-lost` · a text as code: `code-span` `outline-cited` `coverage` `terms-grounded` `stance-closed` `fabula-checks` `provenance` · a text as proof: `lines-resolve` `nothing-invented` `nothing-carried` `stance-closed` `fabula-checks` `provenance` · a folder: `fold-grounded` `atem-shape` `licence-recorded` `fabula-checks` `provenance` | a text: the rules twin · as code: `file-outline` · as proof: none · a folder: none |
-| `entail` | fabula \| item \| volume → short; `as` an order, `code`, `line`, `overview`, `manual`, `cases`, `layout`, or a pshort's density, `expert`, `student` or `everyone`; `by` order; `in` a language (a string), with `as layout` or `as code`; `with` morph, or, for `as code in` a language, a layout (a short); in that order; `as code` gives a folder, `as cases` a text | yes; `as cases` no | as an order: as above · as code: `parses` `interfaces-present` `files-present` `footer` `cases-entailed` `provenance` · as line, overview or manual: `coverage` `no-invention` `quotes-held` `uses-told` `footer` `provenance` · as cases: `cases-whole` `provenance` · as layout in a language: `target-confirmed` `surface-answered` `no-invention` `footer` `provenance` · as code in a language: `target-confirmed` `files-present` `surface-answered` `apart` `footer` `provenance` · as expert, student or everyone: `cites-resolve` `every-sentence-cited` `yield-cited` `teaching-followed` `spine-cited` `no-up-to` `example-worked` `nothing-added` `checking-told` `confidence-told` `symbols-worded` `apart` `length` `footer` `provenance` | an order: the outline · code: none · a catem: `uses-outline` · cases: the call itself, by rules · layout: none · a pshort: none |
+| `entail` | fabula \| item \| volume → short; `as` an order, `code`, `line`, `overview`, `manual`, `cases`, `layout`, or a pshort's density, `expert`, `student` or `everyone`; `by` order; `in` a language (a string), with `as layout` or `as code`; `with` morph, or, for `as code in` a language, a layout (a short), or, for `as everyone`, the student pshort of the same fabulam (a short); in that order; `as code` gives a folder, `as cases` a text | yes; `as cases` no | as an order: as above · as code: `parses` `interfaces-present` `files-present` `footer` `cases-entailed` `provenance` · as line, overview or manual: `coverage` `no-invention` `quotes-held` `uses-told` `footer` `provenance` · as cases: `cases-whole` `provenance` · as layout in a language: `target-confirmed` `surface-answered` `no-invention` `footer` `provenance` · as code in a language: `target-confirmed` `files-present` `surface-answered` `apart` `footer` `provenance` · as expert, student or everyone: `cites-resolve` `every-sentence-cited` `yield-cited` `teaching-followed` `spine-cited` `no-up-to` `example-worked` `nothing-added` `checking-told` `part-told` `confidence-told` `symbols-worded` `apart` `length` `footer` `provenance` | an order: the outline · code: none · a catem: `uses-outline` · cases: the call itself, by rules · layout: none · a pshort: none |
 | `survey` | folder \| text → fabula (an outline: a fabulac's, or, of Lean, a fabulam's); `with` fabula (a text's head) | no | a folder: `files-found` `code-span` `licence-recorded` `fabula-checks` `provenance` · a text: `declarations-found` `comments-covered` `reach-agrees` `code-span` `licence-recorded` `fabula-checks` `provenance` | — |
 | `history` | folder → fabula; `with` fabula | no | `history-grounded` `fabula-checks` `provenance` | — |
 | `scan` | text → fabula (a fabulap); `as` rhyme \| sound \| recurrence \| form; `with` fabula | no | with no `as`: `lines-found` `scansion-grounded` `span-resolves` `fabula-checks` `provenance` · as rhyme, sound or recurrence: `sound-grounded` `nothing-lost` `fabula-checks` `provenance` · as form: `form-grounded` `nothing-lost` `fabula-checks` `provenance` | — |
@@ -836,7 +836,7 @@ a program may also define a check of its own, as a contract block, and promise t
 | `coverage` | every sentence of an entailment traces to one or more items of its fabula. As a condition it is written `f covers t`, for a fabula `f` and a text or short `t`: the fabula's items cover every claim-bearing sentence of `t` (prose or a list item of three or more words that does not end in a question mark; headings never count); the map `[{sentence, lines, items}]` lives in a derived fabula's `derived.covers` and in the check's verdict. A sentence's `lines` count the lines of the file as written, front matter included, however the map was made. Sentences are read by the one rule of section 12.6 | Thym's own; the trace records the sentence → item map |
 | `no-invention` | the entailment names no entity, claim or event the fabula lacks; for `propose`, no candidate or question says what its fabula lacks | Thym's own |
 | `stance-kept` | each claim's stance in the entailment is at or below its fabula stance on the ladder; a sentence counts at the weakest stance its wording marks (a hedge reads as `hearsay`, a plain sentence as `observed`), and a claim said over several sentences is said at the weakest any of them marks | Thym's own |
-| `footer` | a short ends with the footer line of MacroCOSM OES, its section 18.4.4; a pshort, with the last line its section 18.4.10 gives | enough (the short footer) |
+| `footer` | a short ends with the footer line of MacroCOSM OES, its section 18.4.4; a pshort, with the last line its section 18.4.10 gives, its clause on the student pshort agreeing with what the requests carried | enough (the short footer) |
 | `byte-exact` | the compiled bytes equal the source bytes | DocOES (MacroCOSM OES, its section 18.5) |
 | `atem-shape` | the line is 15 to 25 words; focus is at most two sentences; push is one; pull is one | the rule of MacroCOSM OES, its section 18.3.5 |
 | `length` | `to N words`: at most N words and at least 80 per hundred of N; `to N sentences`: N sentences or fewer; of a pshort, the words of its body lie within the bounds of its density (MacroCOSM OES, its section 18.4.10) | Thym's own |
@@ -909,7 +909,7 @@ The checks the moves of `thym 1` add:
 | `nothing-invented` | every name a `C:reliance` carries in `lean` is one the reader found in the file's text, outside the file's own declarations; every `uses`, `used-by` and `leans-on` link is one the reader found; a known theorem is named only through a reliance | Thym's own; the host's syntax engine |
 | `reach-agrees` | every item's `reached`, `depth` and `carries` are those the rule gives from the reader's graph and `source.target` (MacroCOSM OES, its section 18.4.10) | Thym's own; the host's syntax engine |
 | `comments-covered` | every comment the reader lists has exactly one row of `audit`, with its lines, and no row names lines that hold no comment | Thym's own; the host's syntax engine |
-| `nothing-carried` | of a fabulam: no field but `lean` holds a run of more than 80 code points of the file's own text | MacroCOSM OES, which holds a fabulac kept for transconception to 200 (its section 18.4.9) |
+| `nothing-carried` | of a fabulam: no field but `lean`, and the `name` of an `E:work`, holds a run of more than 80 code points of the file's own text | MacroCOSM OES, which holds a fabulac kept for transconception to 200 (its section 18.4.9) |
 | `cites-resolve` | every id a pshort cites, in square brackets, names an item of its fabulam | Thym's own; the pshort is MacroCOSM OES's, its section 18.4.10 |
 | `every-sentence-cited` | a group of citations covers the sentence it closes and the sentences before it in the paragraph, back to the group before; every sentence of a pshort's body is covered, so every paragraph ends in a group. A paragraph that ends in a colon, with a list straight after it, is one paragraph with that list, and the mark that opens a list line is no word and no sentence. Sentences are read by the one rule of section 12.6 | Thym's own |
 | `yield-cited` | a pshort cites every `P:yield`, every `P:fit`, every `P:hinge` and `P:claim/checking` | Thym's own |
@@ -918,6 +918,7 @@ The checks the moves of `thym 1` add:
 | `no-up-to` | no sentence of a pshort that a citation of a `P:yield` covers holds "up to" | Thym's own; MacroCOSM OES holds the fabulam to the same (its section 18.4.8) |
 | `example-worked` | at `everyone`: the pshort cites a worked `P:case`; at the other two it holds with nothing to check | Thym's own |
 | `checking-told` | "machine-checked", "verified", "certified" and "proved correct" stand in a pshort only in a sentence that a citation of `P:claim/checking` covers; no heading of its body holds one of the four; and its heading, the three lines under it and its last line are the lines MacroCOSM OES gives (its section 18.4.10) | Thym's own |
+| `part-told` | of a pshort of a fabulam that holds `P:assumption/part-of-an-archive`: the pshort cites it | MacroCOSM OES, its section 18.4.10 |
 | `confidence-told` | a sentence covered only by items of `confidence: low` holds a hedge ("may", "perhaps", "seems", "appears", "we read"). It warns: it is reported in the check's verdict and refuses nothing | Thym's own |
 | `symbols-worded` | at `everyone`: the first sentence that holds a one-letter name also holds the words that say what it is ("call it", "written", "stands for", "is the", "the number"). It warns, and refuses nothing | Thym's own |
 
@@ -2207,7 +2208,9 @@ the field.
 
 A file's reading holds only what it adds for its file: its own items, and what it adds to the outline's items of that
 file (MacroCOSM OES, its section 18.4.7). Its `fabula-checks` runs on the reading together with the fabula it was read
-with, and `its-own-file`, `code-span` and `outline-cited` on the reading's own items.
+with, and `its-own-file`, `code-span` and `outline-cited` on the reading's own items. For a page, a script or a
+style sheet the request shows what the language's reader found, by line, and last what it could not read; the reading
+is told to say what the code shows about those and never to guess a value.
 
 ```thym
 thym 1
@@ -2292,6 +2295,258 @@ program raise-the-questions
 end
 ```
 
+A web app's programs are Python's with other files: the same five programs, the same contract, the same checks. The
+host runs the one whose language leads the folder.
+
+```thym
+thym 1
+
+-- The fabulac of a small web app, built in five runs. A host runs the programs of this file in the
+-- order they are written, as one job: each lands the fabulac so far beside the folder, and a job
+-- that stops takes up again after the last one that landed. A page's inline script and style are read with the page, by the readers of their own languages.
+
+contract its-own-file(r: fabula, t: text)
+  why: a file's reading speaks of that file and of no other.
+
+  assert count r > 0 else "the reading found nothing in the file"
+  for each i in r where i has span
+    assert i.span.file is t.path else "an item points into another file"
+  end
+end
+
+program survey-the-repo
+  why: a folder's files, parts and interfaces are found from its text alone, before any model reads
+       a line.
+  must: nothing in the folder is run, opened in a browser, loaded or fetched.
+  decided 2026-12-10: this build reads pages, scripts and sheets a person could read in an afternoon: sixty
+       files, six thousand lines.
+
+  takes repo: folder
+  gives f: fabula
+
+  let code = repo where suffix in [html, htm, js, mjs, cjs, css]
+  assert count code > 0 else "there is no page, script or style sheet here"
+  assert count code < 61 else "more than sixty pages, scripts and sheets: past what this build reads"
+  assert code.lines < 6001 else "more than six thousand lines of HTML, JavaScript and CSS: past what this build reads"
+  give survey repo                                 -- files, parts, interfaces, licence: rules only
+end
+
+program read-the-history
+  why: the clone's log and its tags say how the code came to be.
+  decided 2026-11-05: history is the clone; issues and pull requests are reserved.
+
+  takes repo: folder, f: fabula
+  gives g: fabula
+
+  give history repo with f                         -- changes in episodes, releases from tags: rules only
+end
+
+program read-every-file
+  why: each page, script and style sheet is read once by a model, against the outline, for what it does and how.
+
+  takes repo: folder, f: fabula
+  gives g: fabula
+
+  move read-file(t: text, so-far: fabula): fabula
+    keeps its-own-file against t
+    give derive t as code with so-far              -- behaviours, structures, cases, terms, claims, events
+  end
+
+  let readings = for each t in repo where suffix in [html, htm, js, mjs, cjs, css]
+    keep read-file t, f
+  end
+  give gather readings with f
+end
+
+program fold-the-whole
+  why: read as a whole, the code says what it is for, for whom, and what it will not do.
+
+  takes repo: folder, f: fabula
+  gives g: fabula
+
+  give derive repo with f                          -- aims, uses, requirements, decisions, exclusions, the atem
+end
+
+program raise-the-questions
+  why: where the build was unsure it asks the person who knows, and the questions land with the
+       fabulac.
+  decided 2026-11-05: the answers come back in a second run, settle; nothing waits inside a run.
+
+  takes f: fabula
+  gives g: fabula
+  keeps fabula-checks
+
+  let asked = question f
+  give gather asked with f
+end
+```
+
+```thym
+thym 1
+
+-- The fabulac of a small folder of JavaScript, built in five runs. A host runs the programs of this file in the
+-- order they are written, as one job: each lands the fabulac so far beside the folder, and a job
+-- that stops takes up again after the last one that landed. The scripts are read as text: what a reader could not read, it says.
+
+contract its-own-file(r: fabula, t: text)
+  why: a file's reading speaks of that file and of no other.
+
+  assert count r > 0 else "the reading found nothing in the file"
+  for each i in r where i has span
+    assert i.span.file is t.path else "an item points into another file"
+  end
+end
+
+program survey-the-repo
+  why: a folder's files, parts and interfaces are found from its text alone, before any model reads
+       a line.
+  must: nothing in the folder is run, opened in a browser, loaded or fetched.
+  decided 2026-12-10: this build reads scripts a person could read in an afternoon: sixty
+       files, six thousand lines.
+
+  takes repo: folder
+  gives f: fabula
+
+  let code = repo where suffix in [js, mjs, cjs]
+  assert count code > 0 else "there is no script here"
+  assert count code < 61 else "more than sixty scripts: past what this build reads"
+  assert code.lines < 6001 else "more than six thousand lines of JavaScript: past what this build reads"
+  give survey repo                                 -- files, parts, interfaces, licence: rules only
+end
+
+program read-the-history
+  why: the clone's log and its tags say how the code came to be.
+  decided 2026-11-05: history is the clone; issues and pull requests are reserved.
+
+  takes repo: folder, f: fabula
+  gives g: fabula
+
+  give history repo with f                         -- changes in episodes, releases from tags: rules only
+end
+
+program read-every-file
+  why: each script is read once by a model, against the outline, for what it does and how.
+
+  takes repo: folder, f: fabula
+  gives g: fabula
+
+  move read-file(t: text, so-far: fabula): fabula
+    keeps its-own-file against t
+    give derive t as code with so-far              -- behaviours, structures, cases, terms, claims, events
+  end
+
+  let readings = for each t in repo where suffix in [js, mjs, cjs]
+    keep read-file t, f
+  end
+  give gather readings with f
+end
+
+program fold-the-whole
+  why: read as a whole, the code says what it is for, for whom, and what it will not do.
+
+  takes repo: folder, f: fabula
+  gives g: fabula
+
+  give derive repo with f                          -- aims, uses, requirements, decisions, exclusions, the atem
+end
+
+program raise-the-questions
+  why: where the build was unsure it asks the person who knows, and the questions land with the
+       fabulac.
+  decided 2026-11-05: the answers come back in a second run, settle; nothing waits inside a run.
+
+  takes f: fabula
+  gives g: fabula
+  keeps fabula-checks
+
+  let asked = question f
+  give gather asked with f
+end
+```
+
+```thym
+thym 1
+
+-- The fabulac of a small folder of style sheets, built in five runs. A host runs the programs of this file in the
+-- order they are written, as one job: each lands the fabulac so far beside the folder, and a job
+-- that stops takes up again after the last one that landed. The sheets are read as text: no rule is applied to any page.
+
+contract its-own-file(r: fabula, t: text)
+  why: a file's reading speaks of that file and of no other.
+
+  assert count r > 0 else "the reading found nothing in the file"
+  for each i in r where i has span
+    assert i.span.file is t.path else "an item points into another file"
+  end
+end
+
+program survey-the-repo
+  why: a folder's files, parts and interfaces are found from its text alone, before any model reads
+       a line.
+  must: nothing in the folder is run, opened in a browser, loaded or fetched.
+  decided 2026-12-10: this build reads style sheets a person could read in an afternoon: sixty
+       files, six thousand lines.
+
+  takes repo: folder
+  gives f: fabula
+
+  let code = repo where suffix in [css]
+  assert count code > 0 else "there is no style sheet here"
+  assert count code < 61 else "more than sixty style sheets: past what this build reads"
+  assert code.lines < 6001 else "more than six thousand lines of CSS: past what this build reads"
+  give survey repo                                 -- files, parts, interfaces, licence: rules only
+end
+
+program read-the-history
+  why: the clone's log and its tags say how the code came to be.
+  decided 2026-11-05: history is the clone; issues and pull requests are reserved.
+
+  takes repo: folder, f: fabula
+  gives g: fabula
+
+  give history repo with f                         -- changes in episodes, releases from tags: rules only
+end
+
+program read-every-file
+  why: each style sheet is read once by a model, against the outline, for what it does and how.
+
+  takes repo: folder, f: fabula
+  gives g: fabula
+
+  move read-file(t: text, so-far: fabula): fabula
+    keeps its-own-file against t
+    give derive t as code with so-far              -- behaviours, structures, cases, terms, claims, events
+  end
+
+  let readings = for each t in repo where suffix in [css]
+    keep read-file t, f
+  end
+  give gather readings with f
+end
+
+program fold-the-whole
+  why: read as a whole, the code says what it is for, for whom, and what it will not do.
+
+  takes repo: folder, f: fabula
+  gives g: fabula
+
+  give derive repo with f                          -- aims, uses, requirements, decisions, exclusions, the atem
+end
+
+program raise-the-questions
+  why: where the build was unsure it asks the person who knows, and the questions land with the
+       fabulac.
+  decided 2026-11-05: the answers come back in a second run, settle; nothing waits inside a run.
+
+  takes f: fabula
+  gives g: fabula
+  keeps fabula-checks
+
+  let asked = question f
+  give gather asked with f
+end
+```
+
 **A file of several programs.** Thym's grammar describes each program of such a file and what it takes and gives; it
 does not run them in sequence. Running a file whose programs each give one fabula as one build, in order, filling each
 `fabula` input with the fabula the run before landed and taking up again after the last that landed, is the host's job,
@@ -2341,6 +2596,64 @@ program compile-python
 end
 ```
 
+A web app is compiled by the same two calls. Its programs differ from `compile-python` in what must not be done with
+what they entail, and in one decision: no browser reads a cshort, so `parses` is the reader's reading of the text
+(MacroCOSM OES, its section 18.4.7).
+
+```thym
+thym 1
+
+program compile-html
+  why: a fabulac compiled back into HTML, JavaScript and CSS, file by file, with the manual of everything a person can do
+       with the program.
+  must: nothing it entails is run, opened in a browser, loaded or fetched.
+  decided 2026-12-10: a cshort is read in enough and never run there; "it parses" is the reader's reading of
+       the text, not a browser's.
+
+  takes f: fabula
+  gives code: folder, manual: short
+
+  give code: entail f as code                      -- one file at a time; it reads, and every interface is there
+  give manual: entail f as manual                  -- the catem at its deepest
+end
+```
+
+```thym
+thym 1
+
+program compile-javascript
+  why: a fabulac compiled back into JavaScript, file by file, with the manual of everything a person can do
+       with the program.
+  must: nothing it entails is run, opened in a browser, loaded or fetched.
+  decided 2026-12-10: a cshort is read in enough and never run there; "it parses" is the reader's reading of
+       the text, not a browser's.
+
+  takes f: fabula
+  gives code: folder, manual: short
+
+  give code: entail f as code                      -- one file at a time; it reads, and every interface is there
+  give manual: entail f as manual                  -- the catem at its deepest
+end
+```
+
+```thym
+thym 1
+
+program compile-css
+  why: a fabulac compiled back into CSS, file by file, with the manual of everything a person can do
+       with the program.
+  must: nothing it entails is run, opened in a browser, loaded or fetched.
+  decided 2026-12-10: a cshort is read in enough and never run there; "it parses" is the reader's reading of
+       the text, not a browser's.
+
+  takes f: fabula
+  gives code: folder, manual: short
+
+  give code: entail f as code                      -- one file at a time; it reads, and every interface is there
+  give manual: entail f as manual                  -- the catem at its deepest
+end
+```
+
 **An authored fabulac's code.** The same call compiles it, and what it gives is its entailment, not a cshort: the folder of
 the fabulac's name beside it, holding the sources a model writes file by file, and what rules write: `ENTAILED.md` in
 the place of `CSHORT.md`, `pyproject.toml` from the fabulac's `program`, `RUNNING.md`, and `tests/test_cases.py` from
@@ -2356,7 +2669,8 @@ program entail-authored-python
   why: a fabulac its person authored, entailed as the program they can start: the sources, the tests its
        cases give, and the pages on running it.
   must: nothing is fetched or installed; the tests are written by rules, from the cases.
-  decided 2026-11-14: run and serve for an authored fabulac; serving is refused in this edition.
+  decided 2026-11-14: run and serve for an authored fabulac; a program runs the tests and the tool, and the host
+       serves a service from its own doors.
 
   takes f: fabula
   gives code: folder, manual: short
@@ -2833,11 +3147,11 @@ enforced (`in-sandbox`):
 | the sandbox | holds |
 |---|---|
 | its own place | a copy of the folder, with a home folder, a temporary folder and an environment of its own, made for the run; nothing of the project, the person's home folder or the host's own files is in reach, unless the person hands a file over for that run, and then as a copy that cannot be written |
-| no network | nothing is fetched or sent |
+| no network | nothing is fetched or sent; a service the host serves is reached on the loopback address alone |
 | limits | a limit on the time a run may take, on the processor's time, and on the size of what it writes and prints; on some systems memory cannot be limited, and there the report says so and nothing is promised for it |
 | a stop | the person can stop a run at any moment; a stopped run leaves nothing running, and its report says it was stopped |
 | packages | in this edition the language's standard library only, and nothing is installed. The host names the place packages come from in one place, so that a later edition can name a second source. A fabulac that needs a package outside the standard library is authored and entailed all the same, and its run is refused, naming the package |
-| serving | `run code as service` starts a `service` on the port its `program.serve.port` names, or on one the host chooses for 0; it may reach only what `serve.reach` lists, and it is stopped as any run is. Specified in this edition, and refused: a host says that serving comes in a later edition |
+| serving | `run code as service`, and `run code as tool` of a service, is refused from a program: a run is one whole step that ends, and a service does not end. The host serves a service from its own doors (its page, its command line, its client), on the person's yes, where the person can stop it, as MacroCOSM OES says (its section 18.4.7). `run code as tests` runs a service's tests as any program's |
 
 ```thym
 thym 1
@@ -2848,7 +3162,8 @@ program test-the-entailment
   why: an authored fabulac's entailment is judged by its cases: its tests run in the host's sandbox.
   must: only the entailment of a fabulac its person authored is run, and only in a sandbox; nothing is
        fetched or installed.
-  decided 2026-11-14: run and serve for an authored fabulac; serving is refused in this edition.
+  decided 2026-11-14: run and serve for an authored fabulac; a program runs the tests and the tool, and the host
+       serves a service from its own doors.
 
   takes code: folder
   gives r: report
@@ -3078,12 +3393,14 @@ may end in an ellipsis: such an answer is refused, and the model is asked again.
 a request over them before it is sent.
 
 **Entailing the pshorts.** `entail f as expert`, `as student` and `as everyone` each give a short, the pshort for that
-reader, and the same fabulam is entailed at any of the three. The entailment is apart from the source: the host takes
+reader, and the same fabulam is entailed at any of the three. `entail f as everyone with s`, where `s` is the
+student pshort of the same fabulam, shows the entailment for everyone that pshort's body, for its order and its
+emphasis; `with` a short is refused at `expert` and at `student`, and so is any short but that one. The entailment is apart from the source: the host takes
 every `span`, every `lines` and the source's path out of the fabulam before a request is made, the Lean is never read,
 and `apart` holds that no request carried them. The contract is the checks of a pshort: `cites-resolve`,
 `every-sentence-cited`, `yield-cited`, `teaching-followed`, `spine-cited`, `no-up-to`, `example-worked`,
 `nothing-added` (every name, number and word outside FEED in the pshort is in the fabulam; the mark that opens a
-list line is neither), `checking-told`, `confidence-told`, `symbols-worded`,
+list line is neither), `checking-told`, `part-told`, `confidence-told`, `symbols-worded`,
 `apart`, `length`, `footer` and `provenance` (section 7.3). The host saves a pshort beside its fabulam as
 `<name>.pshort-<density>-<YYYY-MM-DD-HHMM>.md`. `entail` at a pshort's density has no scaffold, so `--rules` refuses it
 at plan time. The model's answer is asked as YAML with one key, `body`, whose value is the body's markdown as a block:
@@ -3103,8 +3420,10 @@ program entail-the-pshorts
   gives expert: short, student: short, everyone: short
 
   give expert: entail f as expert                  -- the logic in full, by the names in the source
-  give student: entail f as student                -- each term defined, one reading for each stage
-  give everyone: entail f as everyone              -- the teaching order, the reduction first, one worked example
+  let s = entail f as student                      -- each term defined, one reading for each stage
+  give everyone: entail f as everyone with s       -- the teaching order, the reduction first, one worked example;
+                                                   -- shown the student pshort, for its order and emphasis
+  give student: s
 end
 ```
 
@@ -3504,6 +3823,26 @@ section it touched.
 ## 25. Changes
 
 <!-- atem: what each edition changed, newest first -->
+
+**Edition 0.9.3.**
+
+1. **A web app's programs** (sections 20.6 and 20.7). A folder of pages, scripts and style sheets is decompiled by
+   Python's five programs with other files, and compiled by `compile-html`, `compile-javascript` and `compile-css`.
+   The text carries the six files as shipped: `decompile-html`, `decompile-javascript` and `decompile-css` in
+   section 20.6, and the three that compile in section 20.7. A reading of such a file is shown what the language's reader found and what it
+   could not read.
+2. **Serving** (sections 20.7 and 20.12). `run code as service`, and `run code as tool` of a service, is refused
+   from a program, with the reason: a run ends, and a service does not. The host serves a service from its own
+   doors, on the person's yes. A served service is reached on the loopback address alone. The `decided` line of
+   `entail-authored-python` and of `test-the-entailment` says so; the earlier text said serving was refused in this
+   edition.
+3. **The pshort for everyone is shown the student pshort** (sections 6.3, 7.3 and 20.13). `entail f as everyone with
+   s` takes the student pshort of the same fabulam, and `footer` holds the last line's clause to what the requests
+   carried. `entail-the-pshorts` binds the student pshort, shows it, and gives it last, so its three asking steps
+   keep their numbers.
+4. **`part-told`** (sections 6.3, 7.3 and 20.13). A new check of a pshort: where the fabulam holds
+   `P:assumption/part-of-an-archive`, the pshort cites it.
+5. **`nothing-carried`** (section 7.3) sets the `name` of an `E:work` aside, beside `lean`.
 
 **Edition 0.9.2 · 2026-12-03.** The one sentence rule is improved, and the fabulam's revision is read and held.
 

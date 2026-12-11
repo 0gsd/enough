@@ -29,7 +29,10 @@ SHIPPED = REPO / "defaults" / "thym"
 ROUND = ("compile-python", "decompile-prose", "decompile-python", "decompile-verse", "decompile-verse-quick", "settle",
          "tighten",
          # 0.9, Thym 20.13: the fabulam's six programs, a head's two, and its pshorts
-         "decompile-lean", "decompile-lean-archive", "entail-pshort")
+         "decompile-lean", "decompile-lean-archive", "entail-pshort",
+         # 0.9.3, Thym 20.6 and 20.7: a web app's six programs
+         "decompile-html", "decompile-javascript", "decompile-css", "compile-html", "compile-javascript",
+         "compile-css")
 
 
 def scratch_decls() -> dc.Declarations:
@@ -146,7 +149,10 @@ def test_the_draft_holds_the_blocks_this_round_names():
                             "ground-the-fabulac", "begin-from-a-brief", "entail-authored-python",
                             "test-the-entailment",
                             # 0.9, the fabulam (20.13): decompile-lean opens on its contract block
-                            "its-own-file", "survey-the-archive", "entail-the-pshorts"]), names
+                            "its-own-file", "survey-the-archive", "entail-the-pshorts",
+                            # 0.9.3, a web app (20.6, 20.7): each decompile block opens on its contract block
+                            "its-own-file", "its-own-file", "its-own-file", "compile-html", "compile-javascript",
+                            "compile-css"]), names
 
 
 SHIPPED_FILES = [SHIPPED / f"{n}.thym" for n in ROUND]
@@ -174,10 +180,9 @@ def test_the_shipped_programs_are_the_six_of_the_design_and_the_three_of_0_5_0()
     # author-python (0.8) is Thym 20.11's block on v080-texts, ahead of the bundled text: tests/test_fabulac_author.py
     # compiles, plans and enumerates it; it joins ROUND when the sync brings 20.11 here. entail-authored-python (0.8)
     # is Thym 20.7's second block on v080-texts, the same way: tests/test_fabulac_entail.py holds it to the text
-    # the web's six (0.9.3: decompile- and compile- for html, javascript and css) are blocks the Thym text does not
-    # carry yet: tests/test_thym_web.py checks, plans and runs them; they join ROUND when the text names them
-    web = tuple(f"{way}-{name}" for way in ("decompile", "compile") for name in ("html", "javascript", "css"))
-    assert sorted(p.stem for p in SHIPPED.glob("*.thym")) == sorted(ROUND + web + (
+    # the web's six (0.9.3: decompile- and compile- for html, javascript and css) joined ROUND when the 0.9.3 texts
+    # were synced (cosmoes-site 8484ec7: Thym 20.6 and 20.7 carry their blocks)
+    assert sorted(p.stem for p in SHIPPED.glob("*.thym")) == sorted(ROUND + (
         "open-house", "publish-story", "read-my-way", "author-python", "entail-authored-python"))
 
 

@@ -34,7 +34,10 @@ CHECKS = (
     # 0.9, the fabulam (Thym 20.13; enough/thym/moves/proof.py): against the source, then of a pshort
     "declarations-found", "lines-resolve", "nothing-invented", "reach-agrees", "comments-covered", "nothing-carried",
     "cites-resolve", "every-sentence-cited", "yield-cited", "teaching-followed", "spine-cited", "no-up-to", "example-worked",
-    "checking-told", "confidence-told", "symbols-worded",
+    "checking-told",
+    # 0.9.3: of a pshort of a fabulam that holds `P:assumption/part-of-an-archive`, the pshort cites it
+    "part-told",
+    "confidence-told", "symbols-worded",
 )
 
 # The checks a shipped declaration names ahead of the text: an owner's ruling that section 7.3's table does not hold
@@ -42,9 +45,8 @@ CHECKS = (
 # that it leaves this list the day the text takes it. Empty since the 0.8 texts were synced (every check 0.8 built
 # is a row of the bundled 7.3), and again since the 0.9 texts were synced (the fabulam's fifteen).
 # 0.9.2: `spine-cited` sat here until the 0.9.2 texts were synced (cosmoes-site e162d5d); it is a row of `CHECKS` now.
-# 0.9.3: `part-told` (the owner's ruling of 2026-12-10; the name awaits the owner's R6 ruling): of a pshort of a
-# fabulam that holds `P:assumption/part-of-an-archive`, the pshort cites it (enough/thym/moves/proof.py).
-AHEAD: tuple[str, ...] = ("part-told",)
+# 0.9.3: `part-told` sat here until the 0.9.3 texts were synced (cosmoes-site 8484ec7); it is a row of `CHECKS` now.
+AHEAD: tuple[str, ...] = ()
 
 # The moves a shipped declaration names ahead of the bundled text's 6.3 table. A test holds each to being no row of
 # that table, so it leaves this list the day the text is synced. Empty since the 0.8 sync.

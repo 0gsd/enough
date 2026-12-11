@@ -939,7 +939,7 @@ stop at the first problem. Each problem names its
 check, its item (or its file), the field path where it applies, and a plain message.
 
 MacroCOSM defines a fixed vocabulary of **generic checks** that any reader can run on any volume from its manifest
-alone. A format may have checks of its own, written in its own code (Comprise's product-tree checks and its fourteen
+alone. A format may have checks of its own, written in its own code (Comprise's product-tree checks and its fifteen
 rules). The generic reader does not run those, and says so (section 12.3).
 
 ### 12.2 The generic checks
@@ -1010,7 +1010,7 @@ generic checks when a `.cosm` file is saved and never refuses the save.
 
 What a domain means. The generic checks say a volume is well formed and closed: every item is in a declared table,
 every required column is filled, every closed value is in its list, every reference has two ends. They do not say that
-a product tree balances, that a claim is true, or that a role is lawfully held. Those are a format's own checks, or a
+a product tree holds together, that a claim is true, or that a role is lawfully held. Those are a format's own checks, or a
 person's judgement. Ids that differ only in case, and slugs outside the path set, are not checked in this edition.
 
 ---
@@ -1058,7 +1058,7 @@ manifests add. A reader keeps every key, including the ones it does not use.
 | `links` | `rels`, a closed list of typed-link relations (0.0.1) | `closed-list` on `links[].rel` |
 | `closed-lists` | a mapping from a field name to its closed list of values, applied wherever that field appears (0.0.1) | `closed-list` |
 | `modules` | for each letter: `name`, `subtitle`, `note`, and `kinds`, each with `refs`, `required` (0.0.1), `checked`, `flavours` (the flavours that may hold the kind), `closed` (closed lists for the kind's own fields, applied to its items over `closed-lists`), `open` (the kind's fields that `closed-lists` do not bind) and format-specific keys | `type`, `type-prefix`, the reference checks, `closed-list`, `flavour-kind`, the viewer's rail |
-| `checks` | `envelope` (the generic check ids that apply), `load`, `severity` (0.0.1), `own` (the format's own checks: a list of ids, or prose), and other keys of the format's own (`products`, `rules`, `equilibrium` …) | selecting checks; listing the own checks as not run (section 12.3) |
+| `checks` | `envelope` (the generic check ids that apply), `load`, `severity` (0.0.1), `own` (the format's own checks: a list of ids, or prose), and other keys of the format's own (`products`, `rules`, `hub-conditions` …) | selecting checks; listing the own checks as not run (section 12.3) |
 | `open-questions` | the form, who answers, the field path | the pending list |
 | `dialectic` | the opening questions a format's volumes are asked, as banks of questions by module, kind or field, with who answers them; Ascribe's older shape, a list of questions per module, is read as one bank named after the manifest (section 18.6) | the dialectic's questions |
 | `renderers` | a list of `{id, makes, code, status}`, and, from 0.0.1, `{id, lens}` | lenses (section 14) |
@@ -1441,8 +1441,8 @@ Legacy kinds read as current ones: `firm` as `brand`, `stack` as `function`.
 - **The reference fields** are the ones the tree's own grammar follows: `parts`, `owner`, `flow.inputs.from`,
   `flow.outputs.to` and `substrate.depends-on` (dotted fields, section 7.4), and a role's `governs` and `escalates-to`.
 
-The tree's own checks (its levels, its flows, the seven conditions of equilibrium) belong to the context-ontology skill
-and to Comprise; enough runs the generic checks only. A product-tree file taken out of a Holotype
+The tree's own checks (its levels, whether it holds together, whether its flows keep up) belong to the context-ontology
+skill and to Comprise; enough runs the generic checks only. A product-tree file taken out of a Holotype
 (`atoms/<concern>/P/brand.cosm`) also says `cosm: 0.3`. Opened on its own it reads as a `cosm/0` tree whose references
 outside P do not resolve; open the Holotype instead.
 
@@ -1848,7 +1848,7 @@ The catalog's keys, in this order:
 | Form | Fields | Example |
 |---|---|---|
 | a text (fabulan, fabulap) | `path`, the text's file name relative to the fabula; `sha256`; `size`; `mtime_ns`. `kind: text` may be written and is the default | `{path: close.md, sha256: d297…1b14, size: 494, mtime_ns: 1792660324518000000}` |
-| a folder (fabulac only) | `path`, the folder relative to the fabula, ending `/`; `kind: folder`; `language` (`python` in this edition); `files`, `bytes` and `skipped`, the counts of the files read; `tree`, the tree digest (below); `commit`, the hash of the commit checked out, when the folder is a clean git clone, and absent otherwise; `origin`, the clone's remote address, when known; `licence`, the licence's standard short identifier (`MIT`), else the first line of the licence file, else `{pending: "…"}`; `obtained`, how the folder came to whoever decompiled it, one of `public` (published for anyone to read), `permitted` (given with its holder's leave) or `own` (their own code), absent until said | `{path: days/, kind: folder, language: python, files: 3, bytes: 2988, skipped: 0, tree: c9c7…0900, licence: MIT}` |
+| a folder (fabulac only) | `path`, the folder relative to the fabula, ending `/`; `kind: folder`; `language`, the folder's leading language: `python`, or for a web app the first of `html`, `javascript` and `css` it holds; `files`, `bytes` and `skipped`, the counts of the files read; `tree`, the tree digest (below); `commit`, the hash of the commit checked out, when the folder is a clean git clone, and absent otherwise; `origin`, the clone's remote address, when known; `licence`, the licence's standard short identifier (`MIT`), else the first line of the licence file, else `{pending: "…"}`; `obtained`, how the folder came to whoever decompiled it, one of `public` (published for anyone to read), `permitted` (given with its holder's leave) or `own` (their own code), absent until said | `{path: days/, kind: folder, language: python, files: 3, bytes: 2988, skipped: 0, tree: c9c7…0900, licence: MIT}` |
 | authored (fabulac only) | `kind: authored`; `language`, the language its entailments are written in (`python` in this edition); `licence`, the terms on which its author offers it, as a folder's `licence` is written; `by`, *refs* `R:maker`, who authored it; `at`, the day it was begun; `brief`, the path of the written brief it was begun from, relative to the fabulac, absent when it was begun from questions alone | `{kind: authored, language: python, licence: MIT, by: [R:maker/author], at: 2026-11-20, brief: tally.brief.md}` |
 | a proof's file (fabulam only) | `path`, the file relative to the fabulam; `kind: text`; `language` (`lean` in this edition); `toolchain`, the Lean version the source names, read from the nearest file of that name at or above the source, else `{pending: "…"}`; `module`, the file's dotted module name; `lines`, `size` and `sha256`, of the file; `imports`, the modules it imports, as written, in order; `commit`, `origin`, `licence` and `obtained`, as a folder's are; `target`, the full names of the final theorems the fabulam tells, and `target-by`, `given` when the person named them and `rule` when the rule of section 18.4.10 found them; `wording`, the path of a public wording of the result, when the person gave one; `read`, how the file was read, and `checking`, what is known about its machine check (section 18.4.10) | `{path: proofs/Primes.lean, kind: text, language: lean, lines: 120, sha256: 9c1e…40d2, licence: MIT, target: ["Primes.infinite"], target-by: rule, read: {by: rules, elaborated: "no", comments: blanked}, checking: {sorry: 0, axioms: 0, native-decide: 0, built-here: "no"}}` |
 
@@ -1892,7 +1892,7 @@ appends its runs. The single keys repeat the last entry that derived the fabula,
 | `shorts`, a prose or verse short | `{path, at, by, mode, order}`, and `route` when a model wrote it | `order` is `told` or `weight`; the path is `<text-stem>.short-<YYYY-MM-DD-HHMM>.md` (section 18.4.4) |
 | `shorts`, a cshort | `{path, at, by, mode, order: code, route, language, files}` | `path` is the folder `<name>.cshort-<YYYY-MM-DD-HHMM>/`, with its `/`, taking `-2`, `-3` on a collision; `language` is the cshort's own; `files`, how many files it holds besides `CSHORT.md` (section 18.4.7). In a transconception it also carries `entailed`, `apart` or `beside`, how it was entailed; `target`, *ref* the `N:target` it was entailed for; `layout`, the path of the layout it was entailed with; and, once it has been judged, `evidence` (section 18.4.9) |
 | `shorts`, a layout | `{path, at, by, mode, order: layout, route, language, target}` | the files, parts and names a cshort in another language will have, written before its code; the path is `<name>.layout-<language>-<YYYY-MM-DD-HHMM>.md` (section 18.4.9) |
-| `shorts`, a pshort | `{path, at, by, mode, route, density, entailed}` | `density` is `expert`, `student` or `everyone`; `entailed` is `apart`, since a pshort is entailed from the fabulam alone; the path is `<name>.pshort-<density>-<YYYY-MM-DD-HHMM>.md`, beside the fabulam, taking `-2`, `-3` on a collision as shorts do (section 18.4.10) |
+| `shorts`, a pshort | `{path, at, by, mode, route, density, entailed}` | `density` is `expert`, `student` or `everyone`; `entailed` is `apart`, since a pshort is entailed apart from the source; the path is `<name>.pshort-<density>-<YYYY-MM-DD-HHMM>.md`, beside the fabulam, taking `-2`, `-3` on a collision as shorts do (section 18.4.10) |
 | `catems` | `{path, at, by, mode, route, depth}` | `depth` is `line`, `overview` or `manual`; the path is `<name>.catem-<YYYY-MM-DD-HHMM>.md`, taking `-2`, `-3` on a collision as shorts do (section 18.4.7) |
 
 **Fresh and stale, for a text.** A twin is `fresh` while its text's size and modification time match the twin's
@@ -3089,6 +3089,18 @@ host runs the file's programs as one job, in the order they are written, filling
 fabulac the program before it landed, and a job that stops takes up again after the last program that landed. Each run
 joins `derived.runs`, naming its program in `program` (`survey-the-repo`) and its own trace in `run`.
 
+**A web app.** A page, a script and a style sheet are each a `C:file` and a `C:component`; a page `uses` the scripts
+and sheets it loads, and a script the modules it imports. A page is a `C:interface` of surface `format`: its
+`signature` is one line naming its title, its forms and its controls, and its `takes` lists the controls a person
+works (a field, a button, a box to tick), each by the name a script or a form knows it by. A function, class or
+method that another file reaches, or that an event is wired to, is a `C:interface`. Each event a script listens for,
+each handler written in a tag, and what a form's tag says the browser does with it is a `C:behaviour` whose `does` a
+rule writes. The browser is a `C:dependency` of scope `standard`; an address a script or a form asks, and a file
+loaded from outside the folder, is a `C:dependency` of scope `run-time` with its `address`. A property a sheet names
+for itself on the root, a constant and a query parameter that is read are `C:setting`s; a key kept in the browser's
+storage is a `C:structure`. What a reader could not read by rule (an address built when the program runs, code made
+from text, a library's own attributes) is said in the file's summary, and never guessed.
+
 **How a fabulac is authored.** One program, with two ways in: a written brief answers what it can, and an interview asks
 the rest, one or two questions at a time (section 18.6). It goes stage by stage, each landing whole before the next
 begins: what the program is for and for whom; the ways in; what it needs and the settings it reads; what it leaves out
@@ -3098,11 +3110,13 @@ dialectic's own `settle`. An item written from an answer carries `provenance.mod
 item later taken back from code keeps `stance: observed`, so that the two are told apart item by item. An authored
 fabulac passes the same checks as a decompiled one; it holds no `span` until a part of it is taken back from code.
 
-**What this edition specifies.** A conforming builder handles pure-Python source that a person could read in an
-afternoon: no C extensions and no generated code, up to about sixty files and six thousand lines. A larger program is
-told as parts under a head fabulac (below), each part within that bound. An authored fabulac is entailed in Python, as
-a command-line tool or a library. Other languages and a fabulac kept as a volume of several files are reserved for a
-later edition.
+**What this edition specifies.** A conforming builder handles source that a person could read in an afternoon, up to
+about sixty files and six thousand lines: pure Python, with no C extensions and no generated code; or a web app
+written by hand in HTML, JavaScript and CSS, with no build step, where a library the folder carries (a minified or
+vendored file) is listed and not read. A folder that holds Python is read as Python, and its pages are files there. A
+larger program is told as parts under a head fabulac (below), each part within that bound. An authored fabulac is
+entailed in Python, as a command-line tool, a library or a service. Other languages, a web app authored first, and a
+fabulac kept as a volume of several files are reserved for a later edition.
 
 **The cshort.** Compiling a fabulac writes a folder beside it, `<name>.cshort-<YYYY-MM-DD-HHMM>/`, holding the rebuilt
 tree and a `CSHORT.md`. The cshort rebuilds every `C:file` whose language is a programming language and that is not a
@@ -3112,7 +3126,8 @@ also carries a packaging file written by rules, never by a model, from what the 
 version where recorded, the Python floor, the dependencies and optional groups, and the modules and packages with their
 layout), its first comment line saying that rules wrote it from the fabulac, so that the rebuilt program can be
 installed and its tests run from the folder; where the survey recorded too little to write one truthfully, it writes
-none and `CSHORT.md` says why. `CSHORT.md`'s first line is the footer, one italic line naming the fabulac, the language,
+none and `CSHORT.md` says why. A web app's cshort carries no packaging file: its files are served as they are, and
+`CSHORT.md` says so. `CSHORT.md`'s first line is the footer, one italic line naming the fabulac, the language,
 the day of the run (in UTC) and the model: "*a cshort of days.fabulac.cosm, in Python, compiled on 2026-11-05 by …*".
 Then come a table of the files written, each with the `C:file` it came from (`rules` for the packaging file) and its
 sha256, what was not rebuilt, why no packaging file was written when none was, and, last, the source's licence line,
@@ -3124,8 +3139,8 @@ A compile passes these checks, all without executing anything:
 
 | Check | Holds |
 |---|---|
-| `parses` | every rebuilt file in a programming language is parsed by that language's parser with no syntax error. Parsing is not running: nothing is imported, compiled to disk or executed |
-| `interfaces-present` | every `C:interface` of the fabulac is defined in the cshort's file it is `defined-in`, with the same name, the same surface and the same parameter names in the same order |
+| `parses` | every rebuilt file in a programming language is read by that language's parser with no syntax error; where an implementation carries no parser for a language (enough carries none for HTML, JavaScript or CSS), by its reader, which holds that every comment, string and bracket closes, and every element whose content is kept as text, and says in the check's own words that this is a reading of the text's structure and not a browser's parse. Parsing is not running: nothing is imported, compiled to disk or executed |
+| `interfaces-present` | every `C:interface` of the fabulac is defined in the cshort's file it is `defined-in`, with the same name, the same surface and the same parameter names in the same order. A page is present when every control its `takes` names is on the rebuilt page, by that name |
 | `files-present` | the cshort holds every file it is required to rebuild, at its path, and the packaging file rules write whenever the fabulac records enough for one, exactly as they write it; and the digests `CSHORT.md` lists are the files' |
 | `footer` | `CSHORT.md`'s first line is the footer, naming the fabulac's file, the language, the day of the run (in UTC) and the model; its last line is the licence line, agreeing with `source.licence` |
 | `provenance` | the compile is recorded in `shorts:` with `path`, `at`, `by`, `mode`, `order: code`, `route`, `language` and `files`, and the footer names the run |
@@ -3153,9 +3168,8 @@ again writes into the same folder, and the fabulac's `entailed` key records what
 The fabulac's **`program`** key says what kind of program it specifies: `kind`, one of `tool` (started from a command
 line, then it ends), `library` (called by other programs) or `service` (it keeps running and answers on a port);
 `start`, the arguments that start it (`["-m", "tally"]`); and `serve`, for a service, `{port, reach}`, the port it
-listens on (0 for one the host chooses) and the addresses it may reach. A service may be authored and entailed in this
-edition; serving it is specified below and switched on in a later minor version of an implementation, with no change
-to this format.
+wishes for (0 for none: the host chooses the port, and keeps the wish when it is free) and the addresses it may reach.
+A service may be authored, entailed and, on its person's yes, served (below).
 
 The entailment's checks are the cshort's `parses`, `interfaces-present`, `files-present` and `footer`, read against
 `ENTAILED.md`, and two more: `cases-entailed` and `requirement-cased` (section 18.4.8).
@@ -3198,11 +3212,11 @@ program itself, and only inside a sandbox that holds to all of this:
 | The sandbox | Holds |
 |---|---|
 | its own place | a folder and an environment of its own, made for the run; nothing of the project, the person's home folder or the implementation's own files is in reach, unless the person hands it over for that run |
-| no network | nothing is fetched or sent, unless the fabulac's `program` declares what it must reach and the person agrees, for that run |
+| no network | nothing is fetched or sent, unless the fabulac's `program` declares what it must reach and the person agrees, for that run. A service that is served is reached on the machine's own loopback address, and only there |
 | limits | a limit on the time a run may take, and on the size of what it may write and print; an implementation that cannot limit something, such as memory on some systems, says so and promises nothing for it |
 | a stop | the person can stop a run at any moment, and a stopped run leaves nothing running |
 | packages | in this edition, the language's standard library only, and nothing is installed. The place packages would come from is named in one place of the implementation, so that a later edition can name a second source. A fabulac that needs a package outside the standard library is authored and entailed all the same, and the implementation says that it cannot run it, and why |
-| serving | a service is started on the port its `program` names, may reach only what `serve.reach` lists, and is stopped as any run is. Specified in this edition, and switched on in a later minor version |
+| serving | on the person's yes for that run, a service is started with the network still denied and is reached only at the loopback address (`127.0.0.1`), on a port the host chooses (`serve.port` is a wish, kept when free) and tells the program; nothing outside the machine can reach it. It serves until it ends or is stopped, as any run is stopped; it has no limit on the time it serves and keeps every other limit. A service whose `serve.reach` names anything is not served in this edition, and the implementation says so; so is a service on a system where the implementation cannot hold it to the loopback address |
 
 A run never reaches a cshort, a decompiled fabulac's folder, or any code the person did not author: an implementation
 reads those and never runs them.
@@ -3733,6 +3747,9 @@ are either `{in, version, at, digest}` or `{nowhere: <what is written nowhere>}`
 | `digest` | the first twelve hexadecimal digits of the sha256 of the page cited, as the library keeps it; `section-digest`, the same of the section alone, where the library's index gives one |
 | `nowhere` | what no text states: the program's own behaviour, known only from running it |
 
+A gift written in a text the language library does not keep yet is `stated` as `nowhere`, its text beginning "not
+aboard yet: " and naming the text and the place in it. When the text is kept, the entry is given its citation.
+
 Where a kept text says otherwise than the program does, `contradicted-by` records it, `{at, says}`, and the program's
 behaviour, as recorded, is what the fabulac keeps.
 
@@ -3873,7 +3890,9 @@ proof's source taken apart into what it states, what it defines, what it proves 
 proof delivers, and how the argument runs. Every declaration of the file is one item, with its name and its lines, and
 every item that says something about the proof cites those items. So whatever a fabulam says of the proof reaches
 names and lines of the source, and checks hold it to that (section 18.4.8; Thym (https://thym.cosmoes.org/), its
-section 7.3). A **pshort** is a guide to the proof, entailed from the fabulam alone, for one of three readers. Both are
+section 7.3). A **pshort** is a guide to the proof, entailed from the fabulam alone, for one of three readers. The
+pshort for everyone is also shown the student pshort of the same fabulam, for its order and its emphasis. It still
+rests on the fabulam's items alone, and its last line says that it was shown. Both are
 files that are read. The source is read as text, by rule: no conforming implementation installs, builds or runs
 anything of the proof's own system, to make a fabulam or a pshort or to show one.
 
@@ -3906,8 +3925,10 @@ loose file with no such folder has its fabulam beside it.
 | assertions | what each statement's proof delivers, set against what the statement says (`P:yield`); how each statement compares with the public wording (`P:fit`); what a comment, the wording or a person says that the source does not itself bear out (`P:claim`), the one item on checking among them; the key ideas, why the proof works (`P:reading`); a trade the proof makes on one quantity (`P:hinge`); a worked example in numbers (`P:case`); what a final theorem takes as given, and that the file was read as text (`P:assumption`) |
 
 What the build could not settle is a `D:question` to an expert (section 18.6), so that every gap has an id a pshort
-can cite. A fabulam says the proof again in words and ordinary notation: the names in `lean` aside, it carries no run
-of the file's own text longer than 80 code points (`nothing-carried`, Thym, its section 7.3).
+can cite. A fabulam says the proof again in words and ordinary notation: the names in `lean` and the `name` of a cited
+work (`E:work`) aside, it carries no run of the file's own text longer than 80 code points (`nothing-carried`, Thym,
+its section 7.3). The audit says each comment in words of its own: an answer that quotes one past that length is
+refused and asked again.
 
 An item made from a declaration takes its id from its kind and the declaration's full name, `C:lemma/<full name>`. A
 character the id grammar refuses is respelled by rule: `'` becomes `-prime`, and any other becomes `-x` and its code
@@ -3980,7 +4001,9 @@ from the names one declaration uses of another:
 1. **Reach.** From the targets, the names are followed. A declaration that is met is `reached: yes`, and its `depth`
    is the least number of steps from a target. One that is not met, and that the proof's system could use without
    naming it, is `perhaps`: in Lean, an instance, or a declaration that carries one of the attributes listed below,
-   when it stands in a target's own file or in a file that file imports.
+   when it stands in a target's own file or in a file that file imports. What such an instance names that no
+   target reaches is `perhaps` too, and so on down from it. It does not pass on from a declaration that only
+   carries one of the attributes.
    Every other is `no`: the final theorem never uses it, and no model reads it.
 2. **Carries.** A declaration's `carries` is the number of reached declarations that every chain of names from a
    target meets only through it. A lemma that carries much is one the proof passes through.
@@ -4222,6 +4245,12 @@ a part's entry in `parts`, and its component's `told-in`, are written when a lan
 `source` is the folder. The files one head covers are its archive: a name that leads outside the archive is a library's
 name.
 
+A folder whose modules stand under one first name, and whose files import modules under that name that the folder
+does not hold, is a part of a larger archive. Its head says so by rule in `P:assumption/part-of-an-archive`: the
+modules left out, that they were not read, and that what the proof takes from them was not followed into them. The
+`C:dependency` of that name says the same; its `version` is the archive's commit, or is asked. A pshort of such a head
+cites the item (`part-told`, Thym, its section 7.3).
+
 The parts are kept in a folder beside the head, `<name>.fabulam.parts/`, which mirrors the folders of the source, each
 part named for its file, `<File>.fabulam.cosm`. A part's id is `fabula/<name>--<module>`, the module's name with a
 hyphen for each dot and its capitals kept.
@@ -4235,7 +4264,7 @@ The head states once whatever a part needs of another, so that each part reads a
 | the members of a structure or a class that crosses | `fields` on the head's `C:definition`, copied from the part |
 | what each part is, and what was read of it | one `C:component` for each part: `told-in`, `does`, `offers`, `uses`, `stages`, `counts`, `hinges` and `completeness` (section 18.4.2) |
 | every hinge of each part, as a place to look | a row of the component's `hinges`, `{id, quantity, says}`, by rule. It is no item of the head and is never cited: a hinge is copied whole only by the rule of the next row |
-| the proof of each target: from each part whose own file declares a target | by rule, items of the same ids, each with `told-in`: every reached spine lemma that does not cross already, in the shape a crossing item has; every `C:step` inside an item the head now holds; every `C:reliance` with `on: dependency` that an item the head now holds leans on; every `P:hinge` all of whose grounds name items the head now holds, its `of` naming the head's statement |
+| the proof of each target: from each part whose own file declares a target | by rule, items of the same ids, each with `told-in`: every reached spine lemma that does not cross already, in the shape a crossing item has; every `C:step` inside an item the head now holds; every `C:reliance` with `on: dependency` that an item the head now holds leans on, but not one whose `lean` names a declaration the head holds: that lemma stands in the head itself; every `P:hinge` all of whose grounds name items the head now holds, its `of` naming the head's statement |
 | the claims the source contradicts, from the same parts | each `P:claim` whose `checked` is `contradicted`, or `partial` with `false-as-written: yes`, copied by rule, with `told-in`. Its `by` names the items the head holds among those the part's claim named; where the head holds none of them, it names the part's component |
 | the yield of each target | the `P:yield` of the part that holds the target, copied by rule, with `told-in` |
 
@@ -4313,6 +4342,9 @@ theorems, <spine> of them spine; <audited> of <comments> comments set against th
 *a pshort of <file>.fabulam.cosm, at <density>, entailed apart on <day> by <model>*
 ```
 
+The last line of a pshort for everyone that was shown the student pshort ends `by <model>; shown the student pshort
+for order and emphasis`. What was left out for length follows that clause.
+
 The third line under the heading says what was read. Each name in it is a key of the catalog's `counts`, and
 `<audited>` is `agrees`, `claim` and `nothing` added. No word of it changes with a number, so a rule writes it. An
 implementation gives a fabulam that has no `counts` its counts before it entails it. A pshort that an earlier
@@ -4328,19 +4360,24 @@ nothing the items do not hold. It gives the statement with its own ranges, and t
 delivers, in the words of `bound`. It hedges what the fabulam holds at `confidence: low`, and tells an open question
 as open.
 
-A pshort is entailed apart from the source. The model that writes it is given the fabulam's items and nothing else:
+A pshort is entailed apart from the source. The model that writes it is given the fabulam's items, and, for the
+pshort for everyone, the body of the student pshort of the same fabulam without the lines that rules write:
 every `span`, every `lines` and the source's path are taken out of what it is sent, and it never sees the source. An
 implementation may bound the size of the fabulam one entailment carries. Past its bound it leaves out the bookkeeping
 lemmas, by rule, then the `method` of the support lemmas, and the pshort says so in its last line. What it
 shortens after that it cuts at a sentence's end (Thym, its section 12.6), never inside a sentence, and it never
 leaves out a `P:hinge`, an item a hinge grounds on, or an item the pshort must cite. Where no whole sentence of a
 field fits, the field's first sentence stays whole. A view sent to an entailer never holds a component's `hinges`. `<day>` in that
-line is the day of the run, in UTC, as in a cshort's footer.
+line is the day of the run, in UTC, as in a cshort's footer. The student pshort is shown for its order and its
+emphasis: no sentence is taken from it and nothing is cited to it, `nothing-added` holds the pshort to the fabulam as
+before, and `apart` reads what was shown as it reads the items. The view of the fabulam is held shorter by the
+student pshort's length. A pshort for everyone entailed by itself is shown none, and its last line has no such clause.
 
 The checks that hold a pshort to its fabulam are Thym's (its section 7.3): `cites-resolve`, `every-sentence-cited`,
 `yield-cited`, `teaching-followed`, `spine-cited`, `no-up-to`, `example-worked`, `nothing-added`, `checking-told`,
-`confidence-told`, `symbols-worded`, `apart`, `length`, `footer` and `provenance`. At every density a pshort cites
-every yield, every fit, every hinge and `P:claim/checking`; at `expert` it also cites every spine lemma, and at
+`part-told`, `confidence-told`, `symbols-worded`, `apart`, `length`, `footer` and `provenance`. At every density a
+pshort cites every yield, every fit, every hinge and `P:claim/checking`, and a pshort of a fabulam that holds
+`P:assumption/part-of-an-archive` cites it (`part-told`); at `expert` it also cites every spine lemma, and at
 `everyone` every stage. A citation costs no words: `length` counts the body without its citations. They hold a
 pshort to what its fabulam says. Whether
 the teaching is good is a person's judgement, and no check decides it.
@@ -4510,7 +4547,7 @@ stands between them here, with its citation:
 
 A worked case: take k as 3 and n as 2. Then b is 3 times 2 factorial, which is 6, and the third formula, a number squared plus that number plus one, gives 43 at 6. As 43 is prime, p is 43, beyond 2. Next, 43 minus 1 is 42, which is 3 times 14, so 43 leaves remainder one when divided by 3; and 6 cubed is 216, which is 5 times 43 plus 1, so 6 returns to one after exactly 3 rounds. [P:case/three-and-two]
 
-*a pshort of primes-congruent-one.fabulam.cosm, at everyone, entailed apart on 2026-11-22 by blind-entailer*
+*a pshort of primes-congruent-one.fabulam.cosm, at everyone, entailed apart on 2026-11-22 by blind-entailer; shown the student pshort for order and emphasis*
 ```
 
 ### 18.5 doc: documents (DocOES)
@@ -5359,8 +5396,8 @@ the legacy line `comprise: 0.1` that every Holotype made before edition 1 of Com
 The full list of kinds and their reference fields is the manifest's `modules` block.
 
 **In enough.** enough reads a Holotype, browses it in the cosm viewer, draws it with the default lens, runs the generic
-checks and opens any of its files for raw editing. It does not run Comprise's own checks (the product tree's checks and
-seven conditions, the fourteen rules); a viewer lists them as not run. When Canon copies a Holotype in, it skips the
+checks and opens any of its files for raw editing. It does not run Comprise's own checks (the product tree's checks, its
+six hub conditions and flow-continuity, the fifteen rules); a viewer lists them as not run. When Canon copies a Holotype in, it skips the
 manifest's `outside-the-model` entries and every `people*.yaml`, so people never leave Comprise. The manifest is a byte
 copy of Comprise's, never edited in enough. Comprise's four public sample Holotypes (meadow, khan-academy, mozilla and
 wikimedia) are the conformance corpus (section 20.3).
@@ -5559,6 +5596,33 @@ disagreement stands as a rule of its own.
 <!-- atem: what changed in each edition and version, newest first -->
 Each entry records what changed in the text or the grammar, newest first. Where an implementation and this text
 disagreed and one was corrected, the entry says which.
+
+**Edition 0.9.3.**
+
+1. **A web app is read** (sections 18.4.1 and 18.4.7). A conforming builder also reads a web app written by hand in
+   HTML, JavaScript and CSS: a page, a script and a style sheet are files and components, a page is an interface of
+   surface `format`, and what a reader could not read by rule is said and never guessed. A folder's `language` may be
+   `html`, `javascript` or `css`. A web app's cshort carries no packaging file. `parses` may be held by a reader
+   where an implementation carries no parser, and says so; `interfaces-present` holds a page to the controls its
+   `takes` names. An authored fabulac is still entailed in Python only.
+2. **A service is served** (section 18.4.7). On its person's yes, an authored service is served in the sandbox: on
+   the loopback address alone, on a port the host chooses, with the network still denied, until it ends or is
+   stopped. `serve.port` is a wish. A service whose `serve.reach` names anything is not served in this edition. The
+   earlier text specified serving and left it switched off.
+3. **A text not aboard** (section 18.4.9). A gift written in a text the language library does not keep yet is
+   `stated` as `nowhere`, its text beginning "not aboard yet: ".
+4. **The pshort for everyone is shown the student pshort** (sections 18.4.1 and 18.4.10), for its order and its
+   emphasis, and its last line says so. It still rests on the fabulam's items alone, and every check of a pshort
+   holds as before.
+5. **A part of a larger archive** (section 18.4.10). A head built from a folder that holds only a part of an archive
+   says so by rule, in `P:assumption/part-of-an-archive`, and a pshort of it cites the item (`part-told`).
+6. **The fabulam, after its first long runs** (section 18.4.10). `nothing-carried` sets the `name` of a cited work
+   aside, and the audit says each comment in words of its own. What an instance at `perhaps` names is `perhaps` too.
+   A head does not copy a reliance whose `lean` names a declaration the head holds.
+7. **Comprise's words** (sections 12.1, 12.6, 13.3, 18.2 and 19.1, and the appendix). Comprise OES no longer says
+   *equilibrium*: its product tree holds together, by six hub conditions, and its flows keep up, by flow-continuity;
+   it has fifteen rules and two verdicts. This text follows, and the manifest's `checks` row names `hub-conditions`
+   where it named `equilibrium`.
 
 **Edition 0.9.2 · 2026-12-03.** The fabulam is revised: it can tell a trade, a head tells the proof, and what was read is counted.
 
@@ -5934,7 +5998,7 @@ tree; a decision is a numbered item of its Changes appendix.
 | 22 (withdrawn) | the map; the *not built* of 12 | withdrawn in edition 0.5.4 |
 
 **What stays Comprise's alone.** Concerns and relationships, the eight modules' kinds and fields, the product tree's
-checks and its seven conditions (P.9), the fourteen rules and the verdict, the isotype's fields and rules, and the
+checks, its six hub conditions and flow-continuity (P.9), the fifteen rules and the two verdicts, the isotype's fields and rules, and the
 people, who are never in a file: Comprise OES (https://comprise.cosmoes.org/) specifies each of them. MacroCOSM reads all
 of them, keeps them, and leaves their meaning to Comprise.
 

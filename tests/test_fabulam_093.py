@@ -595,7 +595,8 @@ def test_the_job_runs_the_shown_program_until_the_texts_block_holds_it():
 def test_a_pshort_of_a_part_of_an_archive_says_that_it_tells_a_part():
     from enough.thym import contracts as ct
     from enough.thym import declarations as dc
-    assert "part-told" in ct.AHEAD and "part-told" in C.CHECKS.names()      # ahead of the text's table (R6 pending)
+    assert "part-told" in ct.CHECKS and "part-told" not in ct.AHEAD         # a row of the synced 7.3 (0.9.3)
+    assert "part-told" in C.CHECKS.names()
     decl = dc.load()["entail"].view(1)
     for density in P.DENSITIES:
         assert "part-told" in dc.chosen(decl, as_word=density)["contract"]

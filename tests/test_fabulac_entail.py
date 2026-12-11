@@ -583,11 +583,9 @@ def test_the_program_is_the_texts_block_and_compiles_and_plans():
     d = dc.load()
     assert dc.chosen(d["entail"].view(1), as_word="code")["contract"] == (
         "parses", "interfaces-present", "files-present", "footer", "cases-entailed", "provenance")
-    site = Path("/Users/m3u/METMcloud/cosmoes-site")
-    shown = subprocess.run(["git", "-C", str(site), "show", "origin/v080-texts:specs/thym.md"], capture_output=True,
-                           text=True) if site.is_dir() else None
-    if shown is not None and shown.returncode == 0 and "program entail-authored-python" in shown.stdout:
-        assert text.split("\n", 2)[2] in shown.stdout
+    # 0.9.3: the block is held to the bundled text (Thym 20.7, synced from cosmoes-site 8484ec7). It was held to
+    # cosmoes-site's v080-texts branch while the text was ahead of the bundle; the `decided` line has moved since.
+    assert text.split("\n", 2)[2] in (REPO / "docs" / "THYM.md").read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------

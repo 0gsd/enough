@@ -382,24 +382,28 @@ def test_the_spec_terms_and_decisions(built):
     decisions = [it for it in vol.items.values() if it.data.get("type") == "decision"]
     # 0.9.0 adds 8 (the fabulam); 0.9.2 adds 7 (the fabulam's revision). An edition's head carries no day until the
     # release writes one: the edition is read, the date is not there yet.
-    assert len(decisions) == 85
+    # 0.9.3 adds 7 (a web app, serving, the shown student pshort and the part of an archive, the hub's words)
+    assert len(decisions) == 92
     assert decisions[-1].data["name"] == "All rights reserved for the specification and the manifests;"
-    assert decisions[59].data["name"] == "A document is enumerated in its own grammar"
-    assert Counter(d.data.get("edition") for d in decisions) == {"0.9.2": 7, "0.9.0": 8, "0.8.0": 9, "0.7.0": 8, "0.6.0": 15,
+    assert decisions[66].data["name"] == "A document is enumerated in its own grammar"
+    assert Counter(d.data.get("edition") for d in decisions) == {"0.9.3": 7, "0.9.2": 7, "0.9.0": 8, "0.8.0": 9, "0.7.0": 8, "0.6.0": 15,
                                                                  "0.5.4": 8, "0.0.2": 3, "0.0.1": 27}
     first = decisions[0].data
     assert (first["id"], first["name"], first.get("edition"), first.get("dated")) == \
-        ("S:decision/1", "The hinge", "0.9.2", "2026-12-03")
-    fabulam = decisions[7].data
+        ("S:decision/1", "A web app is read", "0.9.3", None)     # undated until the release writes its day
+    hinge = decisions[7].data
+    assert (hinge["id"], hinge["name"], hinge.get("edition"), hinge.get("dated")) == \
+        ("S:decision/8", "The hinge", "0.9.2", "2026-12-03")
+    fabulam = decisions[14].data
     assert (fabulam["id"], fabulam["name"], fabulam.get("edition"), fabulam.get("dated")) == \
-        ("S:decision/8", "The fabulam", "0.9.0", "2026-11-22")
-    authored = decisions[15].data
+        ("S:decision/15", "The fabulam", "0.9.0", "2026-11-22")
+    authored = decisions[22].data
     assert (authored["id"], authored["name"], authored.get("edition"), authored.get("dated")) == \
-        ("S:decision/16", "The authored fabulac", "0.8.0", "2026-11-20")
-    entail = decisions[24].data
+        ("S:decision/23", "The authored fabulac", "0.8.0", "2026-11-20")
+    entail = decisions[31].data
     assert (entail["id"], entail["name"], entail["edition"], entail["dated"]) == \
-        ("S:decision/25", "Entailment", "0.7.0", "2026-11-13")
-    assert [d.data["number"] for d in decisions] == [str(i) for i in range(1, 86)]
+        ("S:decision/32", "Entailment", "0.7.0", "2026-11-13")
+    assert [d.data["number"] for d in decisions] == [str(i) for i in range(1, 93)]
     assert decisions[-1].data["in"] == decisions[0].data["in"] == "S:section/21"           # 0.6: Changes is 21
 
 
@@ -649,9 +653,10 @@ def test_the_three_minicosm_specifications_enumerate(built):
     # 0.9: Thym 20.13 (the fabulam and its pshorts) and its Changes entry (5 items)
     # 0.9.2: Ascribe's and Comprise OES's entries say no change of substance (1 each), as at 0.9.0
     # 0.9.3: Comprise OES states the hub and the wheel and comprise-paratype/1 (sections 5.1-5.5, 11.4.1; its Changes entry, 14 items)
-    for slug, counts in (("thym", {"section": 116, "term": 21, "example": 1, "decision": 77}),
+    # 0.9.3, the texts of cosmoes-site 8484ec7: Thym's Changes entry (5 items); Comprise OES's entry gains 3 (17 items)
+    for slug, counts in (("thym", {"section": 116, "term": 21, "example": 1, "decision": 82}),
                          ("ascribe", {"section": 55, "term": 24, "example": 1, "decision": 37}),
-                         ("comprise-oes", {"section": 106, "term": 25, "example": 0, "decision": 50})):
+                         ("comprise-oes", {"section": 106, "term": 25, "example": 0, "decision": 53})):
         vol = built["vols"][(slug, "en")]
         assert vol.refused is None and vol.id == f"doc/{slug}"
         got = Counter(it.data.get("type") for it in vol.items.values())

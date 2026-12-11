@@ -9,6 +9,8 @@ program entail-the-pshorts
   gives expert: short, student: short, everyone: short
 
   give expert: entail f as expert                  -- the logic in full, by the names in the source
-  give student: entail f as student                -- each term defined, one reading for each stage
-  give everyone: entail f as everyone              -- the teaching order, the reduction first, one worked example
+  let s = entail f as student                      -- each term defined, one reading for each stage
+  give everyone: entail f as everyone with s       -- the teaching order, the reduction first, one worked example;
+                                                   -- shown the student pshort, for its order and emphasis
+  give student: s
 end

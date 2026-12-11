@@ -366,6 +366,11 @@ names it: relationships, contracts, channels, feeds, vendors, surfaces.
 
 In the file-system reading it is a mount point: a named place where something outside the volume would attach.
 
+**An outsider named by its kind.** A reference field may also name an outside organization with no item behind it, by
+its kind and a slug: `ext:carrier/ups` (7.1). It suits an outsider met in the ordinary run of the work, which nothing
+else needs to find. It is an index of nothing, so rule 10 still asks a channel, a feed, a vendor and a platform
+surface for a `C:counterparty`.
+
 ### 3.4 Groups
 
 A **group** (*atom group*) is a named set of concerns ("the group", a reporting segment), declared in the catalog's
@@ -401,7 +406,7 @@ Every item carries the same envelope: the system columns of every table. Outside
 | `since`, `until` | dates; no `until` means active | |
 | `status` | `active` · `dormant` · `planned` · `retired` | error otherwise |
 | `visibility` | `public` · `internal` · `restricted` | error otherwise (4.2) |
-| `provenance` | `{mode, sources, confidence, state}`, plus `synced-from`, `synced-at`, `max-age` for synced items, and `reviewed-at`, `review-every` for what a person keeps | error when missing or malformed (4.3) |
+| `provenance` | `{mode, sources, confidence, state}`, plus `synced-from`, `synced-at`, `max-age` for synced items, and `updated-at`, `reviewed-at`, `review-every` for what a person keeps | error when missing or malformed (4.3) |
 | `pending` | an open question about the whole item | section 8 |
 | `links` | typed links `{rel, to}` or ids | as references |
 | `mattering` | why it matters, and to whom (chapter P.3.9) | |
@@ -418,8 +423,8 @@ other field is the kind's own (section 5). Unknown fields are allowed, and a rea
 understand.
 
 The envelope takes its item's layer (5.1), with three exceptions that are the wheel's on every item: `series`,
-`instances`, and what dates a fact inside `provenance` (`synced-at`, `max-age`, `reviewed-at`, `review-every`, and the
-state `stale`).
+`instances`, and what dates a fact inside `provenance` (`synced-at`, `max-age`, `updated-at`, `reviewed-at`, `review-every`, and
+the state `stale`).
 
 ### 4.1 P is different
 
@@ -455,6 +460,7 @@ Sources or it didn't happen.
 | `confidence` | a number from 0 to 1 | error otherwise |
 | `state` | `known` (default) · `pending` · `not-disclosed` · `stale` | error otherwise; `stale` is the wheel's matter (rule 9, 5.4) |
 | `synced-from` | the `I:feed` an `integration` item came from | warning when missing |
+| `updated-at` | on an item a person keeps, outside P: when what it says last changed. A save that changes nothing is a review, and moves `reviewed-at` alone | |
 | `synced-at`, `max-age` | when it was synced, and how old it may get: a span (`30d`, `12h`, `2w`, `3m`; 5.3) | error when malformed; rule 9 |
 | `reviewed-at`, `review-every` | when a person last wrote or confirmed it, and how often it is to be looked at again: a span | error when malformed; rule 9 |
 
@@ -635,7 +641,7 @@ A `params` that is not one of these shapes is an error (`params`, 9.2). Rule 15 
 | `ip` | hub | marks, patents, copyrights, a likeness; `co-owners` | `co-owners` | |
 | `governance` | hub | the board and its committees | `elected-by` | |
 | `finance` | wheel, dated | figures for a period, `by` a concern, unit or segment, on a `basis` | `by` | rule 11; never public |
-| `event` | wheel, dated | something the concern did; its coverage is an `R:reflection` | | |
+| `event` | wheel, dated | something the concern did; its coverage is an `R:reflection`. `peak: true` marks a peak of the concern's trade, so that what names it and carries a `review-every` can be looked at again before it comes | | |
 | `aim` | hub; wheel: `horizon` | what the concern seeks from outside (`stance: seeking`) or is open to (`open`), with a `kind`: customers · partners · suppliers · distribution · technology · talent · capital · other | `prompted-by` | kind and stance required; `horizon` a date, a year or a few words |
 
 ### Chapter O · Organizations
@@ -664,7 +670,7 @@ A `params` that is not one of these shapes is an error (`params`, 9.2). Rule 15 
 | `account` | wheel | a named revenue-side customer, sponsor or payer; should be restricted | `contract`, `channel`, `pricebook` | |
 | `competitor` | wheel | a competitor | | |
 | `positioning` | hub | how a unit places itself | `unit` | |
-| `pricebook` | wheel | a list or a rate card: `kind`, `set-by`, `currency`, `rates[]`. A rate may carry `since` and `until`, the dates it is in force | `for`, `rates.sku`, `rates.offering` | rule 3: a rate in force must agree with the offering's price |
+| `pricebook` | wheel | a list or a rate card: `kind`, `set-by`, `currency`, `rates[]`. A rate may carry `since` and `until`, the dates it is in force; a rate that carries neither takes its book's, when the book carries both. A book dated so is a book for one promotion, and it covers what its `for` lists even where it prices nothing. A rate whose `model` is `multiplier` is not a price: its `value` is a number, the share of the list price that its book charges, in the unit `share-of-list`, for the offering the rate names or, with none named, for everything in its book. A wholesale book at half of the list price says `{model: multiplier, value: 0.5, unit: share-of-list}`. A rate in the unit `share-of-list` is read as a share whatever its model says | `for`, `rates.sku`, `rates.offering` | rule 3: a rate in force must agree with the offering's price |
 | `sizing` | wheel | a market size, with its measure and date | `market` | |
 
 ### Chapter P · Products: the product tree
@@ -1441,6 +1447,8 @@ A reference is an id written in a field: a foreign key.
 | a concern | `atom/mozilla-org` | a concern |
 | the brand | `P:meadow` | P's brand item |
 | a vendor | `vendor/<domain>/<slug>` | a fetched vendor-published atom |
+| an outsider by kind | `ext:<kind>/<slug>`, as in `ext:carrier/ups` | an outside organization with no item of its own (3.3); the kind is one of supplier · carrier · vendor · maker · platform · partner · customer · regulator · other |
+| at a version | `<id>@<version>`, as in `S:integration/carrier-apis@v3` or `ext:supplier/acme-yarns@2026-10` | what the id names, at the version written after `@` |
 | a typed link | `{rel: …, to: <id>}` | the `to` (or `id`) inside it |
 | a sentinel | `none`, `self` | nothing, on purpose; the concern itself |
 | an open question | `{pending: "…"}` | an answer still owed (section 8) |
@@ -1458,12 +1466,15 @@ string that looks like an id outside P is checked the same way (P.5.2). A path i
 
 A bare id resolves in its own concern's module; a qualified id in the named concern; `atom/<slug>` to the concern;
 `vendor/…` to the fetched vendor. Anything else resolves to nothing, and that is an error (`ref-unresolved`), with
-three exceptions:
+these exceptions:
 
 - a vendor id not yet fetched is a warning (`vendor-missing`);
 - a SKU named by a mapping row, a price-book rate or an exclusion that a feed brought in resolves against the local
   database; before any feed has been pulled it is a warning (`sku-unverified`);
-- a typed link with neither `to` nor `id` is skipped.
+- a typed link with neither `to` nor `id` is skipped;
+- an `ext:` reference names nothing in the Holotype, on purpose: its form and its kind are checked, and one that is
+  malformed or of a kind outside the list is an error;
+- a version after `@` is set aside before the id is resolved.
 
 ### 7.4 Scope
 
@@ -1597,7 +1608,7 @@ export, MCP's `lint` `rules[].name`) are the manifest's, which keep the model's 
 |---|---|
 | 1 | **Flows keep up.** P's flow-continuity is `ok` (P.9). |
 | 2 | **Synced SKUs mapped.** Every SKU a feed brought in maps to a P unit or is excluded; unverifiable while one does not. |
-| 3 | **Offerings priced.** Every offering has a price or `none`, and every price-book rate in force agrees with it: the same model and unit, and the same value, or a value inside the price's band. A rate outside its `since` and `until` is not read. A rate in force only between two dates, beside a standing rate for the same offering, is a promotion and is not compared. |
+| 3 | **Offerings priced.** Every offering has a price or `none`, and every price-book rate in force agrees with it: the same model and unit, and the same value, or a value inside the price's band. A rate outside its `since` and `until` is not read. A rate in force only between two dates, beside a standing rate for the same offering, is a promotion and is not compared. A rate that names an offering is compared with that offering's price. In a list, a rate that names a product or a service of the tree is compared with that item's price, and a rate keyed by a SKU alone with the price of the item its mapping row sends it to, where that price is in the rate's unit. A rate with nothing in P to compare is counted and said. A multiplier (chapter M) is not compared with the offering's price: each priced rate of its book must be that share of the rate a list gives the same thing. |
 | 6 | **Employed persons assigned.** Every active person of an employment kind holds at least one current assignment, to a position that exists. |
 | 7 | **Claims evidenced.** Partial, contested or unsupported evidence is a finding. |
 | 9 | **Nothing stale.** No wheel fact is stale (5.4): no item marked stale or past its `max-age`, no active feed never pulled or overdue, no scheduled grant overdue. Aging and undated facts are a finding. |
@@ -2129,6 +2140,15 @@ which was corrected.
     grant's `ttl` and `every` (2.2); the attestation's `modules`, the signed and the unsigned (section 10).
 14. **Words.** *Hub* and *wheel* are the two layers. *Half-life*, *cadence*, *span*, *period*, *dated record*,
     *limit*, *wheel alert* and *watermark* are used as sections 5 and 10 define them. *Checks* covers the rules.
+15. **A multiplier** (chapter M; rule 3, 9.3). A price-book rate whose `model` is `multiplier`, in the unit
+    `share-of-list`, is the share of the list price its book charges. Rule 3 holds each priced rate of that book to
+    that share of the list's rate.
+16. **What rule 3 compares** (chapter M; 9.3). A rate with no dates takes its book's, when the book carries both. In
+    a list, a rate that names a product or a service, and a rate keyed by a SKU alone, are compared with the price
+    the tree gives that item. The reference implementation did so, and this text had not said it.
+17. **What the reference implementation writes and this text had not stated**: `provenance.updated-at` (4.3);
+    `peak` on a `C:event` (chapter C); a reference to an outsider by its kind, `ext:<kind>/<slug>`, and a version
+    after `@` on any reference (3.3, 7.1, 7.3).
 
 **Edition 0.9.2 · 2026-12-03.** No change of substance: the edition moves with the suite, and `comprise/1` is as it was.
 
