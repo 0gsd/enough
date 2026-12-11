@@ -820,6 +820,34 @@ def pshort_program(density: str) -> str:
             f"  give {density}: entail f as {density}\nend\n")
 
 
+#: The two lines of the shipped program that the job runs otherwise (0.9.3), and what it runs in their place.
+STUDENT_LINE = "  give student: entail f as student                -- each term defined, one reading for each stage\n"
+EVERYONE_LINE = ("  give everyone: entail f as everyone              -- the teaching order, the reduction first, one "
+                 "worked example\n")
+SHOWN_LINES = ("  let s = entail f as student                      -- each term defined, one reading for each stage\n"
+               "  give everyone: entail f as everyone with s       -- the teaching order, the reduction first, one "
+               "worked example;\n"
+               "                                                   -- shown the student pshort, for its order and "
+               "emphasis\n"
+               "  give student: s\n")
+
+
+def pshorts_program() -> str:
+    """The program the three pshorts run: `entail-pshort.thym` with the pshort for everyone shown the student
+    pshort (`entail f as everyone with s`; the owner's ruling of 2026-12-10 on FR-1). The shipped file is the
+    text's block byte for byte (Thym 20.13), and the text is edited only at cosmoes.org: until its block takes the
+    lines, the job writes them here. The day the shipped file holds them, this returns the file as it is. The
+    student pshort is given last so that the three requests keep their numbers, and with them every recorded
+    answer its name."""
+    text = program_path(PSHORT_FILE).read_text(encoding="utf-8")
+    if "entail f as everyone with " in text:
+        return text
+    if STUDENT_LINE + EVERYONE_LINE not in text:
+        raise BuildError(f"{PSHORT_FILE} is not the program the job knows: it entails for a student and then for "
+                         "everyone", 500)
+    return text.replace(STUDENT_LINE + EVERYONE_LINE, SHOWN_LINES)
+
+
 def run_entail(project_dir: Path, fab: Path, *, density: str | None = None, mode: str, why: str = "",
                route: str = "local", model: str | None = None, calls: int | None = None,
                llm_url: str | None = None, runtime: Runtime | None = None, complete: Callable | None = None,
@@ -847,8 +875,9 @@ def run_entail(project_dir: Path, fab: Path, *, density: str | None = None, mode
             if above.is_file():
                 _head.stamp_parts(above)
     if density is None:
-        prog: Any = program_path(PSHORT_FILE)
-        checked, source, names = _fj._checked(prog), prog, list(DENSITIES)
+        source = pshorts_program()
+        prog: Any = source
+        checked, names = _fj._checked(None, source), list(DENSITIES)
     else:
         source = pshort_program(density)
         checked, prog, names = _fj._checked(None, source), source, [density]

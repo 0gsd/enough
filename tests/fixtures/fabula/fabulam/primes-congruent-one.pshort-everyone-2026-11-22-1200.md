@@ -26,4 +26,4 @@ The file's text holds no `sorry` and declares no axiom of its own. It was read h
 
 Left open: the method reaches only the remainder one; for other remainders sharing no factor with k it says nothing. [C:statement/Nat.infinite_setOfPred_prime_modEq_one]
 
-*a pshort of primes-congruent-one.fabulam.cosm, at everyone, entailed apart on 2026-11-22 by blind-entailer*
+*a pshort of primes-congruent-one.fabulam.cosm, at everyone, entailed apart on 2026-11-22 by blind-entailer; shown the student pshort for order and emphasis*

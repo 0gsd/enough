@@ -103,8 +103,14 @@ def test_the_fixture_passes_every_check_and_says_nothing_of_a_machine_check():
         assert "it is not a proof" in low and "whether lean accepts it is not known here" in low
         for word in P.CHECK_WORDS:
             assert word not in low, (s["path"], word)
-        v = short_value(text, fabula=fab, order="told", density=s["density"],
-                        requests=[{"items": P.pshort_view(cat, items)[0], "density": s["density"]}])
+        sent = {"items": P.pshort_view(cat, items)[0], "density": s["density"]}
+        if s["density"] == "everyone":                          # 0.9.3: it is shown the student pshort, and says so
+            student = Value("short", (FIX / pshort_name("student")).read_text(encoding="utf-8"))
+            sent["student"] = P.shown_body(student, cat, fab, "everyone")
+            assert text.rstrip().endswith(f"by blind-entailer; {P.SHOWN_STUDENT}*")
+        else:
+            assert P.SHOWN_STUDENT not in text
+        v = short_value(text, fabula=fab, order="told", density=s["density"], requests=[sent])
         for name in C_CHECKS:
             ok, why = C.verdict(name, v, {"f": fab}, {"modifiers": {"as": s["density"]}}, {"name": "entail"}, ctx)
             assert ok, f"{s['path']}: {name}: {why}"

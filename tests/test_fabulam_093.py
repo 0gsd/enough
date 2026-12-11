@@ -503,3 +503,114 @@ def test_the_part_of_an_archive_item_claims_nothing_the_head_does_not_hold(tmp_p
     it = P.part_of_item("Lib", ["Lib.Deep"], ["Lib/A.lean"], 2, "Lib")
     assert it["says"].endswith("Those modules were not read, and what the proof takes from them was not followed "
                                "into them.") and "leans on" not in it["says"]
+
+
+# ---------------------------------------------------------------------------
+# The owner's rulings of 2026-12-10: the pshort for everyone is shown the student pshort; `part-told`
+# ---------------------------------------------------------------------------
+
+FIX = Path(__file__).resolve().parent / "fixtures" / "fabula" / "fabulam"
+FIX_FAB = FIX / "primes-congruent-one.fabulam.cosm"
+
+
+def _fix_pshort(density: str) -> str:
+    return (FIX / f"primes-congruent-one.pshort-{density}-2026-11-22-1200.md").read_text(encoding="utf-8")
+
+
+def _ctx() -> SimpleNamespace:
+    return SimpleNamespace(engines={**H.engines(feed=None), **RE.engines()}, now=NOW, coprocessor=None)
+
+
+def test_the_pshort_for_everyone_is_shown_the_student_pshort_and_its_footer_says_so():
+    from enough.thym.values import read_value
+    fab = read_value(FIX_FAB, "fabula")
+    cat, items = P._fabulam(fab, "a fabulam")
+    student = Value("short", _fix_pshort("student"))
+    body = P.shown_body(student, cat, fab, "everyone")
+    # the body alone: no line that rules write goes into the request
+    assert body and not body.startswith("#") and "A pshort of" not in body and "entailed apart" not in body
+    assert body.split("\n\n")[0] == P.pshort_parts(student.text())["body"][0]
+    req = P.entail_pshort(_ctx(), fab, "everyone", **{"with": student})
+    assert req.inputs["student"].text() == body and P.request_chars(req.inputs) <= P.REQUEST_CHARS
+    assert "student" not in P.entail_pshort(_ctx(), fab, "everyone").inputs        # alone, it is shown none
+    # the request says what the student pshort is for, and only when it is there
+    shown = FP.pshort_messages({}, {k: v.text() for k, v in req.inputs.items()})[-1]["content"]
+    assert FP.PSHORT_SHOWN in shown and body in shown and "cite nothing to it" in FP.PSHORT_SHOWN
+    alone = FP.pshort_messages({}, {k: v.text() for k, v in req.inputs.items() if k != "student"})[-1]["content"]
+    assert FP.PSHORT_SHOWN not in alone
+    # only everyone is shown one, and only the student pshort of the same fabulam
+    for density in ("expert", "student"):
+        with pytest.raises(Exception, match="only the pshort for everyone is shown another"):
+            P.entail_pshort(_ctx(), fab, density, **{"with": student})
+    for other in (Value("short", _fix_pshort("expert")), Value("short", "Some words.\n"),
+                  Value("short", _fix_pshort("student").replace("primes-congruent-one.fabulam.cosm", "x.fabulam.cosm"))):
+        with pytest.raises(Exception, match="takes the student pshort of primes-congruent-one.fabulam.cosm"):
+            P.entail_pshort(_ctx(), fab, "everyone", **{"with": other})
+    # the view is held shorter by what the student pshort takes of the request
+    full, _l = P.pshort_view(cat, items)
+    assert P.pshort_view(cat, items, room=len(full) // 2)[1] != []
+    # the footer: the clause stands before what was left out, and the footer's check holds it to what was sent
+    foot = P.pshort_footer(cat, fab, "everyone", "2026-12-10", "m", ["the bookkeeping lemmas"], shown=True)
+    assert foot == ("*a pshort of primes-congruent-one.fabulam.cosm, at everyone, entailed apart on 2026-12-10 by m; "
+                    "shown the student pshort for order and emphasis; left out for length: the bookkeeping lemmas*")
+    assert P._FOOT.match(foot).group("shown") and not P._FOOT.match(_fix_pshort("student").strip().split("\n")[-1]
+                                                                 ).group("shown")
+    text = _fix_pshort("everyone")
+    assert text.rstrip().endswith(f"; {P.SHOWN_STUDENT}*")
+
+    def footer(text: str, sent: dict, density: str = "everyone") -> tuple[bool, str]:
+        v = P.short_value(text, fabula=fab, order="told", density=density, requests=[sent])
+        return C.verdict("footer", v, {"f": fab}, {"modifiers": {"as": density}}, {"name": "entail"},
+                         SimpleNamespace(engines={}, now=dt.datetime(2026, 11, 22, 12, 0, tzinfo=dt.timezone.utc),
+                                         coprocessor=None))
+    view = {"items": P.pshort_view(cat, items)[0]}
+    assert footer(text, {**view, "student": body}) == (True, "")
+    ok, why = footer(text, view)
+    assert not ok and why == "the footer says the student pshort was shown, and no request carried it"
+    ok, why = footer(text.replace(f"; {P.SHOWN_STUDENT}", ""), {**view, "student": body})
+    assert not ok and why == "the request was shown the student pshort and the footer does not say so"
+    # `apart` reads what was shown as it reads the items: a student pshort that carried lines would be refused
+    v = P.short_value(text, fabula=fab, order="told", density="everyone",
+                      requests=[{**view, "student": body + "\nlines: 12-14\n"}])
+    ok, why = C.verdict("apart", v, {"f": fab}, {"modifiers": {"as": "everyone"}}, {"name": "entail"}, _ctx())
+    assert not ok and why == "the request's student carries a span or lines"
+
+
+def test_the_job_runs_the_shown_program_until_the_texts_block_holds_it():
+    from enough import fabulac_job as fj
+    from enough.thym import Refusal
+    shipped = J.program_path(J.PSHORT_FILE).read_text(encoding="utf-8")
+    prog = J.pshorts_program()
+    assert not isinstance(fj._checked(None, prog), Refusal)
+    if "entail f as everyone with " in shipped:             # the day the text's block is synced, the file is run
+        assert prog == shipped
+        return
+    assert prog == shipped.replace(J.STUDENT_LINE + J.EVERYONE_LINE, J.SHOWN_LINES) and prog != shipped
+    gives = [ln.strip().split("  ")[0] for ln in prog.splitlines() if ln.strip().startswith(("give ", "let "))]
+    # the student pshort is given last: the three requests keep their numbers, and a recorded answer its name
+    assert gives == ["give expert: entail f as expert", "let s = entail f as student",
+                     "give everyone: entail f as everyone with s", "give student: s"]
+
+
+def test_a_pshort_of_a_part_of_an_archive_says_that_it_tells_a_part():
+    from enough.thym import contracts as ct
+    from enough.thym import declarations as dc
+    assert "part-told" in ct.AHEAD and "part-told" in C.CHECKS.names()      # ahead of the text's table (R6 pending)
+    decl = dc.load()["entail"].view(1)
+    for density in P.DENSITIES:
+        assert "part-told" in dc.chosen(decl, as_word=density)["contract"]
+    doc = mc.yaml_load(FIX_FAB.read_text(encoding="utf-8"))
+    part = P.part_of_item("Mathlib", ["Mathlib.NumberTheory.Deep"], ["PrimesCongruentOne.lean"], 1, "Mathlib")
+    whole, slice_ = Value("fabula", doc), Value("fabula", {**doc, "nodes": doc["nodes"] + [part]})
+    text = _fix_pshort("expert")
+
+    def told(fab: Value, text: str) -> tuple[bool, str]:
+        v = P.short_value(text, fabula=fab, order="told", density="expert")
+        return C.verdict("part-told", v, {"f": fab}, {"modifiers": {"as": "expert"}}, {"name": "entail"}, _ctx())
+    assert told(whole, text) == (True, "")                  # a fabulam that is no part asks nothing
+    ok, why = told(slice_, text)
+    assert not ok and why == ("the fabulam tells a part of a larger archive and the pshort does not say so: cite "
+                              "P:assumption/part-of-an-archive where it says what was read")
+    foot = text.rstrip().split("\n")[-1]
+    said = text.replace(foot, f"The file read is a part of a larger archive. [{P.PART_OF_ID}]\n\n{foot}")
+    assert told(slice_, said) == (True, "")
