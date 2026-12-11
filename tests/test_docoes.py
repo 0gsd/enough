@@ -648,9 +648,10 @@ def test_the_three_minicosm_specifications_enumerate(built):
     # 0.8: Thym 20.10-20.12 and its Changes entry (16 items); Ascribe's and Comprise OES's 0.8.0 entries (4 and 2)
     # 0.9: Thym 20.13 (the fabulam and its pshorts) and its Changes entry (5 items)
     # 0.9.2: Ascribe's and Comprise OES's entries say no change of substance (1 each), as at 0.9.0
+    # 0.9.3: Comprise OES states the hub and the wheel and comprise-paratype/1 (sections 5.1-5.5, 11.4.1; its Changes entry, 14 items)
     for slug, counts in (("thym", {"section": 116, "term": 21, "example": 1, "decision": 77}),
                          ("ascribe", {"section": 55, "term": 24, "example": 1, "decision": 37}),
-                         ("comprise-oes", {"section": 99, "term": 15, "example": 0, "decision": 36})):
+                         ("comprise-oes", {"section": 106, "term": 25, "example": 0, "decision": 50})):
         vol = built["vols"][(slug, "en")]
         assert vol.refused is None and vol.id == f"doc/{slug}"
         got = Counter(it.data.get("type") for it in vol.items.values())

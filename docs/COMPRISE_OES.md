@@ -3,12 +3,17 @@
 *Edition 0.9.2 · revised 2026-12-03 · cosmoes.org home: https://comprise.cosmoes.org/*
 
 *This edition describes the `comprise/1` MiniCOSM: a catalog declaring `oes: comprise/1`, with P files headed
-`cosm: 0.3`, the isotype `comprise-isotype/0`, the outside chart `comprise-paratype/0`, the backup `comprise-bundle/0`,
-and the sealed package as a `thym/1` package.*
+`cosm: 0.3`, the isotype `comprise-isotype/0`, the outside chart `comprise-paratype/0` and its automated form
+`comprise-paratype/1`, the backup `comprise-bundle/0`, and the sealed package as a `thym/1` package.*
 
 Comprise OES is the MiniCOSM for companies: the format of a Holotype, one company described in plain-text `.cosm` files
 that are at once a file system and a relational database. Every part of the company the format knows (its legal bodies,
 roles, markets, products, representations, inventories, systems and people) has a place in both readings.
+
+Every part also lies in one of two layers. The **hub** is the company's structure: who it is, how it is governed, what
+it offers and why, who it serves, what it runs on. It changes rarely, and it can be checked and signed on its own. The
+**wheel** is everything that turns around the hub: money, stock, prices, seats and feeds. It is expected to move, and
+it is judged by how current it is, never by whether it stands still (section 5.1).
 
 A MiniCOSM is a domain's OES with a specification of its own, and there are two: Comprise OES, for companies, and
 Ascribe, for a person. Both are written in MacroCOSM OES (https://macro.cosmoes.org/), an OES: the shared grammar and its
@@ -63,7 +68,7 @@ ids, files and paths.
 | item | node | `<Module>:<kind>/<slug>` |
 | kind | type | `type:` |
 | open question | pending | `{pending: "…"}` |
-| checks | lint, equilibrium rules | `python -m core lint` |
+| checks | lint, the rules | `python -m core lint` |
 | saved version, signed version | snapshot, attestation | `snapshots/<stamp>/` |
 | the local database | store | `store.sqlite` |
 | export for agents | pack | `CONTEXT.md` |
@@ -72,13 +77,14 @@ ids, files and paths.
 checks do not enforce.
 
 **Sources.** The rules here were drawn from Comprise, the reference implementation (its schema: kinds, references,
-closed lists and the id grammar; its loading and resolution; its paths; its checks, the envelope and the fourteen rules;
+closed lists and the id grammar; its loading and resolution; its paths; its checks, the envelope and the rules;
 the product-tree tooling behind chapter P's checks; its public projection), from the Comprise model document, and from
 COSM 0.3, the earlier specification of the product tree, which this text supersedes and whose nine aspects survive as
 P.3. The machine-readable form of everything here that a program needs is the MiniCOSM's manifest,
 `comprise-oes.manifest.cosm`: a `.cosm` file outside every Holotype, which a Holotype never embeds, since it names its
 MiniCOSM by the declaration alone (2.3). The manifest's fields per kind are the reference fields of section 5, exactly,
-plus the fields a check reads; every other field is open. The word *manifest* has two senses in Comprise: this
+plus the fields a check reads; every other field is open. It also gives each kind its layer, and the fields of a kind
+that lie in the other one (5.1). The word *manifest* has two senses in Comprise: this
 declaration of a language, and the hash list of a saved version, a backup or a published atom; they never meet on
 screen.
 
@@ -102,7 +108,9 @@ A Holotype is a file system that is also a relational database. Every part of Co
 | relationship (*bond*) | a link between two concerns' folders, with its own attributes | a join row with columns (bases, dates, sources) | relationship | 3.2 |
 | outside organization (*stub*) | a mount point for something outside the volume | a foreign table | outside organization | 3.3 |
 | open question (*pending*) | a placeholder entry, with who must fill it | NULL with a reason and an owner | open question | 8 |
-| checks (lint, the fourteen rules) | `fsck`, the file system check | constraints | checks | 9 |
+| the hub | the layout and the files that are rarely rewritten | the dimension tables: what the facts are about | (Details) | 5.1 |
+| the wheel | the files and tables rewritten on a cadence | the fact tables: dated measures and what a sync brings | (Details) | 5.1 |
+| checks (lint, the fifteen rules) | `fsck`, the file system check | constraints | checks | 9 |
 | saved version (*snapshot*) | a snapshot of the volume | a point-in-time copy | saved version | 10 |
 | signed version (*attestation*) | a signed snapshot | a signed checkpoint | signed version | 10 |
 | the local database (*store*) | the volume's index (what Spotlight keeps), plus a sealed vault for people | materialized indexes; the people tables, sealed | the local database | 2.8 |
@@ -167,7 +175,7 @@ One YAML mapping. Its keys:
 | `sources` | every source an item outside P cites: `{id, page, url, supports, date}` | the checks (`source-undeclared`) |
 | `sessions` | the dialectic's sessions: one `D:session` record per elicitation sitting (section 8) | the pages |
 | `attestations` | the signed versions on record | versions |
-| `grants` | scoped, time-limited permissions for an agent to read: `net-scan`, `reflections`, `system-scan`, `directory`, `accounting`, `mcp`, `vendor` | scans, feeds, rule 9 |
+| `grants` | scoped, time-limited permissions for an agent to read: `net-scan`, `reflections`, `system-scan`, `directory`, `accounting`, `mcp`, `vendor`. A grant may carry `ttl`, how long it lasts, and `every`, how often it runs: both spans (5.3) | scans, feeds, rule 9 |
 | `groups` | named sets of concerns (*atom groups*), usable as a relationship's end | rule 8 |
 | `limits` | thresholds for findings, e.g. `roles-per-person` (default 3) | rule 13 |
 | `store-key` | where the key that seals the people tables is kept: `{keychain: <service>}`, a name, never the key | the local database |
@@ -294,7 +302,7 @@ id.
 
 A **relationship** is a typed, dated, sourced tie between two concerns, or between a concern and an outside
 organization, a group or a vendor-published atom. It is an item of kind `C:bond`. Holding structures, licences, supply,
-regulation and franchising are all relationships. The rules named below are the fourteen of section 9.3. From the
+regulation and franchising are all relationships. The rules named below are those of section 9.3. From the
 Mozilla sample Holotype, built from public sources, abridged:
 
 ```yaml
@@ -324,6 +332,11 @@ Mozilla sample Holotype, built from public sources, abridged:
 | `inherits` | what flows along it: rules, principles, vocabulary, policies, systems | not checked |
 | `template`, `instances` | a class of relationships ("31 franchisees") | rule 14 |
 | `terms`, `since`, `until`, `status` | as the envelope | |
+
+**Its layers.** A relationship is of the hub: that it exists, its ends, its kinds, its dates, its control, its
+accounting basis, its scope and the contract behind it are structure. Its shares (`economic`, `voting`, `nci`), its
+`terms` and its `instances` turn on the wheel (5.1): a share that moves is a wheel fact, and one still open never
+keeps the structure from being signed.
 
 **Kinds:** owns · controls · licenses · operates · makes-for · distributes-for · supplies · franchises · funds ·
 guarantees · shares-services-with · succeeded · affiliated · competes-with · member-of · hosts · manages · commits ·
@@ -388,7 +401,7 @@ Every item carries the same envelope: the system columns of every table. Outside
 | `since`, `until` | dates; no `until` means active | |
 | `status` | `active` · `dormant` · `planned` · `retired` | error otherwise |
 | `visibility` | `public` · `internal` · `restricted` | error otherwise (4.2) |
-| `provenance` | `{mode, sources, confidence, state}`, plus `synced-from`, `synced-at`, `max-age` for synced items | error when missing or malformed (4.3) |
+| `provenance` | `{mode, sources, confidence, state}`, plus `synced-from`, `synced-at`, `max-age` for synced items, and `reviewed-at`, `review-every` for what a person keeps | error when missing or malformed (4.3) |
 | `pending` | an open question about the whole item | section 8 |
 | `links` | typed links `{rel, to}` or ids | as references |
 | `mattering` | why it matters, and to whom (chapter P.3.9) | |
@@ -404,11 +417,16 @@ The envelope's reference fields are `owner`, `at`, `attributed-to`, `counterpart
 other field is the kind's own (section 5). Unknown fields are allowed, and a reader must keep what it does not
 understand.
 
+The envelope takes its item's layer (5.1), with three exceptions that are the wheel's on every item: `series`,
+`instances`, and what dates a fact inside `provenance` (`synced-at`, `max-age`, `reviewed-at`, `review-every`, and the
+state `stale`).
+
 ### 4.1 P is different
 
 Items in P (chapter P) carry COSM's identity instead: `confidence` and `sources` at the top level rather than a
 `provenance` block, `owner` required (P's `identity-min`), `consensus` optional, and `kind` on the brand. Their sources
-must be declared in the catalog's `sources:` or a P `doc.cosm` `sources:` (a warning otherwise). P's own checks (P.9)
+must be declared in the catalog's `sources:` or a P `doc.cosm` `sources:` (a warning otherwise). `reviewed-at` and
+`review-every` sit at the top level too (P.3.1). P's own checks (P.9)
 check the rest of a P item's identity and its visibility. The envelope's `status` list and its reference fields are not
 checked on P items; instead every id-like string in a P item that points outside P must resolve (P.5.2).
 
@@ -435,11 +453,16 @@ Sources or it didn't happen.
 | `mode` | dialectic · net-scan · system-scan · integration · structured-intake · manual · derived · asserted · archetype · catalogue · directory · accounting | error otherwise |
 | `sources` | a non-empty list of source ids declared in the catalog or a P doc | error when empty; warning when undeclared |
 | `confidence` | a number from 0 to 1 | error otherwise |
-| `state` | `known` (default) · `pending` · `not-disclosed` · `stale` | error otherwise; `stale` makes the module unverifiable (rule 9) |
+| `state` | `known` (default) · `pending` · `not-disclosed` · `stale` | error otherwise; `stale` is the wheel's matter (rule 9, 5.4) |
 | `synced-from` | the `I:feed` an `integration` item came from | warning when missing |
-| `synced-at`, `max-age` | when it was synced, and how old it may get (`30d`, `12h`, `2w`, `3m`) | rule 9 |
+| `synced-at`, `max-age` | when it was synced, and how old it may get: a span (`30d`, `12h`, `2w`, `3m`; 5.3) | error when malformed; rule 9 |
+| `reviewed-at`, `review-every` | when a person last wrote or confirmed it, and how often it is to be looked at again: a span | error when malformed; rule 9 |
 
 `not-disclosed` is a fact, not a question: the subject declined to say.
+
+The last two rows are how a fact ages (5.4). They are the wheel's on every item, a hub item included: how current a
+record is never bears on whether the structure holds. On an item with fields in both layers they date its wheel
+fields.
 
 ---
 
@@ -452,59 +475,197 @@ empty, or `module: none` with a reason.
 The reference fields below are normative, exactly as listed. A dotted field (`rows.sku`) walks into lists and mappings:
 the `sku` of every row.
 
+### 5.1 The two layers: the hub and the wheel
+
+Every kind, and every field, lies in one of two layers.
+
+- **The hub** is the structure: the legal bodies and how they are tied and governed, the roles and seats, the
+  audiences and channels, the product tree and what each part is for, what the concern says of itself, what it stocks
+  and maps, the systems it runs on. The hub is protected: it changes by a person's deliberate edit, it is checked for
+  whether it holds together (9.3), and it can be signed on its own (section 10).
+- **The wheel** is what turns around the hub: money, shares and terms, prices, stock and listings, rates and
+  capacity, measurements, dated events, what a feed brings, who sits in which seat. The wheel is expected to move. It
+  is never asked to balance or to stand still; it is asked how current it is (5.4), whether its flows keep up
+  (P.9) and whether it stays inside the limits the hub sets (5.5).
+
+**How a field is placed.** Each kind has a layer, given in the *Layer* column of its chapter below. A field takes its
+kind's layer unless that column names it for the other one: `hub; wheel: terms, until` is a hub kind whose `terms` and
+`until` turn. A field the text does not name, an unknown field included, takes its kind's layer. The envelope takes
+its item's layer, with the exceptions of section 4. In P the placing is by aspect (P.3).
+
+**Dated records.** Some wheel kinds are written once and never renewed: a filing, an event, a decision, a release, a
+reflection, a finance for its period. Each is true as of its date. The *Layer* column marks them *wheel, dated*; they
+do not age (5.4).
+
+**Outside the kinds.**
+
+| Where | Hub | Wheel |
+|---|---|---|
+| the catalog (2.2) | `oes`, `id`, `name`, `summary`, `sample`, `alignment`, `atoms`, `perspective`, `sources`, `groups`, `limits`, `store-key` | `grants`, `sessions`, `attestations`: records of what was allowed, asked and signed |
+| the local database (2.8) | nothing: its derived tables are rebuilt from the files | the people, the series, feed runs, synced SKUs, listings, levels and drift, scan runs. Logins, invites, tokens, keys and the audit are the install's own records and belong to neither layer |
+| `feeds/`, `scans/`, `bindings/`, `reports/` (2.7) | | what sources brought in: the wheel's working files, outside the model |
+
+### 5.2 How the layers are coupled
+
+Four rules.
+
+1. **The hub owns the wheel.** Every wheel item has an owner that is a role of the hub, and what it is of, by, for or
+   about (its reference fields) resolves to an item of the hub, or to a wheel item that does. Nothing turns that is
+   attached to nothing. A hub field may name a wheel item (a substrate's `assets`, a SKU's price book): the reference
+   must resolve, as every reference must (section 7), and nothing else about the wheel item bears on the hub.
+2. **The hub constrains the wheel.** A rule, a policy, a contract, a relationship's accounting basis and a flow's two
+   ends are limits the hub sets. When a wheel fact breaks one (a price book that disagrees with an offering, a
+   finance that consolidates a concern held at cost, a measure past a rule's limit), a wheel rule fails. A failed
+   wheel rule is a **wheel alert**: it is shown and counted, it is never an error, and it never keeps the hub from
+   being signed.
+3. **The wheel measures the hub.** Usage, orders, levels, series and finance are the measurements of what the hub
+   declares: a flow's `series` (P.3.2), a limit's `metric` (5.5), a claim's `evidence` (chapter R). A measurement
+   is set beside the declaration and never rewrites it: only a person changes the hub.
+4. **Signing is layered.** The checks give one verdict for each layer (9.4). The hub can be signed whenever the
+   structure holds, whatever the wheel's state; a signed version records the wheel as it stood, with its status and
+   its freshness watermark (section 10).
+
+An **error** is of neither layer: a file that does not load, an id or a value that is malformed, a reference that
+names nothing (9.2). While a Holotype has an error it is not ok, and nothing of it can be signed.
+
+### 5.3 Cadence
+
+Every wheel fact that is renewed has a **cadence**: how often it is expected to be renewed.
+
+| The fact | Its cadence is stated by |
+|---|---|
+| a feed, and every item it syncs | the feed's `every` (chapter I) |
+| a grant that runs on a schedule | the grant's `every` (2.2) |
+| an item, or the wheel fields of an item, that a person keeps | `provenance.review-every`; in P, `review-every` (4.3, P.3.1) |
+| a dated record | nothing: it has no cadence (5.1) |
+
+**Spans.** A cadence, and every other length of time in a Holotype (`every`, `max-age`, `review-every`, `window`,
+`grace`, a grant's `ttl`), is a **span**: a whole number and a unit, `h` (hours), `d` (days), `w` (weeks), `m`
+(months), `q` (quarters) or `y` (years). A bare number is days. `12h`, `30d`, `2w`, `3m`, `1q`. Added to a date, a
+month, a quarter and a year are calendar spans (one month after 31 January is the last day of February). An age is
+measured in time, to the hour, never rounded to whole days.
+
+**Periods.** A stretch of the calendar is written as a **period**: a day `2026-10-17`, an ISO week `2026-W42`, a month
+`2026-10`, a quarter `2026-Q4`, a year `2026`. A series is bucketed by period, a finance is for a period, and an
+isotype's epoch is one (11.3).
+
+One grammar of spans and one of periods serve feeds, grants, reviews, flows, limits, series, finance and the isotype.
+
+### 5.4 Half-life
+
+A wheel fact ages. Its **half-life** is the span it stays fresh after it was last renewed, and it grades the fact
+into one of three states:
+
+| State | The fact is | The checks (rule 9) |
+|---|---|---|
+| **fresh** | no older than one half-life | pass |
+| **aging** | older than one half-life, and not yet stale | a finding: it is listed, and nothing is refused |
+| **stale** | older than its `max-age`; with no `max-age`, older than two half-lives; or marked `provenance.state: stale` | unverifiable: what is stale cannot be vouched for |
+
+- **Its age** is the time since it was last renewed: `provenance.synced-at` for a synced item, the end of its last
+  run for a feed or a scheduled grant, `provenance.reviewed-at` (in P, `reviewed-at`) for what a person keeps.
+- **Its half-life** is its cadence (5.3). A fact with a `max-age` and no cadence has half its `max-age`.
+- **`max-age` keeps its meaning**: how old a fact may get. Past it the fact is stale, as before; the half-life adds
+  the earlier, quieter state.
+- **Hand-kept facts age too.** A price book, a rate, a contract's terms or a cap table that a person keeps carries
+  `review-every`, and `reviewed-at` moves when a person writes or confirms it. A writer must set `reviewed-at` when it
+  writes a wheel fact (13.2).
+- **Undated.** A renewed wheel fact with no date to age from, or no cadence and no `max-age`, is *undated*: it can be
+  neither fresh nor stale. Rule 9 lists the undated as a finding, so that nothing stays green forever unseen.
+- **Dated records do not age** (5.1), and neither does the hub. A hub item that was synced may carry `synced-at` and
+  `max-age`; its age is then the wheel's matter (4.3), and a stale one is listed by rule 9 and refuses nothing of the
+  hub.
+
+### 5.5 Limits: `params`
+
+A rule of P (P.3.4), a `C:policy` and a `C:contract` may carry `params`: the rule's numbers and dates, written so
+that a check can read them. The words of the rule stay in the hub; its `params` turn on the wheel, so a limit can be
+moved, or dated, without reopening the structure. `params` is one mapping, or a list of them:
+
+| Key | Holds |
+|---|---|
+| `metric` | what is measured: the id of an `I:series`, `I:usage-stat`, `I:order-stat` or `I:capacity`; or a field of an item, written `<id>#<field path>` (6.4.6); or a few plain words, when nothing measures it yet |
+| `op` | `<=` · `>=` · `==` · `between` · `max-age` · `before` |
+| `value` | a number for `<=`, `>=` and `==`; a span for `max-age`; a date for `before` |
+| `band` | `[low, high]`, with `between` |
+| `unit` | the unit of `value` or `band` (P.3.2) |
+| `window` | the span the metric is taken over. Absent: its latest point |
+| `since`, `until` | the dates the limit is in force between. Absent: always |
+| `grace` | a span: how long the metric may stay outside the limit before that is an alert |
+
+```yaml
+- must: "O:role/Support-Lead answer every ticket within 1 business day"
+  params: {metric: time to a first answer, op: '<=', value: 1, unit: business-day, window: 1m, grace: 7d}
+```
+
+The rule is Meadow's; its metric is in plain words because nothing in Meadow measures it yet.
+
+A `params` that is not one of these shapes is an error (`params`, 9.2). Rule 15 reads the rest (9.3):
+
+- A metric that is a series is read as its unit says: a unit with a span (`orders/month`) is the sum of its points
+  over the window, brought to that span; a unit without one (a level, a share) is its latest point in the window.
+- `max-age` holds while the metric's age (5.4) is no more than `value`. `before` holds while a date field is earlier
+  than `value`.
+- A limit holds, or it is outside. Outside for longer than its `grace` is a wheel alert; outside within its `grace`
+  is a finding.
+- A limit whose metric is plain words, or whose series has no points in the window, is *unmeasured*: a finding. A
+  metric that is an open question makes the rule unverifiable.
+- Two limits in force at the same time on the same metric, for the same actor, that no value can satisfy together
+  (`<= 10` beside `>= 20`) are a wheel alert.
+
 ### Chapter C · Corporation
 
 *The legal body: ownership, contracts, filings, money.* The shell, whatever its legal form.
 
-| Kind | Holds | References | Also checked |
-|---|---|---|---|
-| `entity` | a legal shell. Several per concern; one is the anchor (`anchor: true`), the corporation behind the brand. `form`: corporation · llc · llp · partnership · sole-proprietor · nonprofit · cooperative · trust · foundation · public-body · dao · unincorporated · none. `roles[]`, `jurisdiction`, `global-id`, `domains` | `natural-person` (restricted) | rule 14 |
-| `bond` | a relationship (3.2) | `from`, `to`, `contract`, `scope` | kinds, bases; rules 8, 11 |
-| `instrument` | a share class, note, option or other instrument and its holders | `holders.holder` | never public |
-| `captable` | who holds which instruments | `instruments` | never public |
-| `contract` | an agreement; `scope: template` plus instances for a standard form | `between`, `scope`, `guarantors` | |
-| `filing` | a return, a registration, an annual report | `entity` | |
-| `licence` | a regulator's permission: scope, geography, what it enables, conditions, cycle | `enables`, `regulator` | |
-| `certification` | a standard met, and who certified it | `issuer` | |
-| `charter` | articles, bylaws, a trust deed, an operating agreement, a constitution | `entity` | |
-| `asset` | equipment, property, a lease, cash in trust, securities, a fleet, a collection | `custodian`, `used-by`, `financed-by` | |
-| `segment` | a reporting rollup: its members are concerns or P items | `members` | |
-| `counterparty` | an outside organization (3.3) | `atom` | rules 8, 10 |
-| `policy` | a local source that rules cite (tip pool, refunds, comps) | | |
-| `ip` | marks, patents, copyrights, a likeness; `co-owners` | `co-owners` | |
-| `governance` | the board and its committees | `elected-by` | |
-| `finance` | figures for a period, `by` a concern, unit or segment, on a `basis` | `by` | rule 11; never public |
-| `event` | something the concern did; its coverage is an `R:reflection` | | |
-| `aim` | what the concern seeks from outside (`stance: seeking`) or is open to (`open`), with a `kind`: customers · partners · suppliers · distribution · technology · talent · capital · other | `prompted-by` | kind and stance required; `horizon` a date, a year or a few words |
+| Kind | Layer | Holds | References | Also checked |
+|---|---|---|---|---|
+| `entity` | hub | a legal shell. Several per concern; one is the anchor (`anchor: true`), the corporation behind the brand. `form`: corporation · llc · llp · partnership · sole-proprietor · nonprofit · cooperative · trust · foundation · public-body · dao · unincorporated · none. `roles[]`, `jurisdiction`, `global-id`, `domains` | `natural-person` (restricted) | rule 14 |
+| `bond` | hub; wheel: `economic`, `voting`, `nci`, `terms` | a relationship (3.2) | `from`, `to`, `contract`, `scope` | kinds, bases; rules 8, 11 |
+| `instrument` | wheel | a share class, note, option or other instrument and its holders | `holders.holder` | never public |
+| `captable` | wheel | who holds which instruments | `instruments` | never public |
+| `contract` | hub; wheel: `terms`, `until`, `guarantors`, `params` | an agreement; `scope: template` plus instances for a standard form; `params` for its numbers and dates (5.5) | `between`, `scope`, `guarantors` | rule 15 |
+| `filing` | wheel, dated | a return, a registration, an annual report | `entity` | |
+| `licence` | hub; wheel: `until`, `cycle`, `last-outcome` | a regulator's permission: scope, geography, what it enables, conditions, cycle | `enables`, `regulator` | |
+| `certification` | hub; wheel: `until`, `cycle`, `last-outcome` | a standard met, and who certified it | `issuer` | |
+| `charter` | hub | articles, bylaws, a trust deed, an operating agreement, a constitution | `entity` | |
+| `asset` | wheel | equipment, property, a lease, cash in trust, securities, a fleet, a collection | `custodian`, `used-by`, `financed-by` | |
+| `segment` | hub | a reporting rollup: its members are concerns or P items | `members` | |
+| `counterparty` | hub; wheel: `platform-terms` | an outside organization (3.3) | `atom` | rules 8, 10 |
+| `policy` | hub; wheel: `params` | a local source that rules cite (tip pool, refunds, comps); `params` for its numbers and dates (5.5) | | rule 15 |
+| `ip` | hub | marks, patents, copyrights, a likeness; `co-owners` | `co-owners` | |
+| `governance` | hub | the board and its committees | `elected-by` | |
+| `finance` | wheel, dated | figures for a period, `by` a concern, unit or segment, on a `basis` | `by` | rule 11; never public |
+| `event` | wheel, dated | something the concern did; its coverage is an `R:reflection` | | |
+| `aim` | hub; wheel: `horizon` | what the concern seeks from outside (`stance: seeking`) or is open to (`open`), with a `kind`: customers · partners · suppliers · distribution · technology · talent · capital · other | `prompted-by` | kind and stance required; `horizon` a date, a year or a few words |
 
 ### Chapter O · Organizations
 
 *Roles, teams, seats and who decides.* People appear in the files only as roles.
 
-| Kind | Holds | References | Also checked |
-|---|---|---|---|
-| `role` | a named position with duties, decision rights and an escalation path; `pool: true` when several people share it; `variance` for how it behaves. Its slug is often capitalized (`O:role/Founder`) | `governs`, `escalates-to` | rule 5: governs something, owns something, or is a pool |
-| `unit` | a team or division; `twin: P:suite/…` when it is also a line of what is sold; `covered-by` a bargaining contract | `twin`, `covered-by`, `parent` | |
-| `position` | a seat people sit in; `reports-to` one position, or `none` for the one at the top; `template` plus `instances` for many | `roles`, `primary`, `reports-to`, `dotted-to`, `unit` | rules 5, 12 (`requires-credential`) |
-| `chart` | an organization chart, from its root | `root` | |
-| `decision-right` | who may decide what | `holder`, `over` | |
-| `decision` | a vote, a resolution, a consent | `by`, `about` | |
+| Kind | Layer | Holds | References | Also checked |
+|---|---|---|---|---|
+| `role` | hub; wheel: `variance` | a named position with duties, decision rights and an escalation path; `pool: true` when several people share it; `variance` for how it behaves. Its slug is often capitalized (`O:role/Founder`) | `governs`, `escalates-to` | rule 5: governs something, owns something, or is a pool |
+| `unit` | hub; wheel: `covered-by` | a team or division; `twin: P:suite/…` when it is also a line of what is sold; `covered-by` a bargaining contract | `twin`, `covered-by`, `parent` | |
+| `position` | hub | a seat people sit in; `reports-to` one position, or `none` for the one at the top; `template` plus `instances` for many (how many is the wheel's, section 4) | `roles`, `primary`, `reports-to`, `dotted-to`, `unit` | rules 5, 12 (`requires-credential`) |
+| `chart` | hub | an organization chart, from its root | `root` | |
+| `decision-right` | hub | who may decide what | `holder`, `over` | |
+| `decision` | wheel, dated | a vote, a resolution, a consent | `by`, `about` | |
 
 ### Chapter M · Markets
 
 *Who it serves, through what, at what price.*
 
-| Kind | Holds | References | Also checked |
-|---|---|---|---|
-| `audience` | a kind of people served, funding or supplying: `relation[]` (customer · supplier · member · investor · voter · donor · student · franchisee · licensee · beneficiary · regulator), `side` (served · funding · supplying), `geography` | `served-by` | isotype markets |
-| `market` | a market by taxonomy (NAICS, NACE, ISIC, GICS, UNSPSC, HS, a product taxonomy, custom): `taxonomy`, `code` | | isotype markets |
-| `geography` | a region served or worked in | | isotype markets |
-| `channel` | how it sells: `counterparty` (required), `model` (sale · revshare · flat-licence · reseller), `seller` (self · counterparty), `tenders[]` | `tenders` | rule 10 |
-| `account` | a named revenue-side customer, sponsor or payer; should be restricted | `contract`, `channel`, `pricebook` | |
-| `competitor` | a competitor | | |
-| `positioning` | how a unit places itself | `unit` | |
-| `pricebook` | a list or a rate card: `kind`, `set-by`, `currency`, `rates[]` | `for`, `rates.sku`, `rates.offering` | rule 3: a rate must agree with the offering's price |
-| `sizing` | a market size, with its measure and date | `market` | |
+| Kind | Layer | Holds | References | Also checked |
+|---|---|---|---|---|
+| `audience` | hub | a kind of people served, funding or supplying: `relation[]` (customer · supplier · member · investor · voter · donor · student · franchisee · licensee · beneficiary · regulator), `side` (served · funding · supplying), `geography` | `served-by` | isotype markets |
+| `market` | hub | a market by taxonomy (NAICS, NACE, ISIC, GICS, UNSPSC, HS, a product taxonomy, custom): `taxonomy`, `code` | | isotype markets |
+| `geography` | hub | a region served or worked in | | isotype markets |
+| `channel` | hub | how it sells: `counterparty` (required), `model` (sale · revshare · flat-licence · reseller), `seller` (self · counterparty), `tenders[]` | `tenders` | rule 10 |
+| `account` | wheel | a named revenue-side customer, sponsor or payer; should be restricted | `contract`, `channel`, `pricebook` | |
+| `competitor` | wheel | a competitor | | |
+| `positioning` | hub | how a unit places itself | `unit` | |
+| `pricebook` | wheel | a list or a rate card: `kind`, `set-by`, `currency`, `rates[]`. A rate may carry `since` and `until`, the dates it is in force | `for`, `rates.sku`, `rates.offering` | rule 3: a rate in force must agree with the offering's price |
+| `sizing` | wheel | a market size, with its measure and date | `market` | |
 
 ### Chapter P · Products: the product tree
 
@@ -517,8 +678,8 @@ records the differences.
 #### P.1 What P describes
 
 P describes what a concern offers as a tree under its **brand**: the whole it sells under one face. Every item in the
-tree answers the same nine questions (P.3). The brand does no work of its own; it is the name for the state its parts
-settle into when their flows balance and their rules agree. The tree points at roles, never at people.
+tree answers the same nine questions (P.3). The brand does no work of its own; it is the name for what its parts make
+together: a structure that holds, and the flows that turn around it. The tree points at roles, never at people.
 
 P describes things that matter to people as the sum of their parts. Three kinds of people are in scope: those who work
 on it (*inside*), those who have already chosen it (*chosen*), and those who may one day (*prospective*). People who
@@ -541,8 +702,8 @@ P has one more kind, `release` (`P:release/<unit>@<version>`: date, channels, bu
 outside the levels. A release is one version of a unit put out, not a part of the tree: it holds no parts, is no item's
 part, and names the product or service it releases in `unit` (and, in `build`, the `S:codebase` it was built from,
 when there is one). It carries P's identity like every P item (P.3.1). The invariants below are the tree's and pass
-over a release; P's checks know the kind and hold it to these rules (`release`, P.9), and the seven conditions leave
-it out.
+over a release; P's checks know the kind and hold it to these rules (`release`, P.9), and P's conditions leave
+it out. A release is a dated record of the wheel (5.1); the tree itself is of the hub, with the wheel fields P.3 names.
 
 **Invariants**, checked except where marked:
 
@@ -562,7 +723,7 @@ The lower the level, the more description an item carries; the higher, the more 
 
 Every item answers nine questions. A field left out means *not yet asked*, never *none*: write `none` when that is the
 fact. A `band` is an ordinal the concern defines (`small | medium | large`), used wherever an exact number would go
-stale or leak.
+stale or leak; where a number is wanted, as in a rate or a price, a band is a range, `{band: [low, high]}`.
 
 1. **identity**: what is it?
 2. **flow**: what does it take in and put out?
@@ -573,6 +734,19 @@ stale or leak.
 7. **vocabulary**: what do its words mean here?
 8. **affect**: how is it meant to feel?
 9. **mattering**: to whom does it matter, and why?
+
+**The layers of an item.** An item of the tree is of the hub, and so is its place in the tree (`parts`). Some of its
+fields turn on the wheel (5.1):
+
+| Aspect | Hub | Wheel |
+|---|---|---|
+| identity | all of it | `reviewed-at`, `review-every` |
+| flow | what flows and between whom: `inputs[].resource`, `inputs[].from`, `outputs[].resource`, `outputs[].to`, `schedule`, `degradation` | how much: `unit`, `rate`, `series` and `tolerance` on an input or an output; `capacity`, `latency`, `errors`, `window`, `tolerance`, `buffer` |
+| substrate | `assets`, `platforms`, `tools`, `vendors`, `depends-on`, `roles-required[].role` | `roles-required[].load`, `budget` |
+| rules | the rule: `must`, `may`, `must-not`, `when`, `else`, `counts-as`, `source`, `scope` | `params` |
+| principles | all of it | |
+| economics | | all of it |
+| vocabulary, affect, mattering | all of it | |
 
 ##### P.3.1 identity
 
@@ -587,6 +761,7 @@ stale or leak.
 | `version` | of this description, not of the thing; optional; no check reads it |
 | `confidence`, `consensus` | 0 to 1: how sure the elicitation was; how much the sources agreed |
 | `sources` | the sources it came from (4.1) |
+| `reviewed-at`, `review-every` | when a person last wrote or confirmed the item's wheel fields, and how often they are to be looked at again (5.4); optional |
 | `visibility` | `public` · `internal` · `restricted`. When absent: `public` for the brand, suites and offerings; `internal` for functions; for a product or service, `public` only when one of its flows touches a market or a channel (P.5.2); for a release, its unit's |
 | `kind` | the brand only: `company` · `nonprofit` · `public-body` · `project` · `community` · `product-line` · `other` |
 
@@ -594,13 +769,31 @@ stale or leak.
 
 | Field | Holds |
 |---|---|
-| `inputs[]` | `{resource, from, unit, rate?}`; `from` is an item or an external (P.5.2) |
-| `outputs[]` | `{resource, to, unit, rate?}` |
+| `inputs[]` | `{resource, from, unit, rate?, series?, window?, tolerance?}`; `from` is an item or an external (P.5.2) |
+| `outputs[]` | `{resource, to, unit, rate?, series?}` |
 | `capacity` | `{nominal, peak, unit}` |
 | `latency` | `{target, p99, unit}` |
 | `errors` | `{rate, modes[]}` |
 | `degradation` | past capacity: `queue` · `shed` · `degrade` · `fail` |
 | `schedule` | `continuous` · `batch` · `on-demand` |
+| `window` | a span (5.3): the stretch of time the item's flows are judged over |
+| `tolerance` | a number from 0 to 1: how far short a supply may fall and still count as keeping up. Absent: 0.10 |
+| `buffer` | `{size, unit}`: how much of what it takes in may wait (a queue, a stock) |
+
+**A rate** is a number, or `{band: [low, high]}` where an exact number would go stale or leak. `series` names the
+`I:series`, `I:usage-stat` or `I:order-stat` that measures that end of the flow, when one does (5.2). `window` and
+`tolerance` on an input override the item's.
+
+**Units.** A unit is words joined by `/`: first the quantity (`txn`, `USD`, `files`, or `1` for a plain count), then
+what it is per. One of the per-words may be a span of time: `hour`, `day`, `week`, `month`, `quarter` or `year`
+(`h`, `d`, `wk`, `mo`, `q`, `yr` are read the same), with a whole number before it for a multiple (`2wk`). So
+`txn/day`, `USD/month`, `1/day/customer`, `run/2wk`, `USD/employee/month`, `1/run`.
+
+Two units **compare** when they name the same quantity and the same per-words, the span of time apart, and either
+both name a span or neither does. Rates in units that compare are brought to one span before they are set side by
+side: a day is 24 hours, a week 7 days, a year 365 days, a quarter a fourth of a year and a month a twelfth, so
+`900 USD/day` and `27375 USD/month` are one rate. Rates in units that do not compare are never set side by side:
+`txn/day` against `USD/day`, or `1/run` against `1/day`.
 
 ##### P.3.3 substrate
 
@@ -625,6 +818,10 @@ the reserved actor `all-roles`, or an external.
 | `counts-as` | a constitutive rule: `"<entity> counts as <function> when <properties>"` |
 | `source` | a statute, a policy, a contract, or `local` |
 | `scope` | `self` (default) · `descendants` |
+| `params` | the rule's numbers and dates, where a check can read them (5.5); optional |
+
+The words of a rule are of the hub. Its `params` turn on the wheel: moving a limit, or dating it, does not reopen the
+structure, and whether a limit holds is rule 15's question, never the hub's.
 
 ##### P.3.5 principles
 
@@ -640,7 +837,7 @@ the reserved actor `all-roles`, or an external.
 
 | Field | Holds |
 |---|---|
-| `price` | `{model, value?, unit?}`; model `free` · `flat` · `usage` · `seat` · `tiered` · `internal`; or `none` |
+| `price` | `{model, value?, unit?}`; model `free` · `flat` · `usage` · `seat` · `tiered` · `internal`; or `none`. `value` is a number, or `{band: [low, high]}` |
 | `cost` | `{model, band}` |
 | `margin` | a band |
 | `settles-with[]` | `{node, basis}`: an internal chargeback or revenue share |
@@ -828,8 +1025,9 @@ The views (the product-tree tooling's `render`): `map` (the tree with feeds over
 
 #### P.9 P's checks
 
-Two levels. The per-item checks run on every write; the seven conditions judge the whole tree, and rule 1 (section 9)
-reports them. Severities: an error blocks, a warning is recorded, a note is advice.
+Two levels. The per-item checks run on every write; the conditions judge the whole tree, six for the hub and one for
+the wheel, and rule 1 (section 9) reports them, once for each layer. Severities: an error blocks, a warning is
+recorded, a note is advice.
 
 | Check | Severity | Fails when |
 |---|---|---|
@@ -844,7 +1042,9 @@ reports them. Severities: an error blocks, a warning is recorded, a note is advi
 | `flow-ends` | error | an input has no `from` or an output no `to` |
 | `external-exists` | error | a `from`, `to` or `depends-on` names nothing |
 | `units` | warning | a rate without a unit |
+| `flow-unit-mismatch` | warning | the two ends of a feeds edge give units that do not compare (P.3.2) |
 | `rule-syntax` | warning / error | the actor is not a role, `all-roles` or an external (warning); a rule has no aim (error) |
+| `params` | error | a rule's `params` is not of the shapes of section 5.5 |
 | `override-explicit` | error | a brand word is redefined without `overrides: true` or `maps-to` |
 | `affect-on-offerings` | warning | an offering declares no affect |
 | `mattering` | error | mattering is not a mapping |
@@ -861,21 +1061,49 @@ reports them. Severities: an error blocks, a warning is recorded, a note is advi
 | `release` | error | a release holds parts or is an item's part, or its `unit` is not a product or service of the tree (P.2) |
 | `flow-mirror` | warning | a feeds edge only one end declares (P.5.1) |
 
-**The seven conditions** (*equilibrium*). The tree is in equilibrium only when all seven are `ok`:
+**The hub's conditions.** The tree holds together only when all six are `ok`:
 
-1. **flow-balance.** Every internal input with a rate is supplied, within 10%, by its providers' rated outputs for the
-   same resource. No internal flows: `ok`. Any internal edge whose rate is missing or open: *unverifiable*.
-2. **rule-consistency.** No `must` and `must-not` share an aim.
-3. **closure.** No `orphan`, `external-exists`, `role-exists`, `brand-holds-nothing` or `mattering-refs` error.
-4. **vocabulary-closure.** Two items joined by a feeds edge never define the same word differently.
-5. **role-coverage.** Every role of the concern owns an item of the tree, has a `governs` list, or is a pool.
-6. **affect-declared.** Every offering has an affect audience and at least one feeling.
-7. **mattering-declared.** The brand and every offering name all three constituencies; every other item says what the
+1. **rule-consistency.** No `must` and `must-not` share an aim.
+2. **closure.** No `orphan`, `external-exists`, `role-exists`, `brand-holds-nothing` or `mattering-refs` error.
+3. **vocabulary-closure.** Two items joined by a feeds edge never define the same word differently.
+4. **role-coverage.** Every role of the concern owns an item of the tree, has a `governs` list, or is a pool.
+5. **affect-declared.** Every offering has an affect audience and at least one feeling.
+6. **mattering-declared.** The brand and every offering name all three constituencies; every other item says what the
    whole loses without it. An open question makes it *unverifiable*, not a violation.
 
-Equilibrium is a property of a description, not a promise about the business. A concern can be in equilibrium and
-losing money. It means the description is closed: nothing dangles, nothing contradicts, nothing points outside without
-saying so.
+Holding together is a property of a description, not a promise about the business. A concern's tree can hold together
+while the concern loses money. It means the description is closed: nothing dangles, nothing contradicts, nothing
+points outside without saying so. None of the six reads a rate, a price or a date, so nothing that turns can keep the
+tree from holding.
+
+**The wheel's condition: flow-continuity.** Over a window of time, what each part of the tree needs is supplied. It
+is judged edge by edge. An internal edge is an input whose `from` is an item of the tree, set beside the outputs
+that item sends it for the same resource.
+
+- **Measured or declared.** An end that names a `series` is read from it over the window. An end without one is its
+  declared rate, taken as steady over the window. A band is read as its range: the low end of what is needed, the
+  high end of what is supplied.
+- **The window** is the input's `window`, else its item's `flow.window`, else the longest span the edge's units name.
+- **Units.** The supplying outputs are brought to the input's unit (P.3.2) and summed.
+- **The tolerance** is the input's `tolerance`, else its item's `flow.tolerance`, else 0.10.
+
+Each edge is in one of five states:
+
+| State | When | Counts as |
+|---|---|---|
+| `ok` | over the window, the supply, raised by the tolerance, reaches the need | ok |
+| `lagging` | it does not, the consuming item's `degradation` is `queue`, and the shortfall over the window is no more than its `buffer`: the work waits and catches up | a finding |
+| `over-capacity` | the edge is supplied, and the item's inputs in units that compare with its `capacity`, summed over the window, are above `capacity.nominal` and no more than `capacity.peak` | a finding |
+| `breach` | the supply falls short and nothing covers it, or the item's inputs are above `capacity.peak` | a violation |
+| `unmeasured` | a rate is missing or an open question at either end, or the two ends' units do not compare | unverifiable |
+
+The condition is `ok` when no edge is in breach or unmeasured; a *violation* when any edge is in breach;
+*unverifiable* when none is in breach and any is unmeasured. A tree with no internal flows is `ok`. With plain
+numbers, one unit and no series, `ok` is the old test: an input is supplied when it is no more than its providers'
+outputs raised by a tenth.
+
+Flow-continuity never asks the flows to balance. A company whose flows all balanced would have stopped; this asks
+only that, over a stretch of time, nothing the tree needs runs short without a buffer to carry it.
 
 #### P.10 How P renders for an audience
 
@@ -897,46 +1125,48 @@ Chapter P.12 was withdrawn in edition 0.5.4; its content, where it survives, is 
 
 *What it says, and what others say back.*
 
-| Kind | Holds | References | Also checked |
-|---|---|---|---|
-| `surface` | where it speaks: a website, a store page, a listing, a profile; `kind`, `url` | `presents`, `hosted-on` | rule 10 for platform surfaces; the isotype's domains come from public `kind: website` surfaces with no counterparty |
-| `brand` | a further brand, scoped to a unit or suite (the concern's own brand is P's brand item) | `scope` | |
-| `persona` | a sanctioned public identity; its link to a person is restricted | | |
-| `claim` | something it says: `text`, `about`, `on`, `evidence` (`state`: whole · partial · contested · unsupported) | `about`, `on`, `evidence.by` | rule 7 |
-| `rendering` | a document made for an audience from a perspective | `audience`, `perspective` | |
-| `reflection` | what others say: a review, a rating, coverage, a regulator's finding | `about`, `surface` | rule 9 via a reflections grant |
+| Kind | Layer | Holds | References | Also checked |
+|---|---|---|---|---|
+| `surface` | hub | where it speaks: a website, a store page, a listing, a profile; `kind`, `url` | `presents`, `hosted-on` | rule 10 for platform surfaces; the isotype's domains come from public `kind: website` surfaces with no counterparty |
+| `brand` | hub | a further brand, scoped to a unit or suite (the concern's own brand is P's brand item) | `scope` | |
+| `persona` | hub | a sanctioned public identity; its link to a person is restricted | | |
+| `claim` | hub; wheel: `evidence` | something it says: `text`, `about`, `on`, `evidence` (`state`: whole · partial · contested · unsupported) | `about`, `on`, `evidence.by` | rule 7 |
+| `rendering` | hub | a document made for an audience from a perspective | `audience`, `perspective` | |
+| `reflection` | wheel, dated | what others say: a review, a rating, coverage, a regulator's finding | `about`, `surface` | rule 9 via a reflections grant |
 
 ### Chapter I · Inventories
 
 *What exists, is stocked or is listed.*
 
-| Kind | Holds | References | Also checked |
-|---|---|---|---|
-| `feed` | a live source (a shop platform, a CSV, rows typed by hand, an MCP source): `adapter`, `schedule`, `max-age`, `counterparty` | `system`, `mapping` | rules 9, 10 |
-| `sku` | a stock item: `kind` (finished-good · raw-material · digital · subscription-plan · service-sku · bundle · …), `unit`, `billing`, `entitles` | `entitles`, `requires`, `parent`, `priced-by` | rule 2 |
-| `mapping` | rows from SKUs to P units (`maps-to` or `entitles`), and exclusions with reasons | `feed`, `rows.sku`, `rows.maps-to`, `rows.entitles`, `exclusions.sku` | rule 2 |
-| `location` | a place stock sits: `site`, `kind`, `stock-owner` | `stock-owner` | |
-| `series` | a measure over time on an item (on-hand, available, balance, …); its points may live in the local database | `of` | |
-| `listing` | an item listed on a channel, at a release | `sku`, `channel`, `version` | |
-| `position` | a fund's holding | `bond`, `instrument` | |
-| `capacity` | beds, seats, hours, servers, with occupancy | `of` | |
-| `usage-stat`, `order-stat` | series that feed P's rates | `of` | |
+| Kind | Layer | Holds | References | Also checked |
+|---|---|---|---|---|
+| `feed` | hub; wheel: `schedule`, `every`, `max-age`, `status` | a live source (a shop platform, a CSV, rows typed by hand, an MCP source): `adapter`, `counterparty`; `schedule`, and `every`, a span: how often it is pulled, its cadence (5.3); `max-age` | `system`, `mapping` | rules 9, 10 |
+| `sku` | hub; wheel: `billing`, `priced-by` | a stock item: `kind` (finished-good · raw-material · digital · subscription-plan · service-sku · bundle · …), `unit`, `billing`, `entitles` | `entitles`, `requires`, `parent`, `priced-by` | rule 2 |
+| `mapping` | hub | rows from SKUs to P units (`maps-to` or `entitles`), and exclusions with reasons | `feed`, `rows.sku`, `rows.maps-to`, `rows.entitles`, `exclusions.sku` | rule 2 |
+| `location` | hub | a place stock sits: `site`, `kind`, `stock-owner` | `stock-owner` | |
+| `series` | wheel | a measure over time on an item (on-hand, available, balance, …); its points may live in the local database | `of` | rules 1, 15, where a flow or a limit names it |
+| `listing` | wheel | an item listed on a channel, at a release | `sku`, `channel`, `version` | |
+| `position` | wheel | a fund's holding | `bond`, `instrument` | |
+| `capacity` | wheel | beds, seats, hours, servers, with occupancy | `of` | |
+| `usage-stat`, `order-stat` | wheel | series that feed P's rates | `of` | rules 1, 15, where a flow or a limit names it |
 
-SKUs a feed brings in live in the local database, not the files; a mapping row may name one (section 7.4).
+SKUs a feed brings in live in the local database, not the files; a mapping row may name one (section 7.4). The
+declaration of a feed (what it reads, through which system, mapped how) is of the hub; when it runs, and everything it
+brings, is the wheel's.
 
 ### Chapter S · Stacks
 
 *The systems and vendors it runs on.*
 
-| Kind | Holds | References | Also checked |
-|---|---|---|---|
-| `system` | a system it runs: `category`, `regulatory-criticality` | `vendor`, `admin`, `used-by` | rule 4: an owner and a referrer, or it is orphan spend |
-| `platform` | one declared platform from the shipped catalogue of platform shapes | | rule 10 |
-| `vendor` | a supplier of systems or services | `contract` | rule 10 |
-| `integration` | data moving between two systems | `from`, `to` | |
-| `datastore` | where a system keeps data | `system` | |
-| `account` | an account on a system, and who holds it | `system`, `holder` | |
-| `codebase` | source code, and what it runs; `fabula`, optional: the fabulac that describes the code | `runs` | `codebase-fabula` (`fabula`) |
+| Kind | Layer | Holds | References | Also checked |
+|---|---|---|---|---|
+| `system` | hub | a system it runs: `category`, `regulatory-criticality`. What it costs and what a census finds of it are kept in the local database, on the wheel | `vendor`, `admin`, `used-by` | rule 4: an owner and a referrer, or it is orphan spend |
+| `platform` | hub | one declared platform from the shipped catalogue of platform shapes | | rule 10 |
+| `vendor` | hub | a supplier of systems or services | `contract` | rule 10 |
+| `integration` | hub | data moving between two systems | `from`, `to` | |
+| `datastore` | hub | where a system keeps data | `system` | |
+| `account` | wheel | an account on a system, and who holds it | `system`, `holder` | |
+| `codebase` | hub | source code, and what it runs; `fabula`, optional: the fabulac that describes the code. Whether that fabulac is fresh against its source is the wheel's | `runs` | `codebase-fabula` (`fabula`) |
 
 **A codebase's fabulac.** A codebase may point at a **fabulac**, the fabula of a folder of source code, as MacroCOSM OES
 (https://macro.cosmoes.org/), its section 18.4.7, defines it, in its `fabula` field: the path of a `.fabulac.cosm`
@@ -976,6 +1206,11 @@ kept: the company reads the entry from the registry when it needs it (11.3).
 
 Pages show E as counts. Rules 6, 12 and 13 read it from the local database; without it they are unverifiable, unless
 E is `module: none` (or the database says `people: none`) with a reason.
+
+**E's layers.** Every kind of E is of the wheel: people join, move and leave, and who holds a seat or a credential,
+and who may edit, turns with them. Rules 6, 12 and 13 are wheel rules, so people not yet imported never keep the
+structure from being signed. What the hub holds of E is only its declaration: that the people are kept in the local
+database, or that E is `none`, with the reason.
 
 ---
 
@@ -1259,7 +1494,9 @@ pending: After the 2026 transfer the FAQ says Mozilla.org owns the trademarks; w
 - **Its address.** The item's path plus the field path (`…/C/contract/artists-make-technology#terms`); an open question
   on the whole item is the item's path.
 - **What it does to the checks.** An open value is never an error. It makes a rule *unverifiable* where the rule needs
-  the value (a price, a rate, a reporting line, a counterparty), and an unverifiable rule refuses signing.
+  the value (a price, a rate, a reporting line, a counterparty). An unverifiable hub rule refuses signing (an open
+  reporting line, an open counterparty); an unverifiable wheel rule (an open price, an open rate) is recorded in the
+  wheel's status and refuses nothing (9.4).
 - **Not the same as "not disclosed".** `provenance.state: not-disclosed` says the subject declined to say: a fact.
 - **Not the same as "to fill in".** *To fill in* counts the details the question banks (below) would still ask about an
   item, its open questions included; an item with nothing left to fill in is **complete**. The three health figures
@@ -1306,8 +1543,10 @@ write the app makes goes through them, and a write that adds an error is undone.
 1. **Load problems**: every file that would not parse or did not fit (errors).
 2. **The envelope** on every item (section 4), and the reference checks (section 7).
 3. **P's checks** per concern (P.9), reported with a `P` prefix.
-4. **The fourteen rules** per concern.
+4. **The fifteen rules** per concern, each in its layer (9.3).
 5. **Notes**: each fetched vendor-published atom; items still exactly as an archetype gave them.
+
+Steps 1 to 3 find errors, which are of neither layer (5.2). Step 4 gives the two verdicts (9.4).
 
 ### 9.2 The envelope's checks
 
@@ -1317,7 +1556,8 @@ write the app makes goes through them, and a write that adds an error is undone.
 | `id-grammar`, `id-module`, `id-atom` | error | an id does not parse, names another module, or is qualified with another concern |
 | `type`, `type-prefix` | error | the kind is not the module's, or disagrees with the id |
 | `identity-min` | error | name or summary missing |
-| `provenance` | error / warning | missing or malformed (error); `integration` without `synced-from` (warning) |
+| `provenance` | error / warning | missing or malformed, a span that does not parse included (error); `integration` without `synced-from` (warning) |
+| `params` | error | a policy's or a contract's `params` is not of the shapes of section 5.5 |
 | `source-undeclared` | warning | a source id the catalog and the P docs do not declare |
 | `status`, `visibility` | error | not one of the closed values |
 | `owner` | error | the owner is not an `O:role` |
@@ -1329,35 +1569,113 @@ write the app makes goes through them, and a write that adds an error is undone.
 | `codebase-fabula` | error / warning | a codebase's `fabula` is not a fabulac inside the Holotype (error); the fabulac is stale against its source folder (warning); chapter S |
 | `module-none` | warning | `module: none` without a reason |
 
-### 9.3 The fourteen rules
+### 9.3 The fifteen rules
 
-Each rule reports one of: **pass**, **fail**, **unverifiable**, **finding**. The bold titles below are in this
-document's words. The names the checks print (the CLI, the checks page, the export, MCP's `lint` `rules[].name`) are the
-manifest's, which keep the model's words where the two differ: rule 1 is `product tree in equilibrium`, rule 7
-`claims about real nodes`, rule 8 `bonds two-ended and sourced`, rule 9 `no stale synced nodes`. One line each:
+Each rule belongs to a layer, and reports one of: **pass**, **fail**, **unverifiable**, **finding**. A rule with an
+end in each layer reports twice, once for each, and each result names its layer. A failed wheel rule is a wheel alert
+(5.2). The bold titles below are in this document's words. The names the checks print (the CLI, the checks page, the
+export, MCP's `lint` `rules[].name`) are the manifest's, which keep the model's words where the two differ: rule 1 is
+`product tree holds together`, rule 7 `claims about real nodes`, rule 8 `bonds two-ended and sourced`, rule 9
+`nothing stale`.
 
-1. **The product tree in equilibrium.** P's seven conditions all `ok`, and no P error (`module: none` passes).
-2. **SKUs map to P units.** Every stock item maps to at least one P unit, by `maps-to` or `entitles`, or is excluded with a reason.
-3. **Offerings priced.** Every offering has a price or `none`, and every price-book rate agrees with it.
-4. **Systems owned and referred.** Every system has an owner and something that refers to it; otherwise a finding (orphan spend).
-5. **Positions, roles, owners.** Every position reports to a position (one `none` at most); every role governs or owns something, or is a pool; every owner resolves.
-6. **Employed persons assigned.** Every active person of an employment kind holds at least one current assignment, to a position that exists.
-7. **Claims about real items.** Every claim is about something that exists, and no claim restates a `must-not`; partial, contested or unsupported evidence is a finding.
-8. **Relationships two-ended and sourced.** Both ends are concerns, outside organizations, vendors or groups; mirrored where both are modelled; with sources.
-9. **No stale synced items.** No item marked stale or past its `max-age`, no active feed never pulled or overdue, no reflections grant overdue.
-10. **Counterparties resolve.** Every channel, feed, vendor, platform and platform surface names one `C:counterparty` (a direct channel, or a feed read from a file, by hand or from an MCP source, may say `none`).
-11. **No double-counted rollups.** Effective ownership over `owns` is cycle-safe, and no `C:finance` consolidates a concern held at equity or cost.
-12. **Credentialed positions.** A position that requires a credential is held by someone who holds it.
-13. **Bus factor.** A person holding more roles than the limit (default 3) is a finding.
-14. **Shell records to promote.** A non-anchor entity or a template instance with its own owners or offerings is a finding: promote it to a concern.
+**The hub's rules** ask whether the structure holds.
+
+| Rule | Passes when |
+|---|---|
+| 1 | **The product tree holds together.** P's six hub conditions are all `ok`, and there is no P error (`module: none` passes). |
+| 2 | **SKUs map to P units.** Every stock item in the files maps to at least one P unit, by `maps-to` or `entitles`, or is excluded with a reason. |
+| 4 | **Systems owned and referred.** Every system has an owner and something that refers to it; otherwise a finding (orphan spend). |
+| 5 | **Positions, roles, owners.** Every position reports to a position (one `none` at most); every role governs or owns something, or is a pool; every owner resolves. |
+| 7 | **Claims about real items.** Every claim is about something that exists, and no claim restates a `must-not`. |
+| 8 | **Relationships two-ended and sourced.** Both ends are concerns, outside organizations, vendors or groups; mirrored where both are modelled; with sources. |
+| 10 | **Counterparties resolve.** Every channel, feed, vendor, platform and platform surface names one `C:counterparty` (a direct channel, or a feed read from a file, by hand or from an MCP source, may say `none`). |
+| 14 | **Shell records to promote.** A non-anchor entity or a template instance with its own owners or offerings is a finding: promote it to a concern. |
+
+**The wheel's rules** ask whether what turns is current, keeps up and stays inside its limits.
+
+| Rule | Passes when |
+|---|---|
+| 1 | **Flows keep up.** P's flow-continuity is `ok` (P.9). |
+| 2 | **Synced SKUs mapped.** Every SKU a feed brought in maps to a P unit or is excluded; unverifiable while one does not. |
+| 3 | **Offerings priced.** Every offering has a price or `none`, and every price-book rate in force agrees with it: the same model and unit, and the same value, or a value inside the price's band. A rate outside its `since` and `until` is not read. A rate in force only between two dates, beside a standing rate for the same offering, is a promotion and is not compared. |
+| 6 | **Employed persons assigned.** Every active person of an employment kind holds at least one current assignment, to a position that exists. |
+| 7 | **Claims evidenced.** Partial, contested or unsupported evidence is a finding. |
+| 9 | **Nothing stale.** No wheel fact is stale (5.4): no item marked stale or past its `max-age`, no active feed never pulled or overdue, no scheduled grant overdue. Aging and undated facts are a finding. |
+| 11 | **No double-counted rollups.** Effective ownership over `owns` is cycle-safe, and no `C:finance` consolidates a concern held at equity or cost. |
+| 12 | **Credentialed positions.** A position that requires a credential is held by someone who holds it. |
+| 13 | **Bus factor.** A person holding more roles than the limit (default 3) is a finding. |
+| 15 | **Limits hold.** Every `params` limit in force that can be measured holds, and no two limits contradict (5.5). |
 
 Rules 6, 12 and 13 read the local database; without it they are unverifiable, unless the people are `none` with a
-reason.
+reason. Rule 11 is the wheel's because what it reads turns: shares and finance. The accounting basis it holds them to
+is the hub's (5.2, the second rule).
 
-### 9.4 The verdict
+### 9.4 The two verdicts
 
-- **ok**: no error and no failed rule. This is the exit code.
-- **ATTEST: allowed**: ok, and no rule unverifiable. Findings never block. This is "can this version be signed?"
+- **ok**: no error and no failed hub rule. This is the exit code. A wheel alert does not change it.
+- **`hub_attestable`**: ok, and no hub rule unverifiable. Findings never block. This is "can the structure be
+  signed?", and nothing on the wheel can answer no.
+- **`wheel_status`**: one word for the wheel as it stands, the first of these that applies:
+
+  | Status | When |
+  |---|---|
+  | `alert` | a wheel rule fails |
+  | `stale` | a wheel fact is stale (5.4) |
+  | `unverifiable` | a wheel rule cannot be judged: an open price or rate, people not imported |
+  | `aging` | every wheel rule passes or is a finding, and a fact is aging |
+  | `fresh` | every wheel rule passes or is a finding, and no dated fact is aging or stale |
+
+- **`wheel_attestable`**: `wheel_status` is `fresh` or `aging`. With `hub_attestable`, it says that the whole
+  Holotype, as it stands, can be vouched for.
+
+The checks give both verdicts every time, each with its rules, so a reader sees which layer a result belongs to.
+
+### 9.5 Meadow, read in two layers
+
+Meadow Software is the reference implementation's one-concern sample: bookkeeping for small restaurants, with a
+ledger offering and a payroll offering. Read as it stands, with no people imported:
+
+**Its hub.** One legal entity and two outside organizations (the banks and the payments platform); four roles and
+four positions; two audiences; the product tree, the brand and eight items under it; a website and the claim on it;
+two SKUs and the mapping that ties each to its offering; three systems and two vendors; the declaration of a feed.
+The contract with the banks is of the hub in who it binds and what it covers (`meadow/C/contract/banks#scope`), and
+of the wheel in its `terms`.
+
+**Its wheel.** The two price books; each SKU's `billing`; in the tree, every rate, unit, capacity, latency and price;
+the claim's evidence; the feed's `schedule`, `max-age` and `status`; the contract's `terms`; the payments platform's
+`platform-terms`.
+
+| Rule | Layer | Meadow | Result |
+|---|---|---|---|
+| 1 | hub | the six conditions are `ok` | pass |
+| 1 | wheel | six internal edges, each rated at both ends in one unit, each supplied in full: 4,000 and 600 `txn/day` into reconciling, against a nominal capacity of 5,000; 900 `USD/day` of pooled tips; one morning summary a day for each customer | pass |
+| 2 | hub | both SKUs map to an offering | pass |
+| 2 | wheel | nothing has been synced | pass |
+| 3 | wheel | both offerings are priced, and both price-book rates agree: 49 `USD/month`, 4 `USD/employee/month` | pass |
+| 4, 5 | hub | three systems, each owned and referred to; four positions, one at the top | pass |
+| 6, 13 | wheel | no people imported | unverifiable |
+| 7 | hub | the claim is about the ledger, and restates no `must-not` | pass |
+| 7 | wheel | its evidence is not partial, contested or unsupported | pass |
+| 8, 10, 14 | hub | no relationships; the feed and both vendors each name their outside organization; no shell to promote | pass |
+| 9 | wheel | the feed is planned, so it is not yet due; no hand-kept wheel fact carries `reviewed-at` | finding: undated |
+| 11, 12 | wheel | nothing consolidated; no seat needs a credential | pass |
+| 15 | wheel | no `params` | pass |
+
+So: **ok**; **`hub_attestable`**, and Meadow's structure can be signed today; **`wheel_status: unverifiable`**,
+because whether every employee holds a seat cannot be judged until the people are imported. Under the single verdict
+this text had before, the same two unverifiable rules refused the signing of everything.
+
+With the people imported, rules 6 and 13 pass and the wheel reads `fresh`, with rule 9's finding still listing the
+price books and rates nobody has dated. Giving the ledger's price book `review-every: 3m`, and confirming it, makes
+it fresh for three months, aging for three more, and stale after that. Were the availability the banks promise
+written as a limit on the contract,
+
+```yaml
+params: {metric: bank feed availability, op: '>=', value: 0.995, window: 1m}
+```
+
+rule 15 would list it as unmeasured until a series measures it, and after that would raise a wheel alert in any
+month the feeds fell short, without reopening the contract or the structure.
 
 ---
 
@@ -1367,17 +1685,35 @@ reason.
   catalog, everything under `atoms/`, the fabulacs under `codebases/`, the bindings and the fetched vendors; never the
   local database, the people file,
   feed payloads or scan runs. Its `manifest.yaml` holds when and by whom, every file's sha256, each concern's content
-  hash and item count, the export's hash, the checks' verdict, the people counts, the perspective concern's standing,
-  and its own hash. Taking one changes nothing and is always allowed.
+  hash and item count, the export's hash, the checks' two verdicts (9.4), the people counts, the perspective concern's
+  standing, and its own hash. Taking one changes nothing and is always allowed. A saved version holds both layers as
+  the files had them; the wheel's tables in the local database are never in it.
 - **The diff** is item by item, between two saved versions or one and now: concerns and items added and removed, items
   changed with the field paths that moved, an open question answered, a value reopened. A reader's hidden items stay out.
 - **As of.** A saved version opens read-only (`as_of`), and reports run against it. `snapshot timeline` is the change
   across all of them.
-- **A signed version** (*attestation*) is a saved version the checks allowed, whose files still match their hashes,
-  signed by the holders of the roles that govern it: one Ed25519 signature per signer over a canonical statement (the
-  Holotype, the stamp, the manifest hash, the export hash, the signer, the roles, the time), in `attestation.yaml` beside
-  it. Signers are person ids, never names. Signing needs a first-party perspective concern. A signed version is a signed
-  snapshot; never "legally equivalent" to anything.
+- **A signed version** (*attestation*) is a saved version whose hub the checks allowed (`hub_attestable`, 9.4), whose
+  files still match their hashes, signed by the holders of the roles that govern it: one Ed25519 signature per signer
+  over a canonical statement (the Holotype, the stamp, the manifest hash, the export hash, the signer, the roles, the
+  time, and what is attested), in `attestation.yaml` beside it. Signers are person ids, never names. Signing needs a
+  first-party perspective concern. A signed version is a signed snapshot; never "legally equivalent" to anything.
+- **What is attested** is the hub, always, and the wheel too only when it was attestable (`wheel_attestable`): the
+  statement says `attests: hub` or `attests: hub, wheel`. The state of the wheel never refuses a signing. The
+  attestation records the wheel as it stood, beside `modules`, which lists the modules the signers' roles govern
+  (`signed`) and the rest (`unsigned`):
+
+  ```yaml
+  wheel:
+    status: aging                        # wheel_status (9.4)
+    attested: true                       # wheel_attestable
+    watermark: 2026-12-01T06:00:00+00:00
+    facts: {fresh: 41, aging: 3, stale: 0, undated: 2}
+  ```
+
+  The **watermark** is the wheel's freshness watermark: the time the oldest fact that was not stale was last renewed.
+  Every fact the status counts as fresh or aging was renewed at or after it; with no dated fact it is absent. `facts`
+  counts the renewed wheel facts by state (5.4). A statement with no `attests` line was made before the layers: it
+  attests both, since signing was then allowed only when every rule held.
 - **Hashes.** A concern's content hash is the sha256 of its module files in path order. The export's hash moves with
   its content.
 
@@ -1529,6 +1865,94 @@ contract, and reach one verdict on it.
   among its charts or deletes one, and do not come back.
 - **Once the subject lists.** A listing that has proven the domain demotes its charts, computed at read, and the owner chooses what shows.
 
+#### 11.4.1 An automated chart: `comprise-paratype/1`
+
+A chart that a pipeline made from public sources. It is read beside `comprise-paratype/0`, which does not change: a
+`/0` chart reads as it always did, and a reader that knows only `/0` refuses a `/1` chart. On a screen it is an
+*automated outside chart*. Everything 11.4 says of a chart holds for it: the standing, the submitter, the subject, the
+signing, the limits, one live chart per holder per subject. Three things differ: it must say what was read
+(`provenance`), it may say how the subject is arranged (`topology`), and each of its `bonds` names its source.
+
+```
+{paratype, standing, submitter, of, hid, epoch, program, trace, provenance, identity, shape, offers, seeks, open_to}
+optional:  topology, bonds, policies, and the optional keys of items (11.3)
+refused:   isotype, sample, cadence, agreement, verified
+```
+
+`paratype` is `comprise-paratype/1`. Default-deny holds: a key not named in this section is refused, never filtered.
+
+**What was read: `provenance`.** Required, with exactly these keys.
+
+| Key | Holds |
+|---|---|
+| `mode` | how the chart was made: `auto-scan` (public pages, read by a program), `sec-edgar` (a company's public filings), `registry-ingest` (a public register), or `manual-research` (sources a person chose, read by the same pipeline). No other word, and never `verified` or `first-party` |
+| `generated_at` | when the pipeline finished: a moment in UTC to the second, written `2026-12-10T19:42:44Z` and no other way. `epoch` is the quarter it falls in |
+| `pipeline` | `{name, version, model?}`. `name` is lower-case letters, digits and hyphens, starting with a letter, as a program's name is. `version` is 1 to 32 letters, digits, `.`, `+` and `-`. `model` names a model that had a part in the chart, in at most 100 characters and with no contact; when it is absent, the chart was made by rules alone |
+| `sources` | 1 to 50 of `{kind, url, sha256, fetched_at}`: every document the chart was made from. In ascending order of `url`, by code point, and no `url` twice |
+
+A source's `kind` is one of `website`, `sec-10k`, `sec-def14a`, `sec-ex21`, `registry`, `subprocessors`,
+`trust-center`, `press-release` and `ats-feed`. Its `sha256` is that of the bytes fetched, 64 characters of lower-case
+hex. Its `fetched_at` is written as `generated_at` is, and is not later than it. Its `url` is the one field of a chart
+that may hold an address. It starts `https://`; its host is a domain in lower case, holding a dot and never an IP
+address, with no user, password or port; it holds no `@` and only visible ASCII characters, so no space; and it is at
+most 600 characters. A source is a page about the company, never a page about a person.
+
+The numbers rule holds for a chart's words as before. The digits of a time, a digest, a version and an address count
+nothing.
+
+**How the subject is arranged: `topology`.** Optional, and never empty: it holds one or more of three lists, each of 1
+to 50 rows with no row twice.
+
+```
+topology:
+  units[]      {name, parent?, kind?}                   in order of name
+  positions[]  {title, reports_to?, unit?, kind?}       in order of title
+  systems[]    {name, category, counterparty?}          in order of name
+```
+
+- A **unit** is a part of the organization. `parent` is the name of another unit in the list, and no unit is above
+  itself. `kind` is one word of the letters `a` to `z`, with hyphens allowed inside it.
+- A **position** is a seat, by its title, and each title appears once. `reports_to` is another title in the list, and
+  no seat is above itself. `unit` is the name of a unit in the list. `kind` is `board`, `executive`, `officer`,
+  `department-head` or `functional-lead`.
+- A **system** is a product the subject is seen to use. `category` is one word, as a unit's `kind` is.
+  `counterparty` is the organization that supplies it, by name. A system's `name` and `counterparty` hold no contact;
+  they may hold digits, as product and company names do, and are names, never counts.
+
+The order is ascending, by code point. A text is at most 600 characters.
+
+**Seats, never people.** A chart names no person and counts none. It says that a seat exists, never who holds it or
+how many do. A unit's `name` and a position's `title` therefore hold, besides no digit and no contact:
+
+- no `@`, and no bracket of any kind (`( ) [ ] { } < >`), where a holder's name is most often put;
+- no honorific as a word of its own, in any case: `mr`, `mrs`, `ms`, `miss`, `mx`, `dr`, `prof`, `sir`, `dame`;
+- no pronoun for one person as a word of its own, in any case: `he`, `she`, `him`, `his`, `her`, `hers`.
+
+A word here is a run of the letters `a` to `z`, in either case. The rule leans toward refusing: a title it refuses
+(an abbreviation that reads as an honorific, say) is respelled or left out. No rule
+can tell every name from a title, so the maker withholds what a rule cannot judge: a title that may be a person's name
+is left out, and so is a unit named for a person.
+
+**`bonds`** are `{kinds, from, to, source}`. `kinds` holds only `owns`, `controls` and `common-control`. `from` and
+`to` are organizations by name, as the source names them: the subject, and what it owns, is owned by or stands beside.
+`source` is the `sha256` of one of `provenance.sources`, the document that states the relationship. A bond holds no
+share, no percentage and no digit.
+
+**What it never does.**
+
+- **It never counts toward agreement.** Agreement (11.4) counts only the charts people made. A subject that has
+  automated charts and no other has no agreement at all, and a reader shows it as it shows a subject nothing has been
+  confirmed about.
+- **It never claims to be checked.** Nothing in it is marked verified, a card that shows it says it is automated and
+  says how many sources were read, and the word *verified* is never beside it.
+- **It never replaces a person's chart.** A holder's automated chart of a subject and that holder's own `/0` chart of
+  it are two charts, and neither replaces the other.
+
+Comprise and Comprise Connect check an automated chart against one contract of its own, as they do a `/0` chart: a
+list of documents, each with the verdict both must reach. Its draft is kept beside this text's source, as
+`comprise-oes/paratype-1-contract.json`. Which holders may send one, and how many, is Comprise
+Connect's to say.
+
 ### 11.5 The sealed package: a cryptotype
 
 The owner's encrypted package of a Holotype, or of a program's projection of it, handed with a key to a chosen party. It is a Thym package
@@ -1611,6 +2035,11 @@ problems, as narrative), are reserved for a later edition.
 8. Read through another system's tool (an MCP source) and never write through it.
 9. Read `told` on an isotype's or a paratype's `offers[]`, `seeks[]` and `open_to[]` as `entailed`, and the move
    `telling` as `entailment` (11.3); write only the new spellings.
+10. Place every field in its layer by the manifest (5.1), judge each layer on its own, and report the two verdicts
+    (9.4): the hub's, which alone decides signing, and the wheel's, which never refuses it.
+11. Read an attestation whose statement has no `attests` line as attesting both layers (section 10).
+12. Read `comprise-paratype/1` beside `comprise-paratype/0`, each by its own rules, and never count an automated
+    chart toward agreement (11.4.1).
 
 ### 13.2 A writer must
 
@@ -1622,13 +2051,18 @@ problems, as narrative), are reserved for a later edition.
 6. Write an open question, never a guess. Cite sources for every fact.
 7. Write nothing a person did not accept: a model, scan, feed or agent only proposes.
 8. Leave a Holotype's checks no worse: a write that adds an error is undone.
+9. Date every fact of the wheel it writes: `synced-at` when a feed wrote it, `reviewed-at` when a person entered or
+   confirmed it (5.4). A write to the hub sets neither.
+10. Never write a fact of the wheel into a field of the hub, and never let a feed write a hub field without a
+    person's acceptance (5.2).
+11. Write `comprise-paratype/1`, never `/0`, for a chart a pipeline made, with every source it read (11.4.1).
 
 ### 13.3 What the checks verify, and what they do not
 
 **Verified:** the load, the `oes:` declaration included (2.3); the id grammar; kinds per module; the envelope's closed
 lists, required fields and provenance; owners are roles; every reference resolves (with the exceptions in 7.3);
-relationship kinds and bases; aims; a codebase's fabulac; P's per-item checks, releases included, and seven
-conditions; the fourteen rules.
+relationship kinds and bases; aims; a codebase's fabulac; the keys of `params` (5.5); P's per-item checks, releases
+included; P's six conditions for the hub and its one for the wheel (P.9); the fifteen rules, each in its layer (9.3).
 
 **Not verified** (a writer must still keep them):
 
@@ -1649,6 +2083,52 @@ Section 13.4 was withdrawn in edition 0.5.4; its content, where it survives, is 
 
 Newest first. An entry records what changed in the text; where an implementation and this text had disagreed, it says
 which was corrected.
+
+**Edition 0.9.3.**
+
+1. **Two layers** (5.1). Every kind and every field lies in the hub or in the wheel. The hub is the structure, and it
+   is protected; the wheel is what turns around it. Each chapter's table gains a *Layer* column, P is placed by aspect
+   (P.3), the envelope by section 4, and the catalog, the local database and the working folders by 5.1. Dated
+   records are named: wheel kinds that are written once and do not age.
+2. **How the layers are coupled** (5.2): the hub owns the wheel, the hub constrains the wheel, the wheel measures the
+   hub, and signing is layered. A failed wheel rule is a wheel alert. An error is of neither layer and blocks both.
+3. **Cadence, spans and periods** (5.3). One grammar for every length of time, with `q` and `y` beside `h`, `d`, `w`
+   and `m`, and one for every stretch of the calendar. An age is measured to the hour, and a month, a quarter and a
+   year are calendar spans; the reference implementation had counted whole days and thirty to a month, and is
+   corrected to this text.
+4. **Half-life** (5.4). A wheel fact is fresh, aging or stale. `max-age` keeps its meaning, and the half-life adds
+   the earlier state. `provenance` gains `reviewed-at` and `review-every` (4.3; in P at the top level, P.3.1), so a
+   fact a person keeps ages as a synced one does. A renewed fact with nothing to age from is undated, and rule 9
+   lists it.
+5. **Limits** (5.5). A rule of P, a policy and a contract may carry `params`: a metric, an operator, a value or a
+   band, a unit, a window, the dates it is in force and a grace. The checks `params` (P.9, 9.2) and rule 15, *limits
+   hold* (9.3), are new.
+6. **The word *equilibrium* leaves the text, and so do its seven conditions.** In their place the product tree
+   *holds together*, which is six conditions of the hub, and its *flows keep up*, which is one condition of the
+   wheel, flow-continuity (P.9). Flow balance, one number against another within a tenth, gives way to
+   flow-continuity: units that compare (P.3.2), a window, a tolerance, a buffer, measured series beside declared
+   rates, and five states for an edge. With plain numbers in one unit it gives the earlier answer. The check
+   `flow-unit-mismatch` is new. Rule 1's printed name is `product tree holds together`.
+7. **Fifteen rules, each in a layer** (9.3). Rules 1, 2 and 7 report once for each layer. Rule 3 reads a price book's
+   rates in force, accepts a value inside a price's band, and leaves a promotion out. Rule 9 reads the three states,
+   and its printed name is `nothing stale`. Rule 11 is the wheel's. Rule 15 is new.
+8. **Two verdicts** (9.4). The single verdict (ok, and signing allowed when no rule was unverifiable) becomes `ok`,
+   `hub_attestable`, `wheel_status` and `wheel_attestable`. A wheel alert no longer changes the exit code, and only
+   the hub decides signing. An open question that makes a wheel rule unverifiable no longer refuses signing (section
+   8).
+9. **Signing is layered** (section 10). A signed version attests the hub always and the wheel when it was attestable;
+   its statement says which, and the attestation records the wheel's status, its freshness watermark and its facts by
+   state. A statement made before the layers attests both.
+10. **Meadow, read in two layers** (9.5): the worked example.
+11. **An automated chart: `comprise-paratype/1`** (11.4.1), read beside `/0`, which does not change. It must say what
+    was read (`provenance`), may say how the subject is arranged (`topology`: units, seats and systems, and never a
+    person or a count), names a source for each of its `bonds`, and never counts toward agreement.
+12. **Conformance** (section 13). A reader places fields by layer, reports both verdicts and reads `/1` beside `/0`. A
+    writer dates every wheel fact it writes.
+13. **Rules the reference implementation keeps and this text had not stated**: a feed's `every` (chapter I); a
+    grant's `ttl` and `every` (2.2); the attestation's `modules`, the signed and the unsigned (section 10).
+14. **Words.** *Hub* and *wheel* are the two layers. *Half-life*, *cadence*, *span*, *period*, *dated record*,
+    *limit*, *wheel alert* and *watermark* are used as sections 5 and 10 define them. *Checks* covers the rules.
 
 **Edition 0.9.2 · 2026-12-03.** No change of substance: the edition moves with the suite, and `comprise/1` is as it was.
 

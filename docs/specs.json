@@ -1,8 +1,8 @@
 {
   "source": "cosmoes-site",
-  "commit": "c7e89bc",
+  "commit": "516a62d",
   "dirty": false,
-  "synced": "2026-12-03",
+  "synced": "2026-12-10",
   "client": {
     "path": "enough/cosmoes_client.py",
     "source": "client/cosmoes_client.py",
@@ -65,7 +65,7 @@
       "revised": "2026-12-03",
       "path": "docs/COMPRISE_OES.md",
       "source": "specs/comprise-oes.md",
-      "sha256": "2a9269fb1997eadab168c922dc2c16276549108857e72519a9fe4d3f49932d0c"
+      "sha256": "8397340529beb8d9659ad9a5c2e79cda0ec558e1f8b8982db1d666dda8c84691"
     }
   ]
 }
