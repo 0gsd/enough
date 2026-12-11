@@ -500,6 +500,13 @@ PSHORT_BRIEFS = {
 }
 
 
+#: What the entailment for everyone is told of the student pshort it is shown (0.9.3; `proof.SHOWN_STUDENT`).
+PSHORT_SHOWN = ("The student pshort of the same fabulam follows, for its order and its emphasis only: what it tells "
+                "first, what it dwells on, what it passes over. Your text still rests on the items alone. Take no "
+                "sentence from it, cite nothing to it, and leave out whatever it says that no item holds. Where it "
+                "and the items differ, the items stand.")
+
+
 def pshort_system(density: str) -> str:
     return PSHORT_COMMON + PSHORT_BRIEFS[density]
 
@@ -508,9 +515,11 @@ def pshort_messages(contract: dict, inputs: dict) -> list[dict] | None:
     density = _text(inputs, "density").strip()
     if density not in DENSITIES:
         return None
+    student = _text(inputs, "student").strip()
+    shown = f"{PSHORT_SHOWN}\n```markdown\n{student}\n```\n\n" if student else ""
     user = (f"The fabulam: {_text(inputs, 'name')}. Density: {density}. Words: {_text(inputs, 'words')}.\n"
             f"Must be cited: {_text(inputs, 'must')}\n\nThe items:\n```yaml\n{_text(inputs, 'items')}```\n\n"
-            "Answer with a YAML mapping of one key, the markdown as a block under it, each line two spaces in:\n"
+            f"{shown}Answer with a YAML mapping of one key, the markdown as a block under it, each line two spaces in:\n"
             "```yaml\nbody: |\n  The first paragraph. [C:statement/x]\n\n  The next paragraph. [C:lemma/y, "
             "C:step/z]\n```")
     return _with_failed([{"role": "system", "content": pshort_system(density)}, {"role": "user", "content": user}],
@@ -546,4 +555,4 @@ PROMPTS: dict[str, Any] = {"derive": messages, "construe": messages, "entail": m
 __all__ = ["BUILDERS", "COMMENTS_SYSTEM", "FIT_SYSTEM", "FOLD_CHECK", "FOLLOWED_ASK", "HEAD_SYSTEM", "OWN_WORDS", "HELD_HINGES", "HINGE_ASK", "PART_HINGES", "ROLE_WORDS", "JOBS", "JOB_ASK",
            "PROMPTS", "PSHORT_BRIEFS",
            "PSHORT_COMMON", "READ_SYSTEM", "SHAPE_CHARS", "STAGES_SYSTEM", "STEPS", "SYSTEMS", "YIELD_SYSTEM",
-           "blank_comments", "messages", "pshort_system", "step", "user_chars"]
+           "PSHORT_SHOWN", "blank_comments", "messages", "pshort_system", "step", "user_chars"]

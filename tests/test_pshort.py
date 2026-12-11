@@ -26,8 +26,8 @@ from tests.test_fabulam_moves import (DEFAULT_CHECKING, HINGE, LEAN, NOW, REC, S
 
 CTX = SimpleNamespace(engines={}, now=NOW, coprocessor=None)
 PSHORT_CHECKS = ("cites-resolve", "every-sentence-cited", "yield-cited", "teaching-followed", "spine-cited",
-                 "no-up-to", "example-worked", "nothing-added", "checking-told", "confidence-told", "symbols-worded",
-                 "apart", "length", "footer")
+                 "no-up-to", "example-worked", "nothing-added", "checking-told", "part-told", "confidence-told",
+                 "symbols-worded", "apart", "length", "footer")
 #: The fourth fixed line of the hand-recorded fabulam's pshorts, as rules write it from its counts.
 READ = ("*What was read: 1 of 1 files by a model; 3 of 4 declarations reached from the final theorems, 1 of them "
         "spine; 4 of 4 comments set against the source, with 3 agreeing, 1 silent on the mathematics, 0 kept as "
@@ -91,8 +91,9 @@ def test_entail_the_pshorts_lands_three_pshorts_that_pass_every_check(built):
                             "formal proof. It is not a proof.*")
         assert lines[4] == f"*{DEFAULT_CHECKING}* [P:claim/checking]"
         assert lines[6] == READ and lines[5] == lines[7] == ""        # the fourth fixed line, by rule (0.9.2)
+        shown = f"; {P.SHOWN_STUDENT}" if s["density"] == "everyone" else ""      # 0.9.3: and it says so
         assert text.rstrip().split("\n")[-1] == (f"*a pshort of primes-congruent-one.fabulam.cosm, at {s['density']}, "
-                                                 "entailed apart on 2026-11-22 by hand-recorded*")
+                                                 f"entailed apart on 2026-11-22 by hand-recorded{shown}*")
         assert not any(w in text.lower() for w in P.CHECK_WORDS)
     # the same pshorts, held to each check of 2.C one by one
     for density in P.DENSITIES:

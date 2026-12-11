@@ -1877,7 +1877,8 @@ def refuse_stray(mods: dict) -> None:
     if v is not None and not (isinstance(v, Value) and v.is_nothing):
         raise MoveError("entail … in a language takes as layout or as code")
     w = mods.get("with")
-    if isinstance(w, Value) and w.type == "short":
+    # 0.9.3: `entail f as everyone with student` shows a fabulam's entailment its student pshort (`proof.py`)
+    if isinstance(w, Value) and w.type == "short" and mods.get("as") != "everyone":
         raise MoveError("entail … with a short takes it as the layout of entail f as code in a language")
 
 

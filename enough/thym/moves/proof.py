@@ -77,6 +77,8 @@ PSHORT_ROOM = 5_000
 #: The fabulam an entailment carries: what one request sends, less the room kept beside it. Past it the bookkeeping
 #: lemmas are left out, then the support lemmas' method, and so on down `pshort_view`'s cuts.
 PSHORT_CHARS = REQUEST_CHARS - PSHORT_ROOM
+#: What the prompt adds around the student pshort it shows the entailment for everyone.
+SHOWN_ROOM = 600
 #: The band this build reads under one head.
 BAND_FILES = 60
 BAND_LINES = 12_000
@@ -3186,8 +3188,12 @@ _STRIP = frozenset(("span", "lines", "provenance", "made", "digest", "sha256", "
                     "told-in"))
 _CITES = re.compile(r"\[\s*((?:[A-Z]:[a-z][a-z0-9-]*/[^\]\s,;]+)(?:\s*[,;]\s*(?:[A-Z]:[a-z][a-z0-9-]*/[^\]\s,;]+))*)"
                     r"\s*\]")
+#: What the footer of the pshort for everyone says when its request was shown the student pshort (0.9.3; the owner's
+#: ruling of 2026-12-10 on FR-1): the pshort is still entailed from the fabulam and cites its items.
+SHOWN_STUDENT = "shown the student pshort for order and emphasis"
 _FOOT = re.compile(r"^\*a pshort of (?P<f>\S+), at (?P<density>expert|student|everyone), entailed apart on "
-                   r"(?P<day>\d{4}-\d{2}-\d{2}) by (?P<who>[^;*]+?)(?:; left out for length: (?P<left>[^*]+))?\*$")
+                   r"(?P<day>\d{4}-\d{2}-\d{2}) by (?P<who>[^;*]+?)(?P<shown>; " + SHOWN_STUDENT + r")?"
+                   r"(?:; left out for length: (?P<left>[^*]+))?\*$")
 
 
 def _stripped(x: Any) -> Any:
@@ -3249,12 +3255,13 @@ def _first_whole(it: dict, keys: tuple[str, ...], most: int) -> dict:
     return out
 
 
-def pshort_view(cat: dict, items: list[dict]) -> tuple[str, list[str]]:
+def pshort_view(cat: dict, items: list[dict], room: int = 0) -> tuple[str, list[str]]:
     """The fabulam as an entailment carries it, as YAML, and what was left out for length: the bookkeeping lemmas
     first, then the support lemmas' method, and so on down `cuts`, one after another, until it is within
     `PSHORT_CHARS` and within what one request sends (`REQUEST_CHARS`, less `PSHORT_ROOM`). A head's fabulam is
     the one that needs the later cuts. The footer names every cut made. No cut leaves out a `P:hinge` or an item
-    a hinge grounds on, and none ends a field inside a sentence."""
+    a hinge grounds on, and none ends a field inside a sentence. `room` is what else the request carries (the
+    student pshort shown to the entailment for everyone): the view is held that much shorter."""
     keep = [it for it in items if item_kind(it) not in ("file", "question", "session")
             and not (item_kind(it) in DECL_KINDS and it.get("reached") == "no")]
     # a part's hinges on a head's component are the fold's signals, no item of the head: an entailment cites none
@@ -3266,7 +3273,7 @@ def pshort_view(cat: dict, items: list[dict]) -> tuple[str, list[str]]:
             "audit": [_stripped(r) for r in cat.get("audit") or [] if isinstance(r, dict)
                       and r.get("verdict") == "claim"]}
     left: list[str] = []
-    most = min(PSHORT_CHARS, REQUEST_CHARS - PSHORT_ROOM)
+    most = min(PSHORT_CHARS, REQUEST_CHARS - PSHORT_ROOM) - max(int(room), 0)
 
     def dump(rows: list[dict]) -> str:
         return _yaml({**head, "items": [_stripped(it) for it in rows]})
@@ -3391,10 +3398,26 @@ def pshort_fixed(cat: dict, items: list[dict], fab: Value | None, density: str) 
             read_line(cat.get("counts"))]
 
 
-def pshort_footer(cat: dict, fab: Value | None, density: str, day: str, who: str, left: list[str] | None = None
-                  ) -> str:
-    tail = f"; left out for length: {' and '.join(left)}" if left else ""
+def pshort_footer(cat: dict, fab: Value | None, density: str, day: str, who: str, left: list[str] | None = None,
+                  shown: bool = False) -> str:
+    tail = (f"; {SHOWN_STUDENT}" if shown else "") + (f"; left out for length: {' and '.join(left)}" if left else "")
     return f"*a pshort of {fabulam_file(cat, fab)}, at {density}, entailed apart on {day} by {who}{tail}*"
+
+
+def shown_body(shown: Any, cat: dict, fab: Value | None, density: str) -> str | None:
+    """The body of the student pshort an entailment is shown (`entail f as everyone with student`), or None when it
+    is shown none. Only the pshort for everyone is shown one, and only the student pshort of the same fabulam: its
+    own footer says which it is. The body alone goes into the request: the lines rules write are no telling."""
+    if not isinstance(shown, Value) or shown.is_nothing:
+        return None
+    if density != "everyone":
+        raise MoveError("only the pshort for everyone is shown another: entail f as everyone with the student pshort")
+    parts = pshort_parts(shown.text())
+    m = _FOOT.match(parts["footer"])
+    if not m or m.group("density") != "student" or m.group("f") != fabulam_file(cat, fab):
+        raise MoveError(f"entail f as everyone with a short takes the student pshort of {fabulam_file(cat, fab)}: "
+                        "its last line says which fabulam and which density it is of")
+    return "\n\n".join(parts["body"]).strip() or None
 
 
 def pshort_text(fixed: list[str], body: str, footer: str) -> str:
@@ -3402,16 +3425,21 @@ def pshort_text(fixed: list[str], body: str, footer: str) -> str:
 
 
 def entail_pshort(ctx: Any, fab: Value, density: str, **mods: Any) -> Request:
-    """`entail f as expert | student | everyone`: the pshort (the design's 5.4), from the fabulam's items alone."""
+    """`entail f as expert | student | everyone`: the pshort (the design's 5.4), from the fabulam's items alone.
+    `entail f as everyone with student` shows the request the student pshort's body beside the items, for its
+    order and its emphasis (0.9.3): every sentence still cites the fabulam's items, every check of a pshort holds
+    as before, and the footer says that it was shown."""
     cat, items = _fabulam(fab, "a pshort is entailed from a fabulam: entail f as expert, student or everyone")
     if not cat.get("teaching") or mc.is_pending((cat.get("atem") or {}).get("line")):
         raise MoveError(f"{cat.get('name')} is an outline: a pshort is entailed once the stages have landed")
     fixed = pshort_fixed(cat, items, fab, density)
-    view, left = pshort_view(cat, items)
+    student = shown_body(mods.get("with"), cat, fab, density)
+    view, left = pshort_view(cat, items, room=len(student) + SHOWN_ROOM if student else 0)
     lo, hi = WORDS[density]
     inputs = held(_strings({"fabulam": "pshort", "density": density, "name": str(cat.get("name") or ""),
                             "items": view, "must": _yaml(must_cite(cat, items, density)),
-                            "words": f"{lo} to {hi}"}), f"the pshort of {cat.get('name')} at {density}")
+                            "words": f"{lo} to {hi}", **({"student": student} if student else {})}),
+                  f"the pshort of {cat.get('name')} at {density}")
     sent = [{k: v.text() for k, v in inputs.items()}]
 
     def parse(out: Any) -> Value:
@@ -3425,7 +3453,8 @@ def entail_pshort(ctx: Any, fab: Value, density: str, **mods: Any) -> Request:
             raise ValueError("write the body alone: the title, the three lines under it and the footer are written "
                              "by rule")
         who = model_of(data) or "model"
-        text = pshort_text(fixed, body, pshort_footer(cat, fab, density, utc_day(ctx), who, left))
+        text = pshort_text(fixed, body, pshort_footer(cat, fab, density, utc_day(ctx), who, left,
+                                                      shown=student is not None))
         return short_value(text, fabula=fab, order="told", density=density, requests=sent, left=left)
 
     # the answer is YAML so that the host stamps the model's name into it: the footer names the model, and a
@@ -3592,6 +3621,20 @@ def _spine_cited(output: Value, inputs: dict, node: dict, decl: Any, ctx: Any) -
     why = (f"the pshort does not cite the spine lemma{'s' if len(missing) != 1 else ''} {', '.join(missing[:4])}"
            + (f" (and {len(missing) - 4} more)" if len(missing) > 4 else ""))
     return (False, why) if density == "expert" else (True, f"a note: {why}")
+
+
+@check("part-told")
+def _part_told(output: Value, inputs: dict, node: dict, decl: Any, ctx: Any) -> tuple[bool, str]:
+    """Of a pshort of a fabulam that holds `P:assumption/part-of-an-archive`: the pshort cites it, so a reader is
+    told that the folder read is a part of a larger archive (0.9.3; the owner's ruling of 2026-12-10). A fabulam
+    that holds no such item asks nothing here."""
+    _cat, items, _density, _fab = _pshort_of(output, inputs)
+    if not any(it.get("id") == PART_OF_ID for it in items):
+        return True, ""
+    if PART_OF_ID in _all_cites(output.text()):
+        return True, ""
+    return False, (f"the fabulam tells a part of a larger archive and the pshort does not say so: cite {PART_OF_ID} "
+                   "where it says what was read")
 
 
 @check("no-up-to")
@@ -3795,6 +3838,14 @@ def _pshort_footer(output: Value, inputs: dict, node: dict, decl: Any, ctx: Any)
         return False, f"the footer says {m.group('density')}, and the pshort is entailed at {density}"
     if ctx is not None and m.group("day") != utc_day(ctx):
         return False, f"the footer's day is {m.group('day')}, the run's {utc_day(ctx)}"
+    sent = (entailment_of(output) or {}).get("requests")
+    if isinstance(sent, list) and sent:                 # held while the run holds what was sent, as `apart` is
+        was = any(isinstance(r, dict) and r.get("student") for r in sent)
+        if was != bool(m.group("shown")):
+            return False, ("the request was shown the student pshort and the footer does not say so" if was else
+                           "the footer says the student pshort was shown, and no request carried it")
+    elif m.group("shown") and m.group("density") != "everyone":
+        return False, "only the pshort for everyone is shown the student pshort"
     return True, ""
 
 
@@ -4111,7 +4162,8 @@ def fold_grounded(output: Value, inputs: dict) -> tuple[bool, str]:
 
 __all__ = ["BAND_FILES", "BAND_LINES", "CHUNK_LINES", "COUNT_KEYS", "DENSITIES", "FALSE_AS_WRITTEN", "FAULTS_TOLD",
            "FOLLOWED", "Faults", "HEAD_CUTS", "HEAD_PARTS", "HINGE_FIELDS", "LINKED", "NEIGHBOUR_CHARS",
-           "PART_OF_ID", "PROOF_AXES", "PSHORT_CHARS", "READ_LINE", "REQUEST_CHARS", "SIDE_FIELDS",
+           "PART_OF_ID", "PROOF_AXES", "PSHORT_CHARS", "READ_LINE", "REQUEST_CHARS", "SHOWN_ROOM", "SHOWN_STUDENT",
+           "SIDE_FIELDS",
            "SIGNAL_FIELDS", "SUMMARY_CHARS", "WANTS", "RequestTooLarge",
            "blank_comments", "carried_names", "carried_run", "carries_fault", "checking_says", "chunks_of", "comment_holding",
            "construe", "covered", "crossing_in",
