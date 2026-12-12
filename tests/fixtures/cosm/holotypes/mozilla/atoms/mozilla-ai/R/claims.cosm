@@ -24,7 +24,7 @@ nodes:
     about: ['P:offering/otari']
     'on': ['R:surface/website']
     evidence:
-      state: supported
+      state: whole
       by: ['S:codebase/otari']
       measure: a public Apache-2.0 repository, otari, with about 650 stars
     status: active

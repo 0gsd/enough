@@ -8,7 +8,7 @@ nodes:
     about: ['P:mozilla-foundation']
     'on': ['R:surface/public-records']
     evidence:
-      state: supported
+      state: whole
       by: ['P:offering/grantmaking', 'P:offering/campaigns']
       measure: 'program expenses of $27.4 million in 2024: leadership development $11.0 million, movement building $15.6 million, agenda setting $0.75 million'
     status: active
@@ -72,7 +72,7 @@ nodes:
     about: ['P:mozilla-foundation']
     'on': ['R:surface/website']
     evidence:
-      state: supported
+      state: whole
       by: ['P:function/governance-and-compliance']
       measure: 501(c)(3) determination and the annual Form 990
     status: active

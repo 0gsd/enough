@@ -8,7 +8,7 @@ nodes:
     about: ['P:offering/firefox']
     'on': ['R:surface/firefox-site']
     evidence:
-      state: supported
+      state: whole
       by: ['C:bond/org-owns-corporation']
       measure: 'the Corporation is held by a non-profit: the Foundation at 100% in 2024 (Schedule R), Mozilla.org per the June 2026 FAQ'
     status: active
@@ -88,7 +88,7 @@ nodes:
     about: ['P:offering/mozilla-vpn']
     'on': ['R:surface/mozilla-site']
     evidence:
-      state: supported
+      state: whole
       by: ['I:capacity/vpn-servers']
       measure: the server and country counts on the product page
     status: active
@@ -104,7 +104,7 @@ nodes:
     about: ['P:offering/firefox-enterprise', 'P:offering/firefox']
     'on': ['R:surface/firefox-site']
     evidence:
-      state: supported
+      state: whole
       by: ['S:codebase/firefox']
       measure: the public repository github.com/mozilla-firefox/firefox
     status: active

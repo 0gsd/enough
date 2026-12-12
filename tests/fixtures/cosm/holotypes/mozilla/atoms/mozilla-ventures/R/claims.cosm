@@ -8,7 +8,7 @@ nodes:
     about: ['P:mozilla-ventures']
     'on': ['R:surface/website']
     evidence:
-      state: supported
+      state: whole
       by: ['C:bond/foundation-funds-ventures']
       measure: 'Schedule R: the fund''s assets were $32.3 million at the end of 2024 and the Foundation contributed $24,963,716 in 2023'
     status: active

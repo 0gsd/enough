@@ -8,7 +8,7 @@ nodes:
     about: ['P:mozilla-org']
     'on': ['R:surface/faq']
     evidence:
-      state: supported
+      state: whole
       by: ['C:bond/org-owns-corporation', 'C:bond/foundation-controls-org']
       measure: the operating companies were 100% held by the Foundation in 2024 and are held by Mozilla.org, which the Foundation controls
     status: active
@@ -41,7 +41,7 @@ nodes:
     about: ['P:function/portfolio-strategy']
     'on': ['R:surface/faq']
     evidence:
-      state: supported
+      state: whole
       by: ['P:function/capital-allocation']
       measure: about 20% of planned 2026 portfolio spend is for trustworthy open-source AI
     status: active

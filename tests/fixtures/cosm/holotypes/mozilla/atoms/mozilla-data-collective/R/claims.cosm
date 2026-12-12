@@ -8,7 +8,7 @@ nodes:
     about: ['P:offering/dataset-platform']
     'on': ['R:surface/website']
     evidence:
-      state: supported
+      state: whole
       by: ['P:product/dataset-catalog']
       measure: listings show per-dataset licences, including contributor-chosen ones
     status: active

@@ -918,7 +918,9 @@ def test_the_comprise_copies_match_their_manifest_and_name_only_the_public_sampl
     """`tests/fixtures/cosm/manifest.json` records every byte copy taken from comprise-dev (the manifest, the four
     public Holotypes' models, the COSM 0.2 example) with its sha256: nothing was edited by hand, and the Holotype folder
     holds the four public samples only — comprise-dev also holds a partner's private fixtures, and nothing of theirs
-    may reach enough. (`scripts/sync_cosm.py`, which copied them, retired in 0.5.4; git history at e318fcd.)"""
+    may reach enough. (`scripts/sync_cosm.py`, which copied them, retired in 0.5.4; git history at e318fcd.) One change
+    since was made here and recorded here: in 0.9.3 the claims' `evidence.state: supported` became `whole`, the word
+    Comprise OES lists, in step with the same change to comprise-dev's samples (the test below)."""
     import hashlib
     body = json.loads((FIX / "manifest.json").read_text(encoding="utf-8"))
     assert set(body) == {"source_commit", "files", "digest"} and body["files"]
@@ -932,3 +934,23 @@ def test_the_comprise_copies_match_their_manifest_and_name_only_the_public_sampl
     assert recorded == set(PUBLIC_HOLOTYPES)
     assert "defaults/cosm/manifests/comprise.manifest.cosm" in body["files"]
     assert not [rel for rel in body["files"] if "chapters" in rel]           # the chapters went with 0.5.4
+
+
+def test_the_samples_claims_write_an_evidence_state_the_text_lists():
+    """Comprise OES lists a claim's `evidence.state` as whole, partial, contested or unsupported (its table of kinds,
+    chapter R). `supported` is the older spelling of `whole`: a reader takes it as `whole`, and nothing writes it, so
+    no sample here does."""
+    import yaml
+    text = (REPO / "docs" / "COMPRISE_OES.md").read_text(encoding="utf-8")
+    assert "`evidence` (`state`: whole · partial · contested · unsupported)" in text
+    states = []
+    for path in sorted((FIX / "holotypes").rglob("R/claims.cosm")):
+        for node in yaml.safe_load(path.read_text(encoding="utf-8")).get("nodes") or []:
+            if node.get("type") == "claim" and isinstance(node.get("evidence"), dict) and "state" in node["evidence"]:
+                states.append((path.relative_to(FIX).as_posix(), node["id"], node["evidence"]["state"]))
+    assert len(states) >= 30 and {s for _, _, s in states} >= {"whole", "partial"}
+    assert not [s for s in states if s[2] == "supported"]
+    # Mozilla's sample marks seven claims `unverified`, which the text does not list either. That is a separate
+    # question for the owner (0.9.3, lane EV's note); held here so that no third word arrives unseen.
+    outside = [s for s in states if s[2] not in ("whole", "partial", "contested", "unsupported")]
+    assert {s[2] for s in outside} == {"unverified"} and all(s[0].startswith("holotypes/mozilla/") for s in outside)

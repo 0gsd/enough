@@ -8,7 +8,7 @@ nodes:
     about: ['P:offering/thunderbird-desktop']
     'on': ['R:surface/website']
     evidence:
-      state: supported
+      state: whole
       by: ['S:codebase/thunderbird-desktop']
       measure: public repositories under github.com/thunderbird
     status: active
@@ -24,7 +24,7 @@ nodes:
     about: ['P:thunderbird']
     'on': ['R:surface/website']
     evidence:
-      state: supported
+      state: whole
       by: ['C:bond/org-owns-mzla']
       measure: 'the donate page: a wholly owned for-profit subsidiary of the not-for-profit Mozilla.org; MZLA in the Foundation''s 2024 filings'
     status: active
@@ -56,7 +56,7 @@ nodes:
     about: ['P:function/fundraising']
     'on': ['R:surface/blog']
     evidence:
-      state: supported
+      state: whole
       by: ['C:finance/fy2024']
       measure: the 2024 figure and the Foundation's Schedule R income of MZLA ($10.8 million)
     status: active

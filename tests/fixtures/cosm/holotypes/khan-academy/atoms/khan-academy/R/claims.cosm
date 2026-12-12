@@ -1,5 +1,5 @@
 # R — claims: what the nonprofit says in public, about which node, on which surface, with what evidence. Paraphrased, not quoted.
-# `evidence.state` says how far this sample could check the claim from public sources: supported, partial, contested or unsupported.
+# `evidence.state` says how far this sample could check the claim from public sources: whole, partial, contested or unsupported.
 nodes:
   - id: R:claim/free-for-learners-and-teachers
     type: claim
@@ -9,7 +9,7 @@ nodes:
     about: [P:offering/courses-and-practice, P:offering/teacher-tools]
     on: [R:surface/website]
     evidence:
-      state: supported
+      state: whole
       by: [C:finance/2024-07-to-2025-06]
       measure: "contributions and grants were $90.4M of $117.5M revenue in the year to June 2025; learners and teachers are not charged"
     status: active
@@ -90,7 +90,7 @@ nodes:
     about: [P:offering/khan-kids]
     on: [R:surface/website]
     evidence:
-      state: supported
+      state: whole
       by: [P:offering/khan-kids]
       measure: "a 2018 launch report and the current Kids page agree: free, no ads, no in-app purchases"
     status: active

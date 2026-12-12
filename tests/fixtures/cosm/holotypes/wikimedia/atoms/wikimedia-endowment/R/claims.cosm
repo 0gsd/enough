@@ -21,7 +21,7 @@ nodes:
     text: "A permanent fund that supports Wikimedia projects in perpetuity."
     about: [P:offering/permanent-fund]
     on: [R:surface/endowment-site]
-    evidence: {state: supported, by: [P:offering/permanent-fund], measure: "net assets with donor restrictions $169.1M at 30 June 2025, of which $141.1M perpetual principal"}
+    evidence: {state: whole, by: [P:offering/permanent-fund], measure: "net assets with donor restrictions $169.1M at 30 June 2025, of which $141.1M perpetual principal"}
     status: active
     visibility: public
     owner: O:role/treasurer
@@ -34,7 +34,7 @@ nodes:
     text: "It cost less than 10 cents to raise $1 in donations."
     about: [P:offering/legacy-giving, P:offering/permanent-fund]
     on: [R:surface/meta-reports]
-    evidence: {state: supported, by: [P:offering/permanent-fund], measure: "fundraising expenses of $1.1M against gifts of $11.9M in 2024-25 (audit): about 9.5 cents on the dollar"}
+    evidence: {state: whole, by: [P:offering/permanent-fund], measure: "fundraising expenses of $1.1M against gifts of $11.9M in 2024-25 (audit): about 9.5 cents on the dollar"}
     status: active
     visibility: public
     owner: O:role/treasurer
@@ -47,7 +47,7 @@ nodes:
     text: "Spending is set at 4.0% of the rolling three-year average value."
     about: [P:service/annual-appropriation]
     on: [R:surface/endowment-site, R:surface/governance-pages]
-    evidence: {state: supported, by: [P:service/annual-appropriation], measure: "the audit's note on the spending policy and the FY2026-27 plan's 4.0% spending rate"}
+    evidence: {state: whole, by: [P:service/annual-appropriation], measure: "the audit's note on the spending policy and the FY2026-27 plan's 4.0% spending rate"}
     status: active
     visibility: public
     owner: O:role/board-of-directors

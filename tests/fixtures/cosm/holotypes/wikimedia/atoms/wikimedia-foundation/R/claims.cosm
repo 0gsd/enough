@@ -1,5 +1,5 @@
 # R — claims: what the Foundation says in public, about which node, with what evidence. Wording is paraphrased; the source page holds the exact words.
-# A claim is "supported" when the audited statements or the policy text show it; "partial" when it rests on the Foundation's own statement alone.
+# A claim is "whole" when the audited statements or the policy text show it; "partial" when it rests on the Foundation's own statement alone.
 nodes:
   - id: R:claim/no-advertising
     type: claim
@@ -8,7 +8,7 @@ nodes:
     text: "Wikipedia is not funded through advertising."
     about: [P:offering/wikipedia, P:function/fundraising]
     on: [R:surface/give-pages]
-    evidence: {state: supported, by: [P:function/fundraising], measure: "2024-25 revenue lines: contributions $184.1M, Enterprise $8.3M, investment income $6.9M, other $2.3M; no advertising line"}
+    evidence: {state: whole, by: [P:function/fundraising], measure: "2024-25 revenue lines: contributions $184.1M, Enterprise $8.3M, investment income $6.9M, other $2.3M; no advertising line"}
     status: active
     visibility: public
     owner: O:role/chief-advancement-officer
@@ -34,7 +34,7 @@ nodes:
     text: "The Foundation does not make content decisions on Wikipedia; volunteers do."
     about: [P:offering/wikipedia]
     on: [R:surface/foundation-site]
-    evidence: {state: supported, by: [P:offering/wikipedia], measure: "the Terms of Use say it acts only as a hosting service provider and does not monitor, edit or endorse community content"}
+    evidence: {state: whole, by: [P:offering/wikipedia], measure: "the Terms of Use say it acts only as a hosting service provider and does not monitor, edit or endorse community content"}
     status: active
     visibility: public
     owner: O:role/chief-communications-officer
@@ -47,7 +47,7 @@ nodes:
     text: "Text is licensed under CC BY-SA 4.0 and the GFDL."
     about: [P:suite/projects, P:offering/wikimedia-enterprise]
     on: [R:surface/governance-wiki, R:surface/enterprise-site]
-    evidence: {state: supported, by: [P:suite/projects], measure: "the Terms of Use; each Enterprise payload includes licensing metadata"}
+    evidence: {state: whole, by: [P:suite/projects], measure: "the Terms of Use; each Enterprise payload includes licensing metadata"}
     status: active
     visibility: public
     owner: O:role/general-counsel
@@ -60,7 +60,7 @@ nodes:
     text: "Wikipedia is available in over 300 languages."
     about: [P:offering/wikipedia]
     on: [R:surface/foundation-site, R:surface/wikipedia]
-    evidence: {state: supported, by: [P:offering/wikipedia], measure: "the language editions listed on wikipedia.org; the annual report's article count"}
+    evidence: {state: whole, by: [P:offering/wikipedia], measure: "the language editions listed on wikipedia.org; the annual report's article count"}
     status: active
     visibility: public
     owner: O:role/chief-communications-officer
@@ -73,7 +73,7 @@ nodes:
     text: "77.4% of expenses went to programs in 2024-25."
     about: [P:function/stewardship]
     on: [R:surface/foundation-site]
-    evidence: {state: supported, by: [P:service/financial-reporting], measure: "the audited functional allocation: programs $147.7M of $190.9M"}
+    evidence: {state: whole, by: [P:service/financial-reporting], measure: "the audited functional allocation: programs $147.7M of $190.9M"}
     status: active
     visibility: public
     owner: O:role/chief-financial-officer
@@ -86,7 +86,7 @@ nodes:
     text: "A clean audit opinion for 20 consecutive years."
     about: [P:service/financial-reporting]
     on: [R:surface/governance-wiki]
-    evidence: {state: supported, by: [P:service/financial-reporting], measure: "the audit reports listed on the financial reports page, 2005-06 to 2024-25"}
+    evidence: {state: whole, by: [P:service/financial-reporting], measure: "the audit reports listed on the financial reports page, 2005-06 to 2024-25"}
     status: active
     visibility: public
     owner: O:role/chief-financial-officer
@@ -99,7 +99,7 @@ nodes:
     text: "Income from Wikimedia Enterprise is capped at 30% of total annual revenue."
     about: [P:offering/wikimedia-enterprise]
     on: [R:surface/foundation-site]
-    evidence: {state: supported, by: [P:offering/wikimedia-enterprise], measure: "Enterprise revenue $8.3M of $208.6M in 2024-25"}
+    evidence: {state: whole, by: [P:offering/wikimedia-enterprise], measure: "Enterprise revenue $8.3M of $208.6M in 2024-25"}
     status: active
     visibility: public
     owner: O:role/president-of-wikimedia-enterprise
