@@ -1,4 +1,4 @@
-# R: claims the Corporation makes in public, with the evidence that is public. Claims that rest on Mozilla's own counts are marked unverified.
+# R: claims the Corporation makes in public, with the evidence that is public. A claim that rests on Mozilla's own counts carries no evidence state: whether it holds is a pending question.
 nodes:
   - id: R:claim/not-owned-by-shareholders
     type: claim
@@ -24,9 +24,9 @@ nodes:
     about: ['P:offering/firefox']
     'on': ['R:surface/mozilla-site']
     evidence:
-      state: unverified
       by: ['P:product/firefox-desktop']
       measure: the list of blocked trackers is maintained by Mozilla; not counted here
+    pending: Does Enhanced Tracking Protection block more than 2,000 trackers? Mozilla maintains the list; it has not been counted here.
     status: active
     visibility: public
     owner: O:role/Firefox-Product-Management
@@ -40,9 +40,9 @@ nodes:
     about: ['P:offering/firefox-add-ons']
     'on': ['R:surface/firefox-site']
     evidence:
-      state: unverified
       by: ['P:offering/firefox-add-ons']
       measure: the Add-ons catalogue size; not counted here
+    pending: Does the Add-ons catalogue hold more than 30,000 extensions? The catalogue has not been counted here.
     status: active
     visibility: public
     owner: O:role/Firefox-Product-Management
@@ -56,9 +56,9 @@ nodes:
     about: ['P:offering/firefox']
     'on': ['R:surface/firefox-site']
     evidence:
-      state: unverified
       by: ['P:offering/firefox']
       measure: the Firefox Privacy Notice; not read in full here
+    pending: Does the Firefox Privacy Notice bear out that Firefox does not sell personal data? It has not been read in full here.
     status: active
     visibility: public
     owner: O:role/Firefox-Product-Management

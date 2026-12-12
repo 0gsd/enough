@@ -40,9 +40,9 @@ nodes:
     about: ['P:offering/fellowships']
     'on': ['R:surface/website']
     evidence:
-      state: unverified
       by: ['P:offering/fellowships']
       measure: the Foundation's own count; the cohorts are not recounted here
+    pending: Has the Foundation supported more than 200 Fellows? The count is its own; the cohorts have not been recounted here.
     status: active
     visibility: public
     owner: O:role/Director-Global-Grants
@@ -56,9 +56,9 @@ nodes:
     about: ['P:offering/common-voice']
     'on': ['R:surface/website']
     evidence:
-      state: unverified
       by: ['P:product/common-voice-platform']
       measure: the Foundation's own description; not compared with other datasets here
+    pending: Is Common Voice the largest people-powered voice dataset in the world? It has not been compared with other datasets here.
     status: active
     visibility: public
     owner: O:role/Executive-Director

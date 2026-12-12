@@ -30,7 +30,7 @@ MANIFESTS = REPO / "defaults" / "cosm" / "manifests"
 
 # Measured with Comprise's loader (items) and lint (open questions); see the module docstring.
 COMPRISE_ITEMS = {"meadow": 36, "mozilla": 524, "wikimedia": 318, "khan-academy": 132}
-COMPRISE_PENDING = {"meadow": 0, "mozilla": 82, "wikimedia": 66, "khan-academy": 56}
+COMPRISE_PENDING = {"meadow": 0, "mozilla": 89, "wikimedia": 66, "khan-academy": 56}
 
 # Every fixture volume, by how load_volume is given it.
 VOLUMES = {
@@ -950,7 +950,10 @@ def test_the_samples_claims_write_an_evidence_state_the_text_lists():
                 states.append((path.relative_to(FIX).as_posix(), node["id"], node["evidence"]["state"]))
     assert len(states) >= 30 and {s for _, _, s in states} >= {"whole", "partial"}
     assert not [s for s in states if s[2] == "supported"]
-    # Mozilla's sample marks seven claims `unverified`, which the text does not list either. That is a separate
-    # question for the owner (0.9.3, lane EV's note); held here so that no third word arrives unseen.
-    outside = [s for s in states if s[2] not in ("whole", "partial", "contested", "unsupported")]
-    assert {s[2] for s in outside} == {"unverified"} and all(s[0].startswith("holotypes/mozilla/") for s in outside)
+    # No sample writes a state outside the four. "Nobody has checked" is not a verdict: Mozilla's seven claims that
+    # rest on its own counts carry no state, and each is a pending question (0.9.3, lane RT; they said `unverified`).
+    assert not [s for s in states if s[2] not in ("whole", "partial", "contested", "unsupported")]
+    unchecked = [n for path in sorted((FIX / "holotypes" / "mozilla").rglob("R/claims.cosm"))
+                 for n in yaml.safe_load(path.read_text(encoding="utf-8")).get("nodes") or []
+                 if n.get("type") == "claim" and "state" not in (n.get("evidence") or {})]
+    assert len(unchecked) == 7 and all(isinstance(n.get("pending"), str) and n["pending"].strip() for n in unchecked)

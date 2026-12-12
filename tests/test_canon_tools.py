@@ -229,7 +229,7 @@ def test_read_a_big_holotype_is_capped(project: Path):
     shutil.copytree(FIX / "holotypes" / "mozilla", project / "mozilla")
     r = run(project, tool("cosm_read", path="mozilla"))
     assert r.ok, r.body
-    assert "524 items · 82 open questions" in r.body
+    assert "524 items · 89 open questions" in r.body
     tree = r.body.split("\n\n")[1]
     assert len(tree.splitlines()) <= CT.TREE_MAX_LINES
     assert len(tree) <= CT.TREE_MAX_CHARS

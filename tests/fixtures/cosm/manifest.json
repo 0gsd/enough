@@ -79,7 +79,7 @@
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-ai/P/doc.cosm": "1873ca10eef5e9900d5a8ff1af5d87e42dca5fdfe1c41734e5c49a4fe549107d",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-ai/P/nodes.cosm": "2d4cca9111a38e602b56a425207caaf5c7847dac40a6c9ecca04e1286a8d9cbb",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-ai/R/brands.cosm": "27b9e11d526953f820a8ad9ef3063ac594808676d4e8838c4c18bf697c60ac3c",
-    "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-ai/R/claims.cosm": "96fad9e5bc07cc9da6e787effb7e7aa1b4ccdbae2b7f1c12b2c98dde5be70b3b",
+    "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-ai/R/claims.cosm": "846b4529ab18bb9b53e802203efc3e9c7ed4e1cc6f21346a4b8dd1f3d087492f",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-ai/R/surfaces.cosm": "2287e001e7b10a6aabf89c69897af2fb72c1846dd62a52b285810f0583f83306",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-ai/S/systems.cosm": "a1becbedbc42287d54aaad26fe8892924db22ecda21554ed22a55e8f09486044",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-corporation/C/aims.cosm": "db1903f2736ac49a2924f2d8d75c1944e232ebfce8e9fd1172d51706a325cd58",
@@ -104,7 +104,7 @@
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-corporation/P/doc.cosm": "5c68b868ec1ce62c8cf1de60aba218070f1b2e0a937014cce2c46224b5b589e5",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-corporation/P/nodes.cosm": "52ca2a01acc1369c4a5fae1c58e1d4be8f248f92939e0a52cb157b788150ca7c",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-corporation/R/brands.cosm": "ccb1b960db25eb903d5c342affdf1cc5681cf219a17e87fd5820cb515c912e40",
-    "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-corporation/R/claims.cosm": "d868fcdd131cb3494bfff39131ef78d1f3a1ebbac988abfb2c8aefb0283385f3",
+    "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-corporation/R/claims.cosm": "10e1940963522da3a19f1131502eb1a13f697f735683e16c58930441519892ae",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-corporation/R/surfaces.cosm": "7c92d3afad3a82acc54f4d909c702a5c3aee4084551ccf72bf21f3cd8fd72602",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-corporation/S/systems.cosm": "f0353c0d25eeb790907d6368f4060a97ef8dbe5d2dde45c4adfd5acbb3fadf4b",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-corporation/S/vendors.cosm": "d0eabdaedeeee7955f81fe6e3d0e573a15f71ad8c947d7e3a22fe28d002f86ed",
@@ -121,7 +121,7 @@
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-data-collective/P/doc.cosm": "4b9d8280b89004e2f1a48cf9a1d358e9895405621a70a1e6582c785c5b6fbeee",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-data-collective/P/nodes.cosm": "c02402d8b5c0ac8bde0e29c7501c1b9d9c033b56622257961a635aa103420628",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-data-collective/R/brands.cosm": "f27f28144453c55fb8f5b7289a46526b6f9002d258920379839e43e250f3e1d8",
-    "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-data-collective/R/claims.cosm": "229e7e6e4525c06e6ecb3648ff0e9a20cd10e0586eebdf4532ecbd2b29eb4b20",
+    "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-data-collective/R/claims.cosm": "e9fb49c14237d384aa8a44272eb15ed746517a90e73e70ba06af9e9594307020",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-data-collective/R/surfaces.cosm": "934022051ff2bab7c99e1cbe98af9bed663eae42d8111bdfafec8a7e3d0512ea",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-data-collective/S/none.cosm": "f97b75773dc998914b04967934b308a8ba413c2794a83664635745e87d5152e9",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-foundation/C/aims.cosm": "7b7a80a849ec4826f38c113e94d4e5ebe662199c78b134106298d90fe1c99409",
@@ -143,7 +143,7 @@
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-foundation/P/doc.cosm": "c2af099ade38d5334f823d8499126cfde563eb64e661703bc42ad9a26ff08a54",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-foundation/P/nodes.cosm": "a5a9c32cab20aea4bf16d70966bcea6d599f6bcfc18d5f7dfb3c0e2a892aa03e",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-foundation/R/brands.cosm": "ee8aebb65f09480da8ce23ddb9ddb20986c398ee812b2924f3e1bd58fc6d7075",
-    "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-foundation/R/claims.cosm": "da097d98dc4b44c01c7f313eed9745897731880c5f840111543606c0646bdc93",
+    "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-foundation/R/claims.cosm": "733ce4cc4cccdef5672c08b5038a06b8267534e31b06b5ad18fb28dec4bada85",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-foundation/R/surfaces.cosm": "ce10c24d5582d313240123f89591f086e5280100978a0b974aacbe471f2d5456",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-foundation/S/systems.cosm": "86fa4f14b26453d9504d0087c3e7667d168cb212003e2f3e7d9410a2d8a0a925",
     "tests/fixtures/cosm/holotypes/mozilla/atoms/mozilla-foundation/S/vendors.cosm": "14ae6b03477c2a067713571db4cc773d51bba9222d58286cfc2afecb48cc289e",
@@ -254,5 +254,5 @@
     "tests/fixtures/cosm/holotypes/wikimedia/atoms/wikimedia-foundation/S/vendors.cosm": "4afb533195221f2829757edc47e386987861ef4fb2a9f65db7850cc910c91905",
     "tests/fixtures/cosm/holotypes/wikimedia/holotype.cosm": "28bf13bf4ff0a7b093394e5d2e9add0a1377dbbc7ed1c4e0627a5650958dc7f6"
   },
-  "digest": "ee46aff80ef623fbc5522555b9c6c461ba481905ab862b1e1abad131a62c24f6"
+  "digest": "42de5bfe933bb933837cb78f3f1c23cd8cdd9f485bccc69874b6fa6ed1757368"
 }

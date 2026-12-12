@@ -40,9 +40,9 @@ nodes:
     about: ['P:offering/octonous']
     'on': ['R:surface/octonous-site']
     evidence:
-      state: unverified
       by: ['P:offering/octonous']
       measure: a product claim for a beta; not tested here
+    pending: Does Octonous ask for approval before it sends or changes anything? A claim for a beta product; not tested here.
     status: active
     visibility: public
     owner: O:role/Product-Team

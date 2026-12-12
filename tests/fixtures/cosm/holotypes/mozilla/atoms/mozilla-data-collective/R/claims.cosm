@@ -24,9 +24,9 @@ nodes:
     about: ['P:service/compensated-datasets']
     'on': ['R:surface/website']
     evidence:
-      state: unverified
       by: ['P:service/compensated-datasets']
       measure: the payout mechanism is not explained on the pages read
+    pending: How does a download of a compensated dataset send money back to its makers? The pages read do not explain the payout.
     status: active
     visibility: public
     owner: O:role/Founder-and-Chief-Executive
