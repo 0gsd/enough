@@ -528,6 +528,10 @@ class _Page(HTMLParser):
         return out
 
     def close_parser(self) -> None:
+        # Older patch releases of html.parser (3.12.10, on CI's macOS runner) give a comment left open at the end of
+        # a page to handle_data, not handle_comment, so the check there never runs; what is left unparsed says it.
+        if self.rawdata.startswith("<!--") and not self.rawdata.rstrip().endswith("--!>"):
+            raise Unreadable(self.line(), "a comment is never closed")
         HTMLParser.close(self)
 
 

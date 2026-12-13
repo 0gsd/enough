@@ -252,7 +252,16 @@ def dispatch(args: argparse.Namespace) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    # `run`'s tool arguments are everything after the first `--`. Split them off here: Python 3.11's argparse refuses
+    # `run x --hand f -- a b` (a positional list after an option and `--`), which later versions read.
+    after: list[str] | None = None
+    if argv[:1] == ["run"] and "--" in argv:
+        cut = argv.index("--")
+        argv, after = argv[:cut], argv[cut + 1:]
     args = build_parser().parse_args(argv)
+    if after is not None:
+        args.args = [*args.args, *after]
     try:
         out = dispatch(args)
     except KeyboardInterrupt:
