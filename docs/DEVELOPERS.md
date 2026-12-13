@@ -37,7 +37,7 @@ Every recipe in section 4 gives all three.
 
 Say no more than enough does. In 0.8:
 
-- **Serving is specified, not on.** A service is authored and entailed. Its port, its stop and what it may reach are in its fabulac (`program.serve`). enough refuses to test or run it: "serving comes in a later minor". Its source is entailed and can run elsewhere.
+- **Serving takes your yes.** From 0.9.3 a service is authored and entailed, and its tests run like any program's. Its port, its stop and what it may reach are in its fabulac (`program.serve`). With your yes for that run (`run greet --yes`, or `run("greet", yes=True, wait=False)` in `enough_client`), enough serves it in the sandbox on this machine alone, at `127.0.0.1`, on a port enough chooses (`serve.port` is a wish, kept when free), with the network still denied, until it ends or is stopped. Without the yes, `run` answers 409 with a sentence that asks for it; the page and the readvisor's tool cannot give the yes yet. Refused, each in a sentence: a `serve.reach` that names a host, Linux, and arguments, input or files handed to a service.
 - **Packages beyond the standard library are named and pinned, not run here.** A fabulac may need `requests`. Entailing it pins the package in `pyproject.toml` (`requests==2.32.3` when a version is given). enough will not test or run that program: it says the program needs a package outside the standard library, and which.
 - **Code you did not author is read, never run.** A cshort, the code entailed from a fabulac decompiled from someone else's folder, is read in enough and never run there. Only the entailment of a fabulac you authored runs, and only in the sandbox.
 - **Memory is not limited on macOS.** The sandbox limits time, processor time, output, disk and file size. On macOS it cannot limit memory, and it promises nothing about memory.
@@ -62,7 +62,7 @@ The page's door is the fabulac card. It calls the routes of section 6.3, and eve
 - **The interview.** The card shows the stages and the one or two questions asked now. Answer a text question on the card and **send these answers**; **go on** settles them and asks the next stage. Every question, of any kind, can be answered in the questions card.
 - **Add and check.** Add a requirement, a decision, a case or an interface in your own words. A case's `given` and `expect` may be data (section 6.8). **check it** shows the checks and the requirements no case shows yet.
 - **Entail.** **entail** (or **entail again**) starts the job; the model line says where the model runs. The card lists every file that moved, is new, is gone, or was changed by hand. A file changed by hand has its three choices on its row: **write over it**, **keep it** (and later **let it go**), **take it back**. Entailing waits until each one is chosen.
-- **Test and run.** **run its tests**; for a tool, **its arguments**, **files handed over** (paths from the project's top folder, separated by commas) and **its input**, then **run it**. **stop** ends a run. The output is shown as the sandbox kept it, the first 20,000 characters on the card. Under each result, the card says whether the box held the run, and lists what it promised for that run and what not. A service is refused with the sentence of section 1.3.
+- **Test and run.** **run its tests**; for a tool, **its arguments**, **files handed over** (paths from the project's top folder, separated by commas) and **its input**, then **run it**. **stop** ends a run. The output is shown as the sandbox kept it, the first 20,000 characters on the card. Under each result, the card says whether the box held the run, and lists what it promised for that run and what not. A service's tests run; **run it** on a service answers with the sentence that asks for a yes (section 1.3), which the page cannot give yet.
 - **A head.** Name a head and its other parts, and the card makes it over this fabulac and them. On a head, the card lists its parts and which moved.
 
 The page offers nothing that runs a cshort.
@@ -654,7 +654,7 @@ Without the header it answers 403: "this route is part of enough's API promise a
 ### 4.24 Begin a library, or a service
 
 - A library: `begin keyval --starter library`. Its tests run in the sandbox; `run` is refused, since there is nothing to start.
-- A service: `begin greet --starter service`. It is authored and entailed, with `program.serve` (`port`, `reach`). `test` and `run` are refused in 0.8 with the sentence of section 1.3.
+- A service: `begin greet --starter service`. It is authored and entailed, with `program.serve` (`port`, `reach`). `test` runs its tests; `run greet --yes` serves it on this machine alone (section 1.3), and `run` without `--yes` is refused with a sentence that asks for it.
 
 ### 4.25 Use the moves in a Thym program
 
@@ -725,7 +725,7 @@ Copy the file into your project to change it, and run it with **run with…** or
 | … holds files the fabulac did not write as they are | keep, write over, or take back the files it names (section 2.12) |
 | … is read, never run | it is a decompiled fabulac: its code is read only; author your own |
 | … is a library, not a tool | run its tests instead |
-| … is a service … serving comes in a later minor | its source is entailed; serving comes later |
+| … is a service. With your yes, enough starts it on this machine alone … | ask again with the yes: `run <name> --yes`, or `yes=True` in the client |
 | … is there already | take it up again with `begin`, or choose another name |
 | it needs … outside the standard library | 0.8 runs the standard library only; the package is pinned in `pyproject.toml` |
 | this route is part of enough's API promise … | send `X-Enough-Api: 1` |
@@ -747,7 +747,7 @@ Three authored fabulacs to begin from, each passing its checks (`defaults/fabula
 |---|---|---|
 | tool | `tally` | a command, `tally count PATH`, and a function, `count_words(text)`; three cases |
 | library | `keyval` | `split_pair(line)` and `join_pair(key, value)`; three cases, one of them an error |
-| service | `greet` | `greeting(name)`; one case. Entailed, and refused at run |
+| service | `greet` | `greeting(name)`; one case. Entailed; its tests run, and it is served on a yes |
 
 Begun under another name, a starter's name is changed everywhere it is a whole word (the command, the error it prints, the module it starts as), and the day, who authored it and the licence are yours.
 

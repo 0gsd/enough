@@ -1595,7 +1595,7 @@
     "fap.kind.library": "一个库：另一个程序调用的函数",
     "fap.kind.library.name": "一个库",
     "fap.kind.none": "没有自己的程序：统领各部分的头，或者还没说它的种类",
-    "fap.kind.service": "一个服务：在端口上提供服务的程序（现在就能撰写和蕴含；提供服务要等以后的小版本）",
+    "fap.kind.service": "一个服务：在端口上提供服务的程序（在你说“是”之后提供服务，只在这台机器上）",
     "fap.kind.service.name": "一个服务",
     "fap.kind.tool": "一个工具：人输入的命令",
     "fap.kind.tool.name": "一个工具",

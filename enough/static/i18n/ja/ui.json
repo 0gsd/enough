@@ -1595,7 +1595,7 @@
     "fap.kind.library": "ライブラリ：別のプログラムが呼ぶ関数",
     "fap.kind.library.name": "ライブラリ",
     "fap.kind.none": "独自のプログラムはありません：部分の上のヘッドか、種類がまだ言われていません",
-    "fap.kind.service": "サービス：ポートで提供するプログラム（作成と含意は今できます。提供は後のマイナーで）",
+    "fap.kind.service": "サービス：ポートで提供するプログラム（あなたの「はい」で、このマシンの上だけで提供されます）",
     "fap.kind.service.name": "サービス",
     "fap.kind.tool": "ツール：人が入力するコマンド",
     "fap.kind.tool.name": "ツール",

@@ -635,7 +635,7 @@ def test_the_developers_manual(built):
     assert {"1", "2", "3", "4", "5", "6"} <= numbers and {"2.12", "6.3", "6.10"} <= numbers
     text = (REPO / "docs" / "DEVELOPERS.md").read_text(encoding="utf-8")
     assert "<!-- F8:" in text                                         # the owner's program, the second example
-    for said in ("Serving is specified, not on", "named and pinned, not run here", "read, never run",
+    for said in ("Serving takes your yes", "named and pinned, not run here", "read, never run",
                  "Memory is not limited on macOS"):
         assert said in text, said
     for lang in D.LANGS:

@@ -1595,7 +1595,7 @@
     "fap.kind.library": "eine Bibliothek: Funktionen, die ein anderes Programm aufruft",
     "fap.kind.library.name": "eine Bibliothek",
     "fap.kind.none": "kein eigenes Programm: ein Kopf über Teilen, oder seine Art ist noch nicht gesagt",
-    "fap.kind.service": "ein Dienst: ein Programm, das auf einem Port dient (jetzt verfasst und gefolgert; das Bereitstellen kommt in einer späteren Nebenversion)",
+    "fap.kind.service": "ein Dienst: ein Programm, das auf einem Port dient (auf dein Ja hin bereitgestellt, allein auf dieser Maschine)",
     "fap.kind.service.name": "ein Dienst",
     "fap.kind.tool": "ein Werkzeug: ein Befehl, den jemand eintippt",
     "fap.kind.tool.name": "ein Werkzeug",

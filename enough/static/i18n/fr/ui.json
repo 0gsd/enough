@@ -1595,7 +1595,7 @@
     "fap.kind.library": "une bibliothèque : des fonctions qu'un autre programme appelle",
     "fap.kind.library.name": "une bibliothèque",
     "fap.kind.none": "pas de programme à lui : une tête au-dessus de parties, ou son genre pas encore dit",
-    "fap.kind.service": "un service : un programme qui sert sur un port (rédigé et impliqué dès maintenant ; le service viendra dans une version mineure ultérieure)",
+    "fap.kind.service": "un service : un programme qui sert sur un port (mis en service sur votre oui, sur cette seule machine)",
     "fap.kind.service.name": "un service",
     "fap.kind.tool": "un outil : une commande que l'on tape",
     "fap.kind.tool.name": "un outil",
