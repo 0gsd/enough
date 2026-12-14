@@ -6,7 +6,7 @@ program:
   name: weigh-a-target
   sha256: fb757555481453574a7724d91e480a8ea31fa7a3819d89ad97a985e420b20ae1
 plan:
-  sha256: 56a681be90d1c9b2525411379484e5d86a03c8147c2297b0d80712adf9b99190
+  sha256: 2cf6737f556ab4e43b9a450dee4da8ed96f64fb3e944da13f7bc84a5fcdb05f3
 environment:
   enough: unknown
   model: none
@@ -14,13 +14,13 @@ environment:
   agent_free: false
   memory_band: unknown
 started: '2026-11-22T13:00:00Z'
-ended: '2026-12-03T12:02:18Z'
+ended: '2026-12-14T00:20:17Z'
 outcome: landed
 nodes:
 - id: R:trace/2026-11-22-1300-a907
   type: trace
   name: weigh-a-target run 2026-11-22-1300-a907
-  summary: 'ran weigh-a-target on tally.5-ruled.fabulac.cosm, go.txt in 946938 s on scripted: 1 step, all checks
+  summary: 'ran weigh-a-target on tally.5-ruled.fabulac.cosm, go.txt in 1855217 s on scripted: 1 step, all checks
     green'
   records:
   - R:record/1

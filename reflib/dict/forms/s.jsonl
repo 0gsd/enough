@@ -2815,7 +2815,7 @@
 {"headword": "servant", "form": "servants", "position": 1, "pronunciation": "/ˈsɜrvənts/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "servanthood", "form": "servanthoods", "position": 1, "pronunciation": "/ˈsɜrvənthʊdz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "serve", "form": "served", "position": 1, "pronunciation": "/sɜrvd/", "labels": "[\"past\"]", "synonyms": null}
-{"headword": "serve", "form": "serves", "position": 2, "pronunciation": "/sɜrvz/", "labels": "[\"3rd sing.\", \"pl.\"]", "synonyms": null}
+{"headword": "serve", "form": "serves", "position": 2, "pronunciation": "/sɜrvz/", "labels": "[\"pl.\", \"3rd sing.\"]", "synonyms": null}
 {"headword": "serve", "form": "serving", "position": 3, "pronunciation": "/ˈsɜrvɪŋ/", "labels": "[\"pres. part.\"]", "synonyms": "[\"service\", \"helping\", \"portion\"]"}
 {"headword": "server", "form": "servers", "position": 1, "pronunciation": "/ˈsɜrvərz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "servery", "form": "serveries", "position": 1, "pronunciation": "/ˈsɜrvəriz/", "labels": "[\"pl.\"]", "synonyms": null}
@@ -3190,6 +3190,7 @@
 {"headword": "sharecrop", "form": "sharecropping", "position": 2, "pronunciation": "/ˈʃɛrˌkrɑpɪŋ/", "labels": "[\"pres. part.\"]", "synonyms": null}
 {"headword": "sharecrop", "form": "sharecrops", "position": 3, "pronunciation": "/ˈʃɛrˌkrɑps/", "labels": "[\"3rd sing.\"]", "synonyms": null}
 {"headword": "sharecropper", "form": "sharecroppers", "position": 1, "pronunciation": "/ˈʃɛrˌkrɑpərz/", "labels": "[\"pl.\"]", "synonyms": null}
+{"headword": "shared host", "form": "shared hosts", "position": 1, "pronunciation": "/ˈʃɛrd ˈhoʊsts/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "shareholder", "form": "shareholders", "position": 1, "pronunciation": "/ˈʃɛrˌhoʊldərz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "shareholding", "form": "shareholdings", "position": 1, "pronunciation": "/ˈʃɛrˌhoʊldɪŋz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "sharent", "form": "sharented", "position": 1, "pronunciation": "/ˈʃɛrəntɪd/", "labels": "[\"past\"]", "synonyms": null}
@@ -3812,7 +3813,7 @@
 {"headword": "shovelling", "form": "shoveling", "position": 1, "pronunciation": "/ˈʃʌvəlɪŋ/", "labels": "[\"var.\"]", "synonyms": null}
 {"headword": "shovelnose", "form": "shovelnoses", "position": 1, "pronunciation": "/ˈʃʌvəlˌnoʊzɪz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "shover", "form": "shovers", "position": 1, "pronunciation": "/ˈʃʌvərz/", "labels": "[\"pl.\"]", "synonyms": null}
-{"headword": "show", "form": "shew", "position": 1, "pronunciation": "/ʃu/", "labels": "[\"arch. var.\", \"past\"]", "synonyms": "[\"prove\", \"demonstrate\", \"establish\", \"show\"]"}
+{"headword": "show", "form": "shew", "position": 1, "pronunciation": "/ʃu/", "labels": "[\"past\", \"arch. var.\"]", "synonyms": "[\"prove\", \"demonstrate\", \"establish\", \"show\"]"}
 {"headword": "show", "form": "shewed", "position": 2, "pronunciation": "/ʃoʊd/", "labels": "[\"past\"]", "synonyms": null}
 {"headword": "show", "form": "shewing", "position": 3, "pronunciation": "/ˈʃoʊɪŋ/", "labels": "[\"pres. part.\"]", "synonyms": null}
 {"headword": "show", "form": "shewn", "position": 4, "pronunciation": "/ʃoʊn/", "labels": "[\"past\"]", "synonyms": null}
@@ -8241,6 +8242,7 @@
 {"headword": "standfast", "form": "standfasts", "position": 1, "pronunciation": "/ˈstændˌfæsts/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "standfirst", "form": "standfirsts", "position": 1, "pronunciation": "/ˈstændˌfɜrsts/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "standing", "form": "standings", "position": 1, "pronunciation": "/ˈstændɪŋz/", "labels": "[\"pl.\"]", "synonyms": null}
+{"headword": "standing rate", "form": "standing rates", "position": 1, "pronunciation": "/ˈstændɪŋ ˈreɪts/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "standish", "form": "standishes", "position": 1, "pronunciation": "/ˈstændɪʃɪz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "standoff", "form": "standoffs", "position": 1, "pronunciation": "/ˈstænˌdɔfs/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "standout", "form": "standouts", "position": 1, "pronunciation": "/ˈstænˌdaʊts/", "labels": "[\"pl.\"]", "synonyms": null}
@@ -9634,6 +9636,7 @@
 {"headword": "style", "form": "styled", "position": 2, "pronunciation": "/staɪld/", "labels": "[\"past\"]", "synonyms": null}
 {"headword": "style", "form": "styles", "position": 3, "pronunciation": "/staɪlz/", "labels": "[\"pl.\", \"3rd sing.\"]", "synonyms": null}
 {"headword": "style", "form": "styling", "position": 4, "pronunciation": "/ˈstaɪlɪŋ/", "labels": "[\"pres. part.\"]", "synonyms": null}
+{"headword": "style sheet", "form": "style sheets", "position": 1, "pronunciation": "/ˈstaɪl ˌʃits/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "stylebook", "form": "stylebooks", "position": 1, "pronunciation": "/ˈstaɪlbʊks/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "styler", "form": "stylers", "position": 1, "pronunciation": "/ˈstaɪlərz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "stylet", "form": "stylets", "position": 1, "pronunciation": "/ˈstaɪlɪts/", "labels": "[\"pl.\"]", "synonyms": null}
@@ -10042,6 +10045,7 @@
 {"headword": "subprincipal", "form": "subprincipals", "position": 1, "pronunciation": "/səbˈprɪnsəpəlz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "subproblem", "form": "subproblems", "position": 1, "pronunciation": "/ˈsʌbˌprɑbləmz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "subprocess", "form": "subprocesses", "position": 1, "pronunciation": "/ˈsʌbˌprɑsɛsɪz/", "labels": "[\"pl.\", \"3rd sing.\"]", "synonyms": null}
+{"headword": "subprocessor", "form": "subprocessors", "position": 1, "pronunciation": "/ˈsʌbˌprɑsɛsərz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "subproduct", "form": "subproducts", "position": 1, "pronunciation": "/ˈsʌbˌprɑdəkts/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "subprofessional", "form": "subprofessionals", "position": 1, "pronunciation": "/ˌsʌbprəˈfɛʃənəlz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "subprogram", "form": "subprograms", "position": 1, "pronunciation": "/ˈsʌbˌproʊɡræmz/", "labels": "[\"pl.\"]", "synonyms": null}

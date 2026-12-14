@@ -1,6 +1,6 @@
 # Thym
 
-*Edition 0.9.2 · revised 2026-12-03 · cosmoes.org home: https://thym.cosmoes.org/*
+*Edition 0.9.3 · revised 2026-12-13 · cosmoes.org home: https://thym.cosmoes.org/*
 
 *This edition describes the `thym/1` built-in and defines the language in two grammars; a program's version line, `thym 0` or `thym 1`, names the grammar it is written in.*
 
@@ -3824,7 +3824,7 @@ section it touched.
 
 <!-- atem: what each edition changed, newest first -->
 
-**Edition 0.9.3.**
+**Edition 0.9.3 · 2026-12-13.** A web app's programs are carried, serving is refused from a program, and a pshort for everyone is shown the student pshort.
 
 1. **A web app's programs** (sections 20.6 and 20.7). A folder of pages, scripts and style sheets is decompiled by
    Python's five programs with other files, and compiled by `compile-html`, `compile-javascript` and `compile-css`.

@@ -1,8 +1,8 @@
 {
   "source": "cosmoes-site",
-  "commit": "8484ec7",
+  "commit": "186e31e",
   "dirty": false,
-  "synced": "2026-12-11",
+  "synced": "2026-12-13",
   "client": {
     "path": "enough/cosmoes_client.py",
     "source": "client/cosmoes_client.py",
@@ -14,58 +14,58 @@
       "slug": "macrocosm-oes",
       "file": "macrocosm-oes.md",
       "name": "MacroCOSM OES",
-      "edition": "0.9.2",
+      "edition": "0.9.3",
       "describes": {
-        "macrocosm": "0.9.2"
+        "macrocosm": "0.9.3"
       },
       "host": "macro.cosmoes.org",
-      "revised": "2026-12-03",
+      "revised": "2026-12-13",
       "reference": true,
       "path": "docs/MACROCOSM_OES.md",
       "source": "specs/macrocosm-oes.md",
-      "sha256": "48c361f9d44ef2b728a7a14e6ce7b5634be9da8fe6b2ccbc8035a642a4a23205"
+      "sha256": "0ad2f9e2a84b0c9d44ee698802cb81ce202a24117d8f56308120aa452c5b63d2"
     },
     {
       "slug": "thym",
       "file": "thym.md",
       "name": "Thym",
-      "edition": "0.9.2",
+      "edition": "0.9.3",
       "describes": {
         "thym": "1"
       },
       "host": "thym.cosmoes.org",
-      "revised": "2026-12-03",
+      "revised": "2026-12-13",
       "path": "docs/THYM.md",
       "source": "specs/thym.md",
-      "sha256": "206f074aedb8d3a7ee23e985e072da336c2ed5def179e87357b709282a660998"
+      "sha256": "59875d4095badcac19983956ac08a996aa4fc7abe29615a8da8f042f4ab0070b"
     },
     {
       "slug": "ascribe",
       "file": "ascribe.md",
       "name": "Ascribe",
-      "edition": "0.9.2",
+      "edition": "0.9.3",
       "describes": {
         "ascribe": "1"
       },
       "host": "ascribe.cosmoes.org",
-      "revised": "2026-12-03",
+      "revised": "2026-12-13",
       "path": "docs/ASCRIBE.md",
       "source": "specs/ascribe.md",
-      "sha256": "1bbc25dc9b111af0cdc0e8bbe72057830d88f832c56e8fa429cf103aafba17f2"
+      "sha256": "081b571e1331968c5973c97fa6b3a3ffd4ea5e32645e668b269530e2130967ab"
     },
     {
       "slug": "comprise-oes",
       "file": "comprise-oes.md",
       "name": "Comprise OES",
-      "edition": "0.9.2",
+      "edition": "0.9.3",
       "describes": {
         "comprise": "1"
       },
       "host": "comprise.cosmoes.org",
-      "revised": "2026-12-03",
+      "revised": "2026-12-13",
       "path": "docs/COMPRISE_OES.md",
       "source": "specs/comprise-oes.md",
-      "sha256": "33fbb165ed5a8a2558ff9901d6f47913cdd1c5557f3528f679acf83f08311a22"
+      "sha256": "c86a5434164db29c8069982eab493c6e83e87aa83a150aedf718ee24b6ef7e09"
     }
   ]
 }

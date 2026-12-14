@@ -1035,7 +1035,7 @@
 {"headword": "lede", "form": "ledes", "position": 1, "pronunciation": "/lidz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "ledge", "form": "ledges", "position": 1, "pronunciation": "/ˈlɛdʒɪz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "ledger", "form": "ledgers", "position": 1, "pronunciation": "/ˈlɛdʒərz/", "labels": "[\"pl.\"]", "synonyms": null}
-{"headword": "ledger", "form": "leger", "position": 2, "pronunciation": "/ˈlɛdʒər/", "labels": "[\"arch. var.\", \"var.\"]", "synonyms": "[\"ledger\", \"book\"]"}
+{"headword": "ledger", "form": "leger", "position": 2, "pronunciation": "/ˈlɛdʒər/", "labels": "[\"var.\", \"arch. var.\"]", "synonyms": "[\"ledger\", \"book\"]"}
 {"headword": "ledgy", "form": "ledgier", "position": 1, "pronunciation": "/ˈlɛdʒiər/", "labels": "[\"comp.\"]", "synonyms": null}
 {"headword": "ledgy", "form": "ledgiest", "position": 2, "pronunciation": "/ˈlɛdʒiɪst/", "labels": "[\"superl.\"]", "synonyms": null}
 {"headword": "lee", "form": "lees", "position": 1, "pronunciation": "/liz/", "labels": "[\"pl.\"]", "synonyms": null}

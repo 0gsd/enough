@@ -373,6 +373,7 @@
 {"headword": "date", "form": "dating", "position": 3, "pronunciation": "/ˈdeɪtɪŋ/", "labels": "[\"pres. part.\"]", "synonyms": null}
 {"headword": "dateable", "form": "datable", "position": 1, "pronunciation": "/ˈdeɪtəbəl/", "labels": "[\"var.\"]", "synonyms": "[\"dateable\"]"}
 {"headword": "datebook", "form": "datebooks", "position": 1, "pronunciation": "/ˈdeɪtˌbʊks/", "labels": "[\"pl.\"]", "synonyms": null}
+{"headword": "dated record", "form": "dated records", "position": 1, "pronunciation": "/ˈdeɪtɪd ˈrɛkərdz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "datedness", "form": "datednesses", "position": 1, "pronunciation": "/ˈdeɪtɪdnəsɪz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "dateline", "form": "datelined", "position": 1, "pronunciation": "/ˈdeɪtˌlaɪnd/", "labels": "[\"past\"]", "synonyms": null}
 {"headword": "dateline", "form": "datelines", "position": 2, "pronunciation": "/ˈdeɪtˌlaɪnz/", "labels": "[\"pl.\"]", "synonyms": null}
@@ -2203,6 +2204,7 @@
 {"headword": "deploy", "form": "deployed", "position": 1, "pronunciation": "/dɪˈplɔɪd/", "labels": "[\"past\"]", "synonyms": null}
 {"headword": "deploy", "form": "deploying", "position": 2, "pronunciation": "/dɪˈplɔɪɪŋ/", "labels": "[\"pres. part.\"]", "synonyms": null}
 {"headword": "deploy", "form": "deploys", "position": 3, "pronunciation": "/dɪˈplɔɪz/", "labels": "[\"3rd sing.\"]", "synonyms": null}
+{"headword": "deploy key", "form": "deploy keys", "position": 1, "pronunciation": "/dɪˈplɔɪ ˈkiz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "deployment", "form": "deployments", "position": 1, "pronunciation": "/dɪˈplɔɪmənts/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "deplume", "form": "deplumed", "position": 1, "pronunciation": "/diˈplumd/", "labels": "[\"past\"]", "synonyms": null}
 {"headword": "deplume", "form": "deplumes", "position": 2, "pronunciation": "/diˈplumz/", "labels": "[\"3rd sing.\"]", "synonyms": null}
@@ -6040,6 +6042,7 @@
 {"headword": "drop", "form": "dropped", "position": 1, "pronunciation": "/drɑpt/", "labels": "[\"past\"]", "synonyms": null}
 {"headword": "drop", "form": "dropping", "position": 2, "pronunciation": "/ˈdrɑpɪŋ/", "labels": "[\"pres. part.\"]", "synonyms": "[\"falling\"]"}
 {"headword": "drop", "form": "drops", "position": 3, "pronunciation": "/drɑps/", "labels": "[\"pl.\", \"3rd sing.\"]", "synonyms": null}
+{"headword": "drop folder", "form": "drop folders", "position": 1, "pronunciation": "/ˈdrɑp ˈfoʊldərz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "dropback", "form": "dropbacks", "position": 1, "pronunciation": "/ˈdrɑpˌbæks/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "dropcloth", "form": "dropcloths", "position": 1, "pronunciation": "/ˈdrɑpˌklɔðz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "drophead", "form": "dropheads", "position": 1, "pronunciation": "/ˈdrɑpˌhɛdz/", "labels": "[\"pl.\"]", "synonyms": null}
@@ -6166,6 +6169,7 @@
 {"headword": "dry", "form": "dryest", "position": 7, "pronunciation": "/ˈdraɪɪst/", "labels": "[\"superl.\"]", "synonyms": null}
 {"headword": "dry", "form": "drying", "position": 8, "pronunciation": "/ˈdraɪɪŋ/", "labels": "[\"pres. part.\"]", "synonyms": null}
 {"headword": "dry", "form": "drys", "position": 9, "pronunciation": "/draɪz/", "labels": "[\"pl.\"]", "synonyms": null}
+{"headword": "dry run", "form": "dry runs", "position": 1, "pronunciation": "/ˈdraɪ ˈrʌnz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "dryad", "form": "dryads", "position": 1, "pronunciation": "/ˈdraɪədz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "dryad", "form": "dryades", "position": 2, "pronunciation": "/ˈdraɪədiz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "dryasdust", "form": "dryasdusts", "position": 1, "pronunciation": "/ˈdraɪəzˌdʌsts/", "labels": "[\"pl.\"]", "synonyms": null}

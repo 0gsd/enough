@@ -3,7 +3,7 @@
     "language": "ja",
     "label": "日本語",
     "role": "translated chrome strings",
-    "source": "en @ 0.9.2"
+    "source": "en @ 0.9.3"
   },
   "strings": {
     "agentmode.agent": "エージェント",

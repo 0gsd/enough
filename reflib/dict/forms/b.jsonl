@@ -5731,6 +5731,7 @@
 {"headword": "build", "form": "building", "position": 1, "pronunciation": "/ˈbɪldɪŋ/", "labels": "[\"pres. part.\"]", "synonyms": "[\"construction\", \"edifice\"]"}
 {"headword": "build", "form": "builds", "position": 2, "pronunciation": "/bɪldz/", "labels": "[\"3rd sing.\", \"pl.\"]", "synonyms": null}
 {"headword": "build", "form": "built", "position": 3, "pronunciation": "/bɪlt/", "labels": "[\"past\"]", "synonyms": "[\"reinforced\"]"}
+{"headword": "build manifest", "form": "build manifests", "position": 1, "pronunciation": "/ˈbɪld ˈmænəˌfɛsts/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "builder", "form": "builders", "position": 1, "pronunciation": "/ˈbɪldərz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "building", "form": "buildings", "position": 1, "pronunciation": "/ˈbɪldɪŋz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "buildout", "form": "buildouts", "position": 1, "pronunciation": "/ˈbɪldˌaʊts/", "labels": "[\"pl.\"]", "synonyms": null}

@@ -127,8 +127,8 @@
 {"headword": "caddy", "form": "caddies", "position": 3, "pronunciation": "/ˈkædiz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "cade", "form": "cades", "position": 1, "pronunciation": "/keɪdz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "cadelle", "form": "cadelles", "position": 1, "pronunciation": "/kəˈdɛlz/", "labels": "[\"pl.\"]", "synonyms": null}
-{"headword": "cadence", "form": "cadences", "position": 2, "pronunciation": "/ˈkeɪdənsɪz/", "labels": "[\"pl.\"]", "synonyms": null}
-{"headword": "cadence", "form": "cadency", "position": 4, "pronunciation": "/ˈkeɪdənsi/", "labels": "[\"var.\"]", "synonyms": "[\"cadence\"]"}
+{"headword": "cadence", "form": "cadences", "position": 1, "pronunciation": "/ˈkeɪdənsɪz/", "labels": "[\"pl.\"]", "synonyms": null}
+{"headword": "cadence", "form": "cadency", "position": 2, "pronunciation": "/ˈkeɪdənsi/", "labels": "[\"var.\"]", "synonyms": "[\"cadence\"]"}
 {"headword": "cadency", "form": "cadencies", "position": 1, "pronunciation": "/ˈkeɪdənsiz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "cadenza", "form": "cadenzas", "position": 1, "pronunciation": "/kəˈdɛnzəz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "cadet", "form": "cadets", "position": 1, "pronunciation": "/kəˈdɛts/", "labels": "[\"pl.\"]", "synonyms": null}
@@ -2837,6 +2837,7 @@
 {"headword": "check", "form": "checked", "position": 1, "pronunciation": "/tʃɛkt/", "labels": "[\"past\"]", "synonyms": "[\"checkered\", \"chequered\"]"}
 {"headword": "check", "form": "checking", "position": 2, "pronunciation": "/ˈtʃɛkɪŋ/", "labels": "[\"pres. part.\"]", "synonyms": null}
 {"headword": "check", "form": "checks", "position": 3, "pronunciation": "/tʃɛks/", "labels": "[\"pl.\", \"3rd sing.\"]", "synonyms": null}
+{"headword": "check value", "form": "check values", "position": 1, "pronunciation": "/ˈtʃɛk ˈvæljuz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "checkback", "form": "checkbacks", "position": 1, "pronunciation": "/ˈtʃɛkˌbæks/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "checkbook", "form": "checkbooks", "position": 1, "pronunciation": "/ˈtʃɛkˌbʊks/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "checkbox", "form": "checkboxes", "position": 1, "pronunciation": "/ˈtʃɛkˌbɑksɪz/", "labels": "[\"pl.\"]", "synonyms": null}
@@ -7629,6 +7630,7 @@
 {"headword": "corpulence", "form": "corpulencies", "position": 2, "pronunciation": "/ˈkɔrpjələnsiz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "corpulence", "form": "corpulency", "position": 3, "pronunciation": "/ˈkɔrpjələnsi/", "labels": "[\"var.\"]", "synonyms": "[\"fleshiness\", \"obesity\"]"}
 {"headword": "corpus", "form": "corpora", "position": 1, "pronunciation": "/ˈkɔrpərə/", "labels": "[\"pl.\"]", "synonyms": null}
+{"headword": "corpus manifest", "form": "corpus manifests", "position": 1, "pronunciation": "/ˈkɔrpəs ˈmænəˌfɛsts/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "corpuscle", "form": "corpuscles", "position": 1, "pronunciation": "/ˈkɔrpʌsəlz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "corrade", "form": "corraded", "position": 1, "pronunciation": "/kəˈreɪdɪd/", "labels": "[\"past\"]", "synonyms": null}
 {"headword": "corrade", "form": "corrades", "position": 2, "pronunciation": "/kəˈreɪdz/", "labels": "[\"3rd sing.\"]", "synonyms": null}

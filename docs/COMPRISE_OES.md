@@ -1,6 +1,6 @@
 # Comprise OES
 
-*Edition 0.9.2 · revised 2026-12-03 · cosmoes.org home: https://comprise.cosmoes.org/*
+*Edition 0.9.3 · revised 2026-12-13 · cosmoes.org home: https://comprise.cosmoes.org/*
 
 *This edition describes the `comprise/1` MiniCOSM: a catalog declaring `oes: comprise/1`, with P files headed
 `cosm: 0.3`, the isotype `comprise-isotype/0`, the outside chart `comprise-paratype/0` and its automated form
@@ -2095,7 +2095,7 @@ Section 13.4 was withdrawn in edition 0.5.4; its content, where it survives, is 
 Newest first. An entry records what changed in the text; where an implementation and this text had disagreed, it says
 which was corrected.
 
-**Edition 0.9.3.**
+**Edition 0.9.3 · 2026-12-13.** Equilibrium gives way to the hub and the wheel, signing is layered, and an automated outside chart is `comprise-paratype/1`.
 
 1. **Two layers** (5.1). Every kind and every field lies in the hub or in the wheel. The hub is the structure, and it
    is protected; the wheel is what turns around it. Each chapter's table gains a *Layer* column, P is placed by aspect

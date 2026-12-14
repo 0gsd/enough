@@ -1,8 +1,8 @@
 # MacroCOSM OES
 
-*Edition 0.9.2 · revised 2026-12-03 · cosmoes.org home: https://macro.cosmoes.org/*
+*Edition 0.9.3 · revised 2026-12-13 · cosmoes.org home: https://macro.cosmoes.org/*
 
-*This edition describes grammar version 0.9.2; files written under 0.9.0, 0.8.0, 0.7.0, 0.6.0, 0.5.4, 0.0.2 and 0.0.1 are read unchanged.*
+*This edition describes grammar version 0.9.3; files written under 0.9.2, 0.9.0, 0.8.0, 0.7.0, 0.6.0, 0.5.4, 0.0.2 and 0.0.1 are read unchanged.*
 
 MacroCOSM OES is an OES: a shared grammar and the core built into it. The grammar says how a domain is enumerated as
 plain-text `.cosm` files that are at once a file system and a relational database, made to be rendered: how a file is
@@ -100,6 +100,7 @@ one learned.
 | MacroCOSM OES 0.8.0 | 2026-11-20 | the fabulac authored first, its entailment a program a person can start, judged by its cases and run only in a sandbox (sections 18.1 and 18.4.7); the head fabulac over parts and their interfaces (section 18.4.8); transconception, a program carried into another language through its fabulac, with its ground cited to the language library (section 18.4.9); in the grammar, the kinds `N:target`, `C:reliance` and `P:assumption`, the field `ruling`, the catalog's `purpose`, `written-for`, `ruled-by`, `cases`, `entailed`, `parts` and `head`, and the `authored` source; files written under 0.7.0, 0.6.0, 0.5.4, 0.0.2 and 0.0.1 read unchanged | `macrocosm: 0.8.0` (reserved), `N:target`, `C:reliance`, `P:assumption` |
 | MacroCOSM OES 0.9.0 | 2026-11-22 | the fabulam, a fourth flavour of the fabula for a formal proof, read as text and never built or run, and the pshort it entails for an expert, a student or everyone, a guide that is never called a proof (sections 18.1 and 18.4.10); in the grammar, the kinds `C:statement`, `C:definition`, `C:lemma`, `C:constant`, `C:step`, `P:yield` and `P:fit`, the catalog's `teaching` and `audit`, a fourth form of `source`, and a kind's `open`; files written under 0.8.0, 0.7.0, 0.6.0, 0.5.4, 0.0.2 and 0.0.1 read unchanged | `macrocosm: 0.9.0` (reserved), `C:statement`, `C:lemma`, `P:yield`, `P:fit` |
 | MacroCOSM OES 0.9.2 | 2026-12-03 | the fabulam revised: the hinge, a trade the proof makes on one quantity; a head that tells the proof of each target, and not only its archive; and what was read, counted by rule and said in a line under a pshort's heading (sections 18.4.2 and 18.4.10); in the grammar, the kind `P:hinge`, the catalog's `counts`, a stage's `job`, a component's `counts` and `hinges`, a reliance's `linked`, `followed`, `perhaps` among the values of `false-as-written`, `proof`, `sorry` and `automation` on a statement, and `scope` on a statement and a definition; files written under 0.9.0, 0.8.0, 0.7.0, 0.6.0, 0.5.4, 0.0.2 and 0.0.1 read unchanged | `macrocosm: 0.9.2` (reserved), `P:hinge`, `counts` |
+| MacroCOSM OES 0.9.3 | 2026-12-13 | a web app written by hand in HTML, JavaScript and CSS read by a builder, and an authored service served on its person's yes, on the loopback address alone (section 18.4.7); a pshort for everyone shown the student pshort, and a head of a part of a larger archive that says so (section 18.4.10); Comprise's words without equilibrium (sections 12.1, 12.6, 13.3, 18.2 and 19.1); in the grammar, `html`, `javascript` and `css` among a folder's `language`, a gift `stated` as `nowhere` when its text is not aboard, the item `P:assumption/part-of-an-archive` and the manifest's `hub-conditions`; no kind is new; files written under 0.9.2, 0.9.0, 0.8.0, 0.7.0, 0.6.0, 0.5.4, 0.0.2 and 0.0.1 read unchanged | `macrocosm: 0.9.3` (reserved), `language: html` |
 
 The earlier specifications stay where they are. COSM 0.2 is the context-ontology skill's own reference. Comprise OES is
 published at https://comprise.cosmoes.org/, and the map of the family, which named the three scales, is the front page
@@ -415,8 +416,8 @@ A legacy key and an old spelling are never errors. A reader keeps them.
 
 ### 5.6 The reserved key `macrocosm:`
 
-A catalog or a manifest may carry `macrocosm: 0.9.2` (or an earlier `0.9.0`, `0.8.0`, `0.7.0`, `0.6.0`, `0.5.4`,
-`0.0.2` or `0.0.1`), after its declaration. Readers keep the key and ignore it. It is reserved for the day the grammar
+A catalog or a manifest may carry `macrocosm: 0.9.3` (or an earlier `0.9.2`, `0.9.0`, `0.8.0`, `0.7.0`, `0.6.0`,
+`0.5.4`, `0.0.2` or `0.0.1`), after its declaration. Readers keep the key and ignore it. It is reserved for the day the grammar
 itself needs a version test; until then no reader refuses a file for what it says, and no writer is required to write
 it.
 
@@ -1269,7 +1270,7 @@ Saving and signing are Comprise's; the generic reader does neither, and treats a
 outside the model.
 
 Three other things carry versions, and none of them is a saved version: a format carries its major in the
-declaration (`comprise/1`, section 5); the manifest format is `minicosm/0` (section 13.2); the grammar is 0.9.2, in the
+declaration (`comprise/1`, section 5); the manifest format is `minicosm/0` (section 13.2); the grammar is 0.9.3, in the
 reserved `macrocosm:` key (section 5.6). A path and a URI carry no version (section 11.3).
 
 ---
@@ -5597,7 +5598,7 @@ disagreement stands as a rule of its own.
 Each entry records what changed in the text or the grammar, newest first. Where an implementation and this text
 disagreed and one was corrected, the entry says which.
 
-**Edition 0.9.3.**
+**Edition 0.9.3 · 2026-12-13.** A web app is read and an authored service is served on its person's yes, the fabulam is mended after its first long runs, and Comprise's words follow its hub and wheel.
 
 1. **A web app is read** (sections 18.4.1 and 18.4.7). A conforming builder also reads a web app written by hand in
    HTML, JavaScript and CSS: a page, a script and a style sheet are files and components, a page is an interface of
