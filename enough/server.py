@@ -1921,6 +1921,7 @@ def create_app(
     from .routes import paradigm_skills as _r_paradigm_skills
     from .routes import project as _r_project
     from .routes import settings as _r_settings
+    from .routes import stp as _r_stp
     from .routes import wiki as _r_wiki
     ctx = _r_common.AppContext(
         app=app, session=session, supervisor=supervisor, preflight=preflight, home=home,
@@ -1980,6 +1981,7 @@ def create_app(
     _intro.set_language_source(_ui_language)
 
     app.include_router(_r_girraph.build_router(ctx))          # /api/girraph*
+    app.include_router(_r_stp.build_router(ctx))              # /api/stp*
     app.include_router(_r_wiki.build_router(ctx))             # /api/wiki/*
     app.include_router(_r_canon.build_router(ctx))            # /api/canon/* (not jobs), /api/cosm*
     app.include_router(_r_docs.build_router(ctx))             # /api/*-spec, /api/specs-status, /api/docs*

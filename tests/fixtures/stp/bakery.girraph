@@ -1,0 +1,18 @@
+%girraph 0.1
+title: What should the bakery do about selling out of bread by ten?
+next: a7 n3 p4 q4
+
+q1 ? What should the bakery do about selling out of bread by ten?
+n1 . The one oven bakes 200 loaves a day, all of them before 6am < q1
+p1 ! Change nothing: bake what the oven bakes now < q1
+a1 + No new cost and no new work < p1
+a2 - Everyone who comes after ten goes away without bread < p1
+p2 ! Bake a second batch at 9am, with a baker on a later shift < q1
+a3 + The oven is free after six, and a batch takes two hours < p2
+a4 - A second baker's wages, every day of the year < p2
+p3 ! Buy a bigger oven < q1
+a5 + One bake makes enough for the day < p3
+a6 - A large price to pay now, and more power every day < p3
+q2 ? How many loaves would people buy if there were enough? < q1
+n2 . Nobody counts the people who leave without bread < q2
+q3 ? How many more loaves could each option bake? < q1

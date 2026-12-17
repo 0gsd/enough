@@ -11,6 +11,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from .. import broker as _broker
+from .. import change_signal
 from .common import AppContext
 
 
@@ -37,6 +38,11 @@ def build_router(ctx: AppContext) -> APIRouter:
             # 0.9.2: a linked shared folder on the way becomes the project's own copy before a node op writes.
             ctx._own_linked_folders(path, file=True)
         return target
+
+    async def _changed(path: str, target: Path) -> None:
+        """0.9.4: the change signal, so an open panel (this one in another tab, or the STP panel's map) reads the
+        map again by itself."""
+        await ctx.session.emit(change_signal.EVENT, change_signal.payload(path, "panel", target=target))
 
     def _merirmaid_echo(path: str) -> str:
         """The sibling `.merirmaid` path in the SAME scheme the request used —
@@ -126,6 +132,7 @@ def build_router(ctx: AppContext) -> APIRouter:
             args={"path": path, "id": node.id, "label": node.label[:60]},
             result_ok=True, result_summary=f"added {node.id}",
         )
+        await _changed(path, target)
         return {"path": path, "node": _girraph_node_json(g, node)}
 
     @router.patch("/api/girraph/node")
@@ -156,6 +163,7 @@ def build_router(ctx: AppContext) -> APIRouter:
             args={"path": path, "id": node_id, "fields": ",".join(sorted(patch))},
             result_ok=True, result_summary=f"patched {node_id}",
         )
+        await _changed(path, target)
         return {"path": path, "node": _girraph_node_json(g, node)}
 
     @router.delete("/api/girraph/node")
@@ -180,6 +188,7 @@ def build_router(ctx: AppContext) -> APIRouter:
             args={"path": path, "id": id, "cascade": cascade},
             result_ok=True, result_summary=f"removed {', '.join(removed)}",
         )
+        await _changed(path, target)
         return {"path": path, "removed": removed}
 
     @router.post("/api/girraph/link")
@@ -208,6 +217,7 @@ def build_router(ctx: AppContext) -> APIRouter:
             args={"path": path, "from": from_id, "to": to_id},
             result_ok=True, result_summary=f"{verb}ed {from_id} -> {to_id}",
         )
+        await _changed(path, target)
         return {"path": path, "from": from_id, "to": to_id, "removed": remove}
 
     @router.post("/api/girraph/merirmaid")

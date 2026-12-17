@@ -110,7 +110,7 @@ def test_the_sweep_reaches_every_route_module(app):
                  "enough.routes.fabula", "enough.routes.fabulac", "enough.routes.files", "enough.routes.girraph",
                  "enough.routes.help", "enough.routes.home", "enough.routes.models",
                  "enough.routes.paradigm_skills", "enough.routes.project", "enough.routes.settings",
-                 "enough.routes.wiki"):
+                 "enough.routes.stp", "enough.routes.wiki"):
         assert want in mods, want
 
 
@@ -138,6 +138,7 @@ SAMPLE = (
     ("POST", "/api/roles/toggle", {}),                         # routes.paradigm_skills
     ("POST", "/api/project/ui", {}),                           # routes.project
     ("POST", "/api/readvisor/chief", {}),                      # routes.settings
+    ("DELETE", "/api/stp/item", None),                         # routes.stp
     ("POST", "/api/wiki/unsave", {}),                          # routes.wiki
 )
 
@@ -509,7 +510,7 @@ def test_skills_stay_links_whatever_is_written(tmp_path: Path, monkeypatch: pyte
     FT.configure()
 
 
-@pytest.mark.parametrize("door", ["girraph", "composure"])
+@pytest.mark.parametrize("door", ["girraph", "composure", "stp"])
 def test_a_girraph_or_composure_write_inside_a_linked_folder_makes_it_own(tmp_path: Path,
                                                                           monkeypatch: pytest.MonkeyPatch, door: str):
     a, proj = _make(tmp_path, monkeypatch)
@@ -519,6 +520,11 @@ def test_a_girraph_or_composure_write_inside_a_linked_folder_makes_it_own(tmp_pa
             name = "map.girraph"
             r = c.post("/api/girraph/node", data={"path": f"rness/knowledge/primers/{name}", "label": "Why", "type": "issue"})
             assert r.status_code in (200, 201), r.text
+        elif door == "stp":
+            name = "map.stp.cosm"
+            (shared / "map.girraph").write_text("%girraph 0.1\ntitle: Why?\nnext: q1\n\nq1 ? Why?\n", encoding="utf-8")
+            r = c.post("/api/stp/map", json={"path": f"rness/knowledge/primers/{name}"})
+            assert r.status_code == 200, r.text
         else:
             name = "plane.comp"
             _seed(c, rel=f"rness/knowledge/primers/{name}")

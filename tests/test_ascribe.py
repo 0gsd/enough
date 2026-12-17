@@ -44,7 +44,7 @@ def _ascribe() -> mc.Manifest:
 
 def test_the_manifest_joins_the_registry_seventh():
     reg = mc.default_registry()
-    assert list(reg.manifests) == ["comprise", "cosm", "canon", "fabula", "doc", "ascribe", "thym"]
+    assert list(reg.manifests) == ["comprise", "cosm", "canon", "fabula", "doc", "ascribe", "stp", "thym"]
     assert reg.get("ascribe") in reg.minicosms() and not reg.get("ascribe").core      # a MiniCOSM, never built in
     assert reg.problems == []
     m = reg.get("ascribe")
