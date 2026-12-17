@@ -361,6 +361,38 @@ def test_cases_cover_alone_is_a_warning_and_stands_alone_an_error(tmp_path):
     assert tc.ready_to_keep(_write(tmp_path, doc))["do-not-hold"] == ["stands-alone"]
 
 
+def _message_setting(summary: str) -> dict:
+    msg = "'store missing: run `python -m core index <dir>` and `python -m core people import <dir> <people.yaml>`'"
+    return _n("C:setting/core.lint.STORE_MISSING", "setting", summary=summary, key="STORE_MISSING",
+              **{"set-in": "constant", "default": msg}, ruling=[{"is": "kept", **RUL}])
+
+
+def test_stands_alone_does_not_read_a_quoted_message(tmp_path):
+    """0.9.4, entry fabulac-stands-alone-own-command (lane KF of 0.9.3): a setting's summary made by rule quotes its
+    default, a message naming the program's own command line; what a program says to a person is its own words."""
+    doc = mini()
+    doc["nodes"].append(_message_setting(
+        "The constant STORE_MISSING of core.lint, set to 'store missing: run `python -m core index <dir>` and "
+        "`python -m core people import <dir> <people.yaml>`'."))
+    _node(doc, "C:behaviour/greet")["means"] = "Says “no people: run python -m core people import” when none."
+    rep = fabula.lint(_write(tmp_path, doc))
+    assert not [p for p in rep.problems() if p.check == "stands-alone"], [str(p) for p in rep.problems()]
+    assert tc.ready_to_keep(_write(tmp_path, doc))["holds"]
+
+
+@pytest.mark.parametrize("summary, says", [
+    ("Run with python -m core index, set to 'store missing'.", "python"),      # outside the quotes: still prose
+    ("The constant, a 'dict' of names.", "dict"),                               # a quoted single word is a name
+    ("The program's dict of names, the caller's choice.", "dict"),              # apostrophes are not quotes
+])
+def test_stands_alone_still_reads_names_outside_a_quoted_message(tmp_path, summary, says):
+    doc = mini()
+    doc["nodes"].append(_message_setting(summary))
+    rep = fabula.lint(_write(tmp_path, doc))
+    found = [p.message for p in rep.problems() if p.check == "stands-alone"]
+    assert found and says in found[0], found
+
+
 def test_target_confirmed_holds_once_weighed_and_gate_2_follows(tmp_path):
     doc = mini()
     _node(doc, "N:target/go").update({"verdict": "feasible", "spike": {"level": 2},

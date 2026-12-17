@@ -25,7 +25,9 @@ The checks, one method each on `_Checks`:
   that is not there is an error, a citation that cannot be told (the text not aboard) a warning.
 - `stands-alone` (error): no `summary` or `means` names the source language, its runtime or a dependency, unless a
   reliance says the same without the name (the item is in its `used-by`). Cases, production (R), dependencies,
-  reliances and targets are not read: they record what the source was, or say what they rely on.
+  reliances and targets are not read: they record what the source was, or say what they rely on. Nor is a quoted
+  phrase in a summary or meaning (`unquoted`): what the program says to a person, quoted to the letter, is its own
+  words; a setting's `default` is never read.
 - `nothing-carried` (error): outside cases, spans, signatures and items ruled kept everywhere (a kept message is
   carried exactly), no text field holds a run of the source's own text longer than the manifest's length (200 code
   points). It reads the source folder as text, never runs it; with no source at hand it is not measured.
@@ -149,6 +151,19 @@ SOURCE_NAMES: dict[str, re.Pattern] = {n: lang.names for n, lang in _languages.L
 # what they rely on or depend on (C:reliance, C:dependency, N:target); D is the dialectic's.
 STANDS_ALONE_SKIP_MODULES = ("R", "D")
 STANDS_ALONE_SKIP_KINDS = (("P", "case"), ("C", "reliance"), ("C", "dependency"), ("N", "target"))
+# A quoted phrase (a run of words between a pair of quotes, holding at least one space) is what the program says to a
+# person, to the letter: its own words, not prose about the language, so stands-alone does not read it (0.9.4, entry
+# fabulac-stands-alone-own-command: a message naming the program's own command, `python -m core ...`). A quoted
+# single word ('dict') is still read: that is a name, not a message.
+_QUOTED_PHRASES = [re.compile(rf"(?<!\w){o}([^{c}\n]*\s[^{c}\n]*){c}(?!\w)")
+                   for o, c in (("'", "'"), ('"', '"'), ("‘", "’"), ("“", "”"))]
+
+
+def unquoted(text: str) -> str:
+    """The text with its quoted phrases taken out (each left as a pair of empty quotes): what stands-alone reads."""
+    for rx in _QUOTED_PHRASES:
+        text = rx.sub(lambda m: m.group(0)[0] + m.group(0)[-1], text)
+    return text
 
 
 def is_transconception(volume: mc.Volume) -> bool:
@@ -450,7 +465,7 @@ class _Checks:
             if it.id in said_by_reliance:
                 continue
             for fld, text in _text_fields(it.data):
-                names = sorted({m.group(1) for m in rx.finditer(text)})
+                names = sorted({m.group(1) for m in rx.finditer(unquoted(text))})
                 if names:
                     self.add("stands-alone", it, f"names {', '.join(names)}: say it without the name, or let a "
                                                  "reliance say it (used-by)", fld)
