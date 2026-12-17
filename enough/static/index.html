@@ -10864,6 +10864,17 @@
     #cosm-body .fm-lean { margin: 0; padding: 6px 8px; max-height: 24em; overflow: auto; font-size: 12px; line-height: 1.45;
       border: 1px solid var(--border, rgba(127, 127, 127, .35)); border-radius: 4px; white-space: pre; }
     #cosm-body .fm-lean .fm-ln { display: inline-block; margin-right: 1.2em; opacity: .7; user-select: none; }
+    /* 0.9.4 (lane LWa): a fabulaw's top in the cosm viewer: its gaps and conflicts, what bears on a party, its ranks.
+       Weight marks what is still open; no colour says right or wrong. */
+    #cosm-body .fw-gaps, #cosm-body .fw-conflicts, #cosm-body .fw-ranks, #cosm-body .fw-laws { list-style: none; padding: 0; margin: 4px 0 8px; }
+    #cosm-body .fw-gaps > li, #cosm-body .fw-conflicts > li, #cosm-body .fw-ranks > li, #cosm-body .fw-laws > li { margin: 4px 0 8px; }
+    #cosm-body .fw-top p { margin: 2px 0; }
+    #cosm-body [data-fw-state="open"] .fw-state, #cosm-body [data-fw-settled="no"] .fw-state, #cosm-body .fw-mark { font-weight: 600; }
+    #cosm-body .fw-pick { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 4px 0 8px; }
+    #cosm-body .fw-reach { display: inline-flex; gap: 4px; align-items: center; }
+    #cosm-body .fw-bearing { margin: 0 0 12px; padding-left: 10px; border-left: 2px solid var(--border, rgba(127, 127, 127, .35)); }
+    #cosm-body .fw-rank-laws summary { cursor: pointer; }
+    #cosm-body .fw-rank-laws .fw-laws > li { margin: 2px 0; }
 
     #cshort-modal .fabv-foot {
       margin: 0;
@@ -34420,6 +34431,8 @@
       let h = '';
       // 0.9: a fabulam opens as any fabula does, with its statement, checking sentence, stages and comments on top.
       if (window.__fabReady && host === COSM && (data.catalog || {}).flavour === 'fabulam') h += fmViewerTopHTML(data);
+      // 0.9.4: a fabulaw opens with its gaps and conflicts, the laws that bear on a party, and its ranks on top.
+      if (window.__fabReady && host === COSM && (data.catalog || {}).flavour === 'fabulaw') h += fwViewerTopHTML(data);
       const atem = (data.catalog || {}).atem;
       if (cosmIsMap(atem)) h += cosmAtemHTML(atem, host);
       h += cosmModulesHTML(data, host);
@@ -34956,6 +34969,11 @@
       if (more) { cosmShowAll(more.dataset.more); return; }
       const raw = e.target.closest('[data-act="raw"]');
       if (raw) cosmRawOpen(raw);
+    });
+    // 0.9.4: a fabulaw's party, and the reaches that narrow its bearing (fwPick)
+    cosmEl('cosm-body').addEventListener('change', (e) => {
+      const fw = e.target.closest && e.target.closest('[data-fw-party], [data-fw-reach]');
+      if (fw && window.__fabReady) void fwPick();
     });
     cosmEl('cosm-rail').addEventListener('click', (e) => {
       const go = e.target.closest('[data-go]');
@@ -42593,11 +42611,282 @@
     }
     window.fmLinesToggle = fmLinesToggle;
 
+    // ---- a fabulaw in the cosm viewer (0.9.4, lane LWa; the fabulaw design's W4) ----
+    // On top of the cards, by rule and never by a model: the continuity's
+    // bounds and the catalog's `counts` as written (the page does not count
+    // in their place); the gaps, open first, and the conflicts, unsettled
+    // first, since they are what a reader of a canon most needs to see; a
+    // party picker that asks GET /api/fabulaw/bearing (enough/fabulaw.py's
+    // `bearing`: the laws by rank, each with its breach, exceptions, gaps,
+    // conflicts and cases, and the party's residual law last and apart),
+    // narrowed by the reaches ticked; and the ranks in order, a lower number
+    // first, each with its laws folded. Every item named links to its card
+    // below (data-go). The bearing is kept per volume, so a language change
+    // or a second render draws it again without asking.
+    const FW = { path: null, party: '', reaches: [], data: null, error: null, busy: false, seq: 0 };
+
+    // The volume's items by id: `{key, data}`, the key being what a card answers to.
+    function fwIndex(data) {
+      const items = new Map();
+      for (const m of data.modules || []) for (const k of m.kinds || []) for (const it of k.items || []) {
+        if (cosmIsMap(it.data) && !items.has(String(it.id))) items.set(String(it.id), { key: String(it.key || it.id), data: it.data });
+      }
+      return items;
+    }
+
+    // A field as words: `{pending: …}` says it is not said yet, `{prose: …}` is its prose, a list is joined.
+    function fwSaid(v) {
+      if (v == null) return '';
+      if (cosmIsPending(v)) return t('fw.pending', 'not said yet: {what}').replace('{what}', () => String(v.pending || ''));
+      if (cosmIsMap(v) && 'prose' in v) return String(v.prose);
+      if (Array.isArray(v)) return v.map(fwSaid).join('; ');
+      if (cosmIsMap(v)) return Object.entries(v).map(([k, x]) => k + ': ' + fwSaid(x)).join('; ');
+      if (typeof v === 'boolean') return v ? t('fw.yes', 'yes') : t('fw.no', 'no');
+      return String(v);
+    }
+
+    // An id as a link to its card, by its name (a question's by what it asks; an anchor after `#` is kept out of
+    // the lookup); anything else as words.
+    function fwGo(items, id) {
+      if (id != null && typeof id === 'object') return cosmEsc(fwSaid(id));
+      const s = String(id == null ? '' : id);
+      const it = items.get(s.split('#')[0]);
+      if (!it) return cosmEsc(s);
+      return '<a href="#" class="fm-go" data-go="' + cosmEsc(it.key) + '">' + cosmEsc(String(it.data.name || it.data.asks || s)) + '</a>';
+    }
+
+    function fwGoAll(items, v) {
+      const list = Array.isArray(v) ? v : (v == null || v === '' ? [] : [v]);
+      return list.map((x) => fwGo(items, x)).join(', ');
+    }
+
+    function fwNum(v) {
+      const n = typeof v === 'number' ? v : Number(v);
+      return v == null || v === '' || Number.isNaN(n) ? Infinity : n;
+    }
+
+    // A law's marks as enough/fabulaw.py's `marks` gives them: its force, residual, SUPPLIED or RULED or its
+    // stance when that is not `observed`, fixed.
+    function fwLawMarks(d) {
+      const out = [String(d.force || '')];
+      if (d.residual === true) out.push('residual');
+      if (d.stance === 'assumed') out.push('SUPPLIED');
+      else if (cosmIsMap(d.provenance) && d.provenance.mode === 'dialectic') out.push('RULED');
+      else if (['deduced', 'opinion', 'axiom', 'hearsay'].includes(d.stance)) out.push(String(d.stance));
+      if (d.fixed === true) out.push('fixed');
+      return out.filter(Boolean);
+    }
+
+    // The force and a stance stay as written (they are the file's words); the four marks are said.
+    function fwMarksHTML(marks) {
+      const words = { residual: t('fw.mark.residual', 'residual'), SUPPLIED: t('fw.mark.supplied', 'SUPPLIED'),
+        RULED: t('fw.mark.ruled', 'RULED'), fixed: t('fw.mark.fixed', 'fixed') };
+      return (Array.isArray(marks) ? marks : []).map((m) => (words[m] ? '<span class="fw-mark">' + cosmEsc(words[m]) + '</span>'
+        : '<code>' + cosmEsc(String(m)) + '</code>')).join(' · ');
+    }
+
+    function fwStateWord(s) {
+      return s === 'open' ? t('fw.state.open', 'open') : (s === 'supplied' ? t('fw.state.supplied', 'supplied')
+        : (s === 'ruled' ? t('fw.state.ruled', 'ruled') : String(s || '')));
+    }
+
+    function fwSettledWord(s) {
+      const words = { rank: t('fw.settled.rank', 'settled by rank'), exception: t('fw.settled.exception', 'settled by a named exception'),
+        later: t('fw.settled.later', 'settled by the later text'), narrower: t('fw.settled.narrower', 'settled by the narrower text'),
+        ruling: t('fw.settled.ruling', 'settled by a ruling') };
+      return !s || s === 'nothing' ? t('fw.settled.not', 'not settled') : (words[s] || String(s));
+    }
+
+    function fwBreachHTML(items, b) {
+      const line = (then) => cosmEsc(t('fw.law.breach', 'on breach: {then}').replace('{then}', () => then));
+      if (b === 'none') return line(t('fw.law.breachNone', 'nothing follows'));
+      if (cosmIsMap(b) && !cosmIsPending(b)) return line(fwSaid(b.then)) + (b.law ? ' · ' + fwGo(items, b.law) : '');
+      return line(fwSaid(b));
+    }
+
+    // One law that bears on the party, as the bearing route gives it.
+    function fwLawHTML(items, e) {
+      let h = '<li class="fw-law"><div class="fm-stage-h">' + fwGo(items, e.id) + ' · ' + fwMarksHTML(e.marks) + '</div>';
+      if (e.says != null) h += '<p>' + cosmEsc(fwSaid(e.says)) + '</p>';
+      const meta = [];
+      if (e.breach != null) meta.push(fwBreachHTML(items, e.breach));
+      for (const u of Array.isArray(e.unless) ? e.unless : []) {
+        if (!cosmIsMap(u)) continue;
+        meta.push(cosmEsc(t('fw.law.unless', 'unless {when}: {then}').replace('{when}', () => fwSaid(u.when))
+          .replace('{then}', () => fwSaid(u.then))) + (u.law ? ' · ' + fwGo(items, u.law) : ''));
+      }
+      const list = (key, label) => { if (Array.isArray(e[key]) && e[key].length) meta.push(cosmEsc(label) + ' ' + fwGoAll(items, e[key])); };
+      list('gaps', t('fw.law.gaps', 'gaps near it:'));
+      list('conflicts', t('fw.law.conflicts', 'conflicts that name it:'));
+      list('cases', t('fw.law.cases', 'worked cases:'));
+      return h + meta.map((m) => '<p class="thym-meta">' + m + '</p>').join('') + '</li>';
+    }
+
+    // What bears on the party picked: a hint, a wait, a refusal in the server's words, or the laws by rank.
+    function fwBearingHTML(items) {
+      if (!FW.party) return '<p class="thym-note">' + cosmEsc(t('fw.bearing.hint', 'choose a party to see every law that bears on it, by rank, with its residual law last')) + '</p>';
+      if (FW.error) return '<p class="thym-note">' + cosmEsc(t('fw.bearing.failed', 'couldn’t read what bears on this party: {error}').replace('{error}', () => String(FW.error))) + '</p>';
+      if (FW.busy || !FW.data) return '<p class="thym-meta">' + cosmEsc(t('fw.bearing.reading', 'reading…')) + '</p>';
+      const b = FW.data;
+      const nameOf = (id) => { const it = items.get(String(id)); return String((it && it.data.name) || id || ''); };
+      const laws = (Array.isArray(b.laws) ? b.laws : []).filter(cosmIsMap);
+      let h = '<p class="thym-meta fw-bearing-count">' + cosmEsc(t('fw.bearing.count', '{n} laws bear on {party}, by rank')
+        .replace('{n}', () => String(laws.length)).replace('{party}', () => nameOf(b.party))) + '</p>';
+      const kin = (Array.isArray(b.kin) ? b.kin : []).filter((k) => k !== b.party);
+      if (kin.length) h += '<p class="thym-meta">' + cosmEsc(t('fw.bearing.kin', 'bound also as:')) + ' ' + fwGoAll(items, kin) + '</p>';
+      if (Array.isArray(b.reaches) && b.reaches.length) {
+        h += '<p class="thym-meta">' + cosmEsc(t('fw.bearing.held', 'where and when, with what lies within:')) + ' ' + fwGoAll(items, b.held || b.reaches) + '</p>';
+      }
+      let at;
+      let open = false;
+      for (const e of laws) {
+        const rank = e.rank == null ? '' : String(e.rank);
+        if (!open || rank !== at) {
+          if (open) h += '</ul>';
+          at = rank;
+          open = true;
+          h += '<div class="thym-sec-h dict-sc fw-rank-h">' + (rank
+            ? cosmEsc(t('fw.rank.number', 'rank {n}').replace('{n}', () => (e.rank_number == null ? '?' : String(e.rank_number)))) + ' · ' + fwGo(items, rank)
+            : cosmEsc(t('fw.rank.none', 'laws with no rank'))) + '</div><ul class="fw-laws">';
+        }
+        h += fwLawHTML(items, e);
+      }
+      if (open) h += '</ul>';
+      h += '<div class="thym-sec-h dict-sc fw-residual-h">' + cosmEsc(t('fw.bearing.residual', 'its residual law: what holds when no other law speaks')) + '</div>';
+      h += cosmIsMap(b.residual) ? '<ul class="fw-laws fw-residual">' + fwLawHTML(items, b.residual) + '</ul>'
+        : '<p class="thym-note">' + cosmEsc(t('fw.bearing.noResidual', 'no residual law is named for this party or for any party it is')) + '</p>';
+      return h;
+    }
+
+    // The top of a fabulaw's view (cosmBodyHTML).
+    function fwViewerTopHTML(data) {
+      if (FW.path !== COSM.path) Object.assign(FW, { path: COSM.path, party: '', reaches: [], data: null, error: null, busy: false });
+      const cat = data.catalog || {};
+      const items = fwIndex(data);
+      const all = [...items.values()].map((x) => x.data);
+      const of = (type) => all.filter((x) => x.type === type);
+      const lines = (meta) => meta.map((m) => '<p class="thym-meta">' + m + '</p>').join('');
+      let h = '<section class="fm-top fw-top" aria-label="' + cosmEsc(t('fw.top.label', 'the fabulaw at a glance')) + '">';
+      h += '<div class="fm-top-row"><span class="thym-where dict-sc">' + cosmEsc(t('fw.top.head', 'a fabulaw: the laws of one continuity')) + '</span></div>';
+      const cont = cosmIsMap(cat.continuity) ? cat.continuity : null;
+      if (cont && cont.bounds != null) h += '<p class="fm-atem-line">' + cosmEsc(fwSaid(cont.bounds)) + '</p>';
+      if (cont && cosmIsMap(cont.clock) && cont.clock.says != null) {
+        h += '<p class="thym-meta">' + cosmEsc(t('fw.top.clock', 'its clock: {says}').replace('{says}', () => fwSaid(cont.clock.says))) + '</p>';
+      }
+      // The catalog's counts, as written.
+      const c = cosmIsMap(cat.counts) ? cat.counts : null;
+      const keys = { openGaps: 'open-gaps', openConflicts: 'open-conflicts', openQuestions: 'open-questions' };
+      const n = (k) => { const v = c ? c[keys[k] || k] : null; return v != null && typeof v !== 'object' ? String(v) : '?'; };
+      h += '<p class="thym-meta fw-counts">' + cosmEsc(c ? t('fw.top.counts', '{laws} laws in {ranks} ranks: {residual} residual, {supplied} supplied, {ruled} ruled · {parties} parties · {gaps} gaps, {openGaps} open · {conflicts} conflicts, {openConflicts} open · {cases} worked cases · {questions} questions, {openQuestions} open')
+        .replace(/\{(\w+)\}/g, (_m, k) => n(k))
+        : t('fw.top.uncounted', 'no counts in the file yet: the check says what to write')) + '</p>';
+      // The gaps, open first.
+      const gapAt = { open: 0, supplied: 1, ruled: 2 };
+      const gaps = of('gap').map((g, i) => ({ g, i }))
+        .sort((a, b) => ((gapAt[a.g.state] ?? 3) - (gapAt[b.g.state] ?? 3)) || a.i - b.i).map((x) => x.g);
+      h += '<div class="thym-sec-h dict-sc">' + cosmEsc(t('fw.top.gaps', 'gaps: what the canon leaves unsaid, open first')) + '</div>';
+      h += gaps.length ? '<ul class="fw-gaps">' + gaps.map((g) => {
+        const meta = [];
+        if (g['falls-to'] != null) meta.push(cosmEsc(t('fw.gap.fallsTo', 'meanwhile it falls to:')) + ' ' + fwGoAll(items, g['falls-to']));
+        if (g['closed-by'] != null) meta.push(cosmEsc(t('fw.gap.closedBy', 'closed by:')) + ' ' + fwGoAll(items, g['closed-by']));
+        if (g['owed-by'] != null) meta.push(cosmEsc(t('fw.gap.owedBy', 'owed by:')) + ' ' + fwGoAll(items, g['owed-by']));
+        if (g.near != null) meta.push(cosmEsc(t('fw.gap.near', 'near:')) + ' ' + fwGoAll(items, g.near));
+        if (g.asked != null) meta.push(cosmEsc(t('fw.gap.asked', 'asked:')) + ' ' + fwGoAll(items, g.asked));
+        return '<li data-fw-state="' + cosmEsc(String(g.state || '')) + '"><div class="fm-stage-h">' + fwGo(items, g.id)
+          + ' · <span class="fw-state">' + cosmEsc(fwStateWord(g.state)) + '</span></div>'
+          + (g.summary != null ? '<p>' + cosmEsc(fwSaid(g.summary)) + '</p>' : '') + lines(meta) + '</li>';
+      }).join('') + '</ul>' : '<p class="thym-meta">' + cosmEsc(t('fw.top.noGaps', 'no gaps are recorded')) + '</p>';
+      // The conflicts, unsettled first.
+      const unsettled = (x) => !x['settled-by'] || x['settled-by'] === 'nothing';
+      const conflicts = of('conflict').map((x, i) => ({ x, i }))
+        .sort((a, b) => (unsettled(b.x) - unsettled(a.x)) || a.i - b.i).map((y) => y.x);
+      h += '<div class="thym-sec-h dict-sc">' + cosmEsc(t('fw.top.conflicts', 'conflicts, unsettled first')) + '</div>';
+      h += conflicts.length ? '<ul class="fw-conflicts">' + conflicts.map((x) => {
+        const meta = [];
+        if (x.of != null) meta.push(cosmEsc(t('fw.conflict.of', 'between:')) + ' ' + fwGoAll(items, x.of));
+        if (x.passages != null) meta.push(cosmEsc(t('fw.conflict.passages', 'passages: {passages}').replace('{passages}', () => fwSaid(x.passages))));
+        if (x.when != null) meta.push(cosmEsc(t('fw.conflict.when', 'when: {when}').replace('{when}', () => fwSaid(x.when))));
+        if (x.wins != null) meta.push(cosmEsc(t('fw.conflict.wins', 'prevails:')) + ' ' + fwGoAll(items, x.wins));
+        if (x.asked != null) meta.push(cosmEsc(t('fw.gap.asked', 'asked:')) + ' ' + fwGoAll(items, x.asked));
+        const said = x.says != null ? x.says : x.summary;
+        return '<li data-fw-settled="' + (unsettled(x) ? 'no' : 'yes') + '"><div class="fm-stage-h">' + fwGo(items, x.id)
+          + ' · <span class="fw-state">' + cosmEsc(fwSettledWord(x['settled-by'])) + '</span></div>'
+          + (said != null ? '<p>' + cosmEsc(fwSaid(said)) + '</p>' : '') + lines(meta) + '</li>';
+      }).join('') + '</ul>' : '<p class="thym-meta">' + cosmEsc(t('fw.top.noConflicts', 'no conflicts are recorded')) + '</p>';
+      // The party picker and what bears on the party picked.
+      const parties = of('party');
+      if (parties.length) {
+        if (FW.party && !parties.some((p) => p.id === FW.party)) Object.assign(FW, { party: '', data: null, error: null });
+        h += '<div class="thym-sec-h dict-sc">' + cosmEsc(t('fw.top.bearing', 'what bears on a party')) + '</div>'
+          + '<div class="fw-pick"><select class="cosm-lens fw-party" data-fw-party aria-label="' + cosmEsc(t('fw.party.label', 'a party')) + '">'
+          + '<option value="">' + cosmEsc(t('fw.party.choose', 'choose a party…')) + '</option>'
+          + parties.map((p) => '<option value="' + cosmEsc(String(p.id)) + '"' + (p.id === FW.party ? ' selected' : '') + '>'
+            + cosmEsc(String(p.name || p.id)) + '</option>').join('') + '</select>';
+        const reaches = of('reach');
+        if (reaches.length) {
+          h += '<span class="thym-meta">' + cosmEsc(t('fw.reach.label', 'narrowed to where and when:')) + '</span>'
+            + reaches.map((r) => '<label class="fw-reach"><input type="checkbox" data-fw-reach value="' + cosmEsc(String(r.id)) + '"'
+              + (FW.reaches.includes(r.id) ? ' checked' : '') + '> ' + cosmEsc(String(r.name || r.id)) + '</label>').join('');
+        }
+        h += '</div><div class="fw-bearing" id="fw-bearing" aria-live="polite">' + fwBearingHTML(items) + '</div>';
+      }
+      // The ranks in order, a lower number first, each with its laws folded; then any law with no rank.
+      const ranks = of('rank').map((r, i) => ({ r, i })).sort((a, b) => (fwNum(a.r.number) - fwNum(b.r.number)) || a.i - b.i).map((x) => x.r);
+      const laws = of('law');
+      const rankIds = new Set(ranks.map((r) => r.id));
+      const lawList = (list) => (list.length ? '<details class="fw-rank-laws"><summary>' + cosmEsc(t('fw.rank.laws', '{n} laws')
+        .replace('{n}', () => String(list.length))) + '</summary><ul class="fw-laws">'
+        + list.map((d) => '<li>' + fwGo(items, d.id) + ' · ' + fwMarksHTML(fwLawMarks(d)) + '</li>').join('') + '</ul></details>'
+        : '<p class="thym-meta">' + cosmEsc(t('fw.rank.noLaws', 'no law has this rank')) + '</p>');
+      if (ranks.length) {
+        h += '<div class="thym-sec-h dict-sc">' + cosmEsc(t('fw.top.ranks', 'the ranks, in order: a lower number prevails')) + '</div><ul class="fw-ranks">';
+        for (const r of ranks) {
+          const breakable = r.breakable === false ? t('fw.rank.unbreakable', 'cannot be broken')
+            : (r.breakable === true ? t('fw.rank.breakable', 'can be broken') : '');
+          h += '<li><div class="fm-stage-h">' + cosmEsc(t('fw.rank.number', 'rank {n}').replace('{n}', () => (r.number == null ? '?' : fwSaid(r.number))))
+            + ' · ' + fwGo(items, r.id) + (breakable ? ' · <span class="thym-meta">' + cosmEsc(breakable) + '</span>' : '') + '</div>'
+            + (r.says != null ? '<p>' + cosmEsc(fwSaid(r.says)) + '</p>' : '')
+            + lawList(laws.filter((d) => d.rank === r.id)) + '</li>';
+        }
+        h += '</ul>';
+      }
+      const loose = laws.filter((d) => !rankIds.has(d.rank));
+      if (loose.length) h += '<div class="thym-sec-h dict-sc">' + cosmEsc(t('fw.rank.none', 'laws with no rank')) + '</div>' + lawList(loose);
+      return h + '</section>';
+    }
+    window.fwViewerTopHTML = fwViewerTopHTML;
+
+    // The party or a reach changed: ask the server what bears, and draw only that part again.
+    async function fwPick() {
+      const body = cosmEl('cosm-body');
+      const sel = body.querySelector('select[data-fw-party]');
+      if (!sel || !COSM.data) return;
+      FW.party = sel.value;
+      FW.reaches = [...body.querySelectorAll('input[data-fw-reach]:checked')].map((x) => x.value);
+      Object.assign(FW, { data: null, error: null, busy: !!FW.party });
+      const seq = ++FW.seq;
+      const path = COSM.path;
+      const paint = () => {
+        const box = document.getElementById('fw-bearing');
+        if (box && COSM.data && COSM.path === path) box.innerHTML = fwBearingHTML(fwIndex(COSM.data));
+      };
+      paint();
+      if (!FW.party) return;
+      const r = await canonJSON('/api/fabulaw/bearing?path=' + encodeURIComponent(String(path || '')) + '&party='
+        + encodeURIComponent(FW.party) + FW.reaches.map((x) => '&reach=' + encodeURIComponent(x)).join(''));
+      if (seq !== FW.seq || COSM.path !== path) return;
+      FW.busy = false;
+      if (r.ok) FW.data = r.data;
+      else FW.error = r.error;
+      paint();
+    }
+    window.fwPick = fwPick;
+
     window.fabOnLanguage = () => {
       if (FAB.open) fabCardPaint();
       if (FABV.open) fabViewPaint();
-      // 0.9: a fabulam on screen in the cosm viewer draws its top again in the new language
-      if (COSM.data && (COSM.data.catalog || {}).flavour === 'fabulam' && cosmEl('cosm-mode').classList.contains('open')) cosmRender();
+      // 0.9: a fabulam (0.9.4: or a fabulaw) on screen in the cosm viewer draws its top again in the new language
+      if (COSM.data && ['fabulam', 'fabulaw'].includes((COSM.data.catalog || {}).flavour) && cosmEl('cosm-mode').classList.contains('open')) cosmRender();
     };
 
     // The hooks in the Canon, cosm, Thym and tree code call in here only once this block has run.
