@@ -178,7 +178,7 @@ def test_the_manifest_declares_the_authored_source_and_program():
     m = mc.default_registry().get("fabula")
     cat = m._block("catalog")
     assert "program" in cat["keys"] and cat["keys"].index("program") == cat["keys"].index("derived") + 1
-    assert cat["source-kind"] == ["text", "folder", "authored"]
+    assert cat["source-kind"] == ["text", "folder", "authored", "canon"]   # canon: a fabulaw's (0.9.4)
     assert cat["source-authored-fields"] == ["kind", "language", "licence", "by", "at", "brief"]
     assert cat["program-fields"] == ["kind", "start", "serve"] and cat["program-kind"] == ["tool", "library", "service"]
 

@@ -1,10 +1,11 @@
 # The fabula 1: a built-in of MacroCOSM's core. What a decompile makes from one input: everything found in it or
 # derived from it, enumerated item by item: its inspiration, meaning, intent, construction, production and
-# assertions, and its atems. One format, four flavours: fabulan (narrative and non-fiction prose), fabulap (poetry,
+# assertions, and its atems. One format, five flavours: fabulan (narrative and non-fiction prose), fabulap (poetry,
 # metered verse, song lyrics), fabulac (code: a folder of source), fabulam (a formal proof: one Lean 4 file, read as
-# text). A fabula is compiled into a short (markdown for prose and verse; for code a cshort, a folder of source rebuilt
-# from it, viewed and never run; for a proof a pshort, at one of three densities) and said most plainly as an atem
-# (for code also a catem, everything a user can do, at one of three depths).
+# text), fabulaw (the laws of a continuity: a fictional world, a game, a ruleset, read from its canon). A fabula is
+# compiled into a short (markdown for prose and verse; for code a cshort, a folder of source rebuilt from it, viewed
+# and never run; for a proof a pshort, at one of three densities; for law a rulebook, told by rule) and said most
+# plainly as an atem (for code also a catem, everything a user can do, at one of three depths).
 #
 # Every emf/1 file is a valid fabulan with no conversion: the declaration reads the old spelling (declaration.old),
 # and the six modules L E K P T X keep emf/1's kinds, fields and closed lists exactly. Four modules are added
@@ -29,7 +30,7 @@ name: fabula
 title: fabula
 version: 1
 core: true
-summary: "One input decompiled: everything found in it or derived from it, enumerated: its inspiration, meaning, intent, construction, production and assertions, and its atems. Four flavours: prose, verse, code, proof."
+summary: "One input decompiled: everything found in it or derived from it, enumerated: its inspiration, meaning, intent, construction, production and assertions, and its atems. Five flavours: prose, verse, code, proof, law."
 spec: https://macro.cosmoes.org/      # MacroCOSM OES, section 18.4 (bundled as docs/MACROCOSM_OES.md)
 reference: [enough/macrocosm.py]
 
@@ -54,13 +55,16 @@ format:
 volume:
   catalog: ['<text>.fabulan.cosm', '<text>.fabulap.cosm', '<folder>.fabulac.cosm', '<name>.fabulan.cosm',
             '<name>.fabulap.cosm', '<text>.cosm',      # <text>.cosm is the old twin name, read forever; a fabula is
-            '<name>.fabulam.cosm']                    # identified by its declaration, never by its file name
+            '<name>.fabulam.cosm', '<name>.fabulaw.cosm']   # identified by its declaration, never by its file
+                                                                   # name
   single-file: true
 
 catalog:
-  keys: [oes, macrocosm, flavour, purpose, written-for, ruled-by, cases, id, name, source, derived, program, head, parts,
-         atem, teaching, audit, counts, shorts, catems, entailed, nodes]   # teaching, audit, counts: a fabulam's only
-                                                                           # (18.4.10)
+  keys: [oes, macrocosm, flavour, purpose, written-for, ruled-by, cases, id, name, continuity, source, derived, program,
+         head, parts, atem, teaching, audit, closure, counts, shorts, catems, entailed, nodes]
+                                                       # teaching, audit: a fabulam's only (18.4.10); continuity,
+                                                       # closure: a fabulaw's only (18.4.11); counts: a fabulam's or a
+                                                       # fabulaw's, each with keys of its own
   purpose: [transconception]                           # absent: kept for its own sake; transconception turns on the
                                                        # checks and gates of transconception (MacroCOSM OES 18.4.9),
                                                        # written after flavour; enough/transconception.py runs them
@@ -72,14 +76,16 @@ catalog:
                the fabulac keeps P:case items for the cases a person wrote or ruled'
   id: fabula/<slug>
   id-old: [emf/<slug>]                                 # an emf/1 twin's id, read as it is
-  flavour: [fabulan, fabulap, fabulac, fabulam]        # fabulam: a formal proof, one Lean 4 file (18.4.10)
+  flavour: [fabulan, fabulap, fabulac, fabulam, fabulaw]   # fabulam: a formal proof, one Lean 4 file (18.4.10);
+                                                           # fabulaw: the laws of a continuity (18.4.11)
   flavour-absent: fabulan                              # every emf/1 file
   source-fields: [path, sha256, size, mtime_ns]                    # a text; absent for a standalone fabula
   source-folder-fields: [path, kind, language, files, bytes, skipped, tree, commit, origin, licence, obtained, swhid]   # a folder (fabulac)
   source-obtained: [public, permitted, own]                        # how the source came to the reader
   source-swhid: '{dir: swh:1:dir:<hex>, rev: swh:1:rev:<hex>}: the folder''s and the revision''s identifiers, by rule'
-  source-kind: [text, folder, authored]                            # absent: text; authored: a fabulac a person wrote
-                                                                   # first, its own source (MacroCOSM OES 18.4.1, 18.4.7)
+  source-kind: [text, folder, authored, canon]                     # absent: text; authored: a fabulac a person wrote
+                                                                   # first, its own source (MacroCOSM OES 18.4.1, 18.4.7);
+                                                                   # canon: a fabulaw's texts (18.4.11)
   source-authored-fields: [kind, language, licence, by, at, brief] # by: refs R:maker; brief: the brief's path beside it
   program-fields: [kind, start, serve]                             # a fabulac's program: what it specifies, how it starts
   program-kind: [tool, library, service]                           # tool: started, then it ends; library: called;
@@ -144,6 +150,21 @@ catalog:
   atem-fields-fabulam: [line, of, focus, push, pull]   # of: the C:statement the line restates
   shorts-density: [expert, student, everyone]
   shorts-path-fabulam: '<name>.pshort-<density>-<YYYY-MM-DD-HHMM>.md'   # a pshort, beside the fabulam, entailed: apart
+  # A fabulaw (MacroCOSM OES 18.4.11): the laws of one continuity, read from its canon, one or more texts. Its source is
+  # kind: canon; its catalog says what the continuity holds and names its residual laws; its short is its rulebook.
+  continuity-fields: [bounds, clock]                   # bounds: one sentence, what is inside; clock: its own time
+  continuity-clock-fields: [unit, says]
+  source-canon-fields: [kind, obtained, texts]         # obtained as a folder's: public, permitted or own
+  source-texts-fields: [path, sha256, size, origin, read]   # one per text of the canon, as it was read; a .docx or a
+                                                            # web page is first rendered to text, one paragraph a line,
+                                                            # and the rendition is what spans cite
+  closure-form: 'the ids of the residual laws (C:law with residual: true), by rule'
+  counts-keys-fabulaw: [ranks, parties, reaches, things, quantities, acts, procedures, steps, laws, residual, supplied,
+                        ruled, cases, gaps, open-gaps, conflicts, open-conflicts, questions, open-questions]
+                                                       # by rule, recounted at every write (counts-agree)
+  shorts-fields-fabulaw: [path, at, by, mode, entailed, party]   # a rulebook: mode rules, entailed apart; party, the
+                                                                 # C:party a rulebook for one party is narrowed to
+  shorts-path-fabulaw: '<name>.rulebook-<YYYY-MM-DD-HHMM>.md; for one party <name>.rulebook-<party>-<YYYY-MM-DD-HHMM>.md'
 
 module-file:
   shapes:
@@ -259,28 +280,28 @@ modules:
     name: Lexicon
     subtitle: The words the text leans on
     kinds:
-      term: {refs: [], checked: [feed, sense], flavours: [fabulan, fabulap, fabulac, fabulam]}
+      term: {refs: [], checked: [feed, sense], flavours: [fabulan, fabulap, fabulac, fabulam, fabulaw]}
   E:
     name: Entities
     subtitle: The particular things and people named
     kinds:
-      person: {refs: [], flavours: [fabulan, fabulap, fabulac, fabulam]}
-      org: {refs: [], flavours: [fabulan, fabulap, fabulac, fabulam]}
-      place: {refs: [], flavours: [fabulan, fabulap, fabulac, fabulam]}
-      work: {refs: [], flavours: [fabulan, fabulap, fabulac, fabulam]}
-      thing: {refs: [], flavours: [fabulan, fabulap, fabulac, fabulam]}
+      person: {refs: [], flavours: [fabulan, fabulap, fabulac, fabulam, fabulaw]}
+      org: {refs: [], flavours: [fabulan, fabulap, fabulac, fabulam, fabulaw]}
+      place: {refs: [], flavours: [fabulan, fabulap, fabulac, fabulam, fabulaw]}
+      work: {refs: [], flavours: [fabulan, fabulap, fabulac, fabulam, fabulaw]}
+      thing: {refs: [], flavours: [fabulan, fabulap, fabulac, fabulam, fabulaw]}
   K:
     name: Concepts
     subtitle: The ideas and universals the text uses
     kinds:
-      concept: {refs: [defined-by], flavours: [fabulan, fabulap, fabulac, fabulam]}
+      concept: {refs: [defined-by], flavours: [fabulan, fabulap, fabulac, fabulam, fabulaw]}
   N:
     name: Intent
     subtitle: What the work means to do, for whom, and what it chose
     kinds:
-      aim: {refs: [roles.*], checked: [stance, measure], flavours: [fabulan, fabulap, fabulac, fabulam],
+      aim: {refs: [roles.*], checked: [stance, measure], flavours: [fabulan, fabulap, fabulac, fabulam, fabulaw],
             required: [id, type, name, summary, provenance, stance]}
-      audience: {refs: [], checked: [stance, who, needs], flavours: [fabulan, fabulap, fabulac],
+      audience: {refs: [], checked: [stance, who, needs], flavours: [fabulan, fabulap, fabulac, fabulaw],
                  required: [id, type, name, summary, provenance, stance]}
       use: {refs: [for, via], checked: [stance, steps, gets], flavours: [fabulac],
             required: [id, type, name, summary, provenance, stance]}
@@ -288,9 +309,9 @@ modules:
                     required: [id, type, name, summary, provenance, stance, force],
                     closed: {of: [behaviour, quality, making]}}
       decision: {refs: [by, changed-in], checked: [stance, chose, over, because, confidence],
-                 flavours: [fabulan, fabulap, fabulac, fabulam],
+                 flavours: [fabulan, fabulap, fabulac, fabulam, fabulaw],
                  required: [id, type, name, summary, provenance, stance, chose]}
-      exclusion: {refs: [], checked: [stance, horizon, because], flavours: [fabulan, fabulap, fabulac],
+      exclusion: {refs: [], checked: [stance, horizon, because], flavours: [fabulan, fabulap, fabulac, fabulaw],
                   required: [id, type, name, summary, provenance, stance]}
       target: {refs: [provides.for], checked: [language, version, weighed, provides, spike, verdict, conditions, at, by, stance,
                                                edition, program, library, made],
@@ -302,7 +323,7 @@ modules:
     subtitle: How the work is built
     kinds:
       part: {refs: [of, steps], checked: [division, number, heading, stage, says, plain, plain-if, job, obvious, steps,
-             regime, confidence, stance], flavours: [fabulan, fabulap, fabulam],
+             regime, confidence, stance], flavours: [fabulan, fabulap, fabulam, fabulaw],
              required: [id, type, name, summary, provenance, stance, division],
              closed: {stage: [reduction, main, tool, side, close]}}       # stage and the fields after it: a
                                                                            # fabulam's stage (division: stage);
@@ -330,7 +351,7 @@ modules:
                   closed: {plain.takes.*: [text, whole number, number, yes-or-no, moment, list, map, record, path, bytes, nothing],
                            plain.gives: [text, whole number, number, yes-or-no, moment, list, map, record, path, bytes, nothing]}}
       structure: {refs: [defined-in, ruling.made-for, ruling.by], checked: [shape, fields, invariants, ruling, stance],
-                  flavours: [fabulac], required: [id, type, name, summary, provenance, stance]}
+                  flavours: [fabulac, fabulaw], required: [id, type, name, summary, provenance, stance]}
       behaviour: {refs: [of, ruling.made-for, ruling.by], checked: [when, does, edges, errors, intended, ruling, stance],
                   flavours: [fabulac], required: [id, type, name, summary, provenance, stance, does]}
       dependency: {refs: [used-by], checked: [package, version, scope, needed-for, licence, address, resolved, digest, stance],
@@ -372,6 +393,32 @@ modules:
       step: {refs: [inside], checked: [says, stance, span], flavours: [fabulam],
              required: [id, type, name, summary, provenance, stance, inside, says, span],
              closed: {confidence: [high, medium, low]}}
+      # A fabulaw's own kinds (MacroCOSM OES 18.4.11): a level of authority, who can be bound or act, where or when a
+      # law applies, a number the continuity keeps, something a party can do, an ordered run of steps (its steps are
+      # T:event items), and one law. force is closed here over the shared list (an N:requirement's three words):
+      # duty must, must-not; manners should, should-not; liberty may; power can, its absence cannot; definition
+      # counts-as; fact holds. enforced-by and formula are not reference fields: enforced-by may say itself, and
+      # formula is a formula (18.4.12), a prose formula {prose: <text>}, or the id of the law that gives it; the
+      # fabulaw's own checks resolve both, and a conflict's wins (a law, or a reading in words).
+      rank: {refs: [], checked: [number, breakable, says, stance], flavours: [fabulaw],
+             required: [id, type, name, summary, provenance, stance, number]}
+      party: {refs: [is, residual], checked: [kind, count, is, moved-by, residual, stance], flavours: [fabulaw],
+              required: [id, type, name, summary, provenance, stance, kind],
+              closed: {kind: [person, machine, body, role]}}
+      reach: {refs: [within], checked: [kind, within, says, stance], flavours: [fabulaw],
+              required: [id, type, name, summary, provenance, stance, kind],
+              closed: {kind: [place, time, phase, state, company]}}
+      quantity: {refs: [], checked: [of, measure, unit, range, values, starts, floor, ceiling, fixed, symbol, stance],
+                 flavours: [fabulaw], required: [id, type, name, summary, provenance, stance]}
+      act: {refs: [by, 'on'], checked: [by, 'on', needs, does, stance], flavours: [fabulaw],
+            required: [id, type, name, summary, provenance, stance, by, does]}
+      procedure: {refs: [steps, of, reach, by], checked: [of, steps, starts, ends, repeats, reach, by, stance],
+                  flavours: [fabulaw], required: [id, type, name, summary, provenance, stance, steps]}
+      law: {refs: [rank, binds, reach, of, reads, writes, unless.law, breach.law, left-to.who, 'on'],
+            checked: [force, rank, says, binds, reach, of, when, reads, writes, formula, 'on', unless, breach, enforced-by,
+                      left-to, fixed, residual, values, stance],
+            flavours: [fabulaw], required: [id, type, name, summary, provenance, stance, force, rank, says],
+            closed: {force: [must, must-not, should, should-not, may, can, cannot, counts-as, holds]}}
   R:
     name: Production
     subtitle: Who made the work, with what, and how it changed
@@ -394,18 +441,20 @@ modules:
     subtitle: What the work claims, how it can be read, and what it must do
     kinds:
       claim: {refs: [roles.*], checked: [stance, salience, span, about, checked, mismatch, by, short-of, false-as-written],
-              flavours: [fabulan, fabulap, fabulac, fabulam],     # about to false-as-written: a fabulam's (audit-whole)
+              flavours: [fabulan, fabulap, fabulac, fabulam, fabulaw],   # about to false-as-written: a fabulam's
               closed: {false-as-written: ['yes', 'no', perhaps]}} # perhaps: the lines shown cannot settle it
       reading: {refs: [of, grounds.of], checked: [whose, grounds, intended, regime, confidence, stance, span],
                 flavours: [fabulan, fabulap, fabulam],
                 required: [id, type, name, summary, provenance, stance, of, whose]}
-      case: {refs: [of, made-for, ruling.made-for, ruling.by], checked: [given, expect, stands, from, allowing, ruling, stance,
-             confidence, span], flavours: [fabulac, fabulam], required: [id, type, name, summary, provenance, stance, of, given,
-             expect],
+      case: {refs: [of, made-for, ruling.made-for, ruling.by, bears, procedure], checked: [given, expect, stands, from,
+             allowing, ruling, stance, confidence, span, bears, procedure], flavours: [fabulac, fabulam, fabulaw],
+             required: [id, type, name, summary, provenance, stance, of, given, expect],   # bears, procedure: a
+                                                                # fabulaw's: the laws the case exercises, and the
+                                                                # C:procedure whose steps give their order (18.4.12)
              closed: {stands: [outside, inside], from: [test, document, recorded, ruled, worked],
                       allowing: [exit-only, exit-and-stdout, stderr-said-or-not, lines-in-any-order, own-types]}}
       assumption: {refs: [relied-by], checked: [about, checked, if-false, relied-by, carries, stance],
-                   flavours: [fabulac, fabulam],
+                   flavours: [fabulac, fabulam, fabulaw],
                    required: [id, type, name, summary, provenance, stance, about],
                    closed: {checked: ['yes', 'no'], carries: [must, need-not]}}
       # A fabulam's own (18.4.10): what a statement's proof delivers, set against what it says; how a statement
@@ -428,17 +477,28 @@ modules:
               required: [id, type, name, summary, provenance, stance, of, quantity, where, says, plain, sides, meets,
                          grounds, confidence],
               closed: {confidence: [high, medium, low], sides.wants: [more, less]}}
+      # A fabulaw's own (18.4.11): what the canon leaves unsaid, and where two laws, or two passages that state one
+      # law, collide. passages are locators in the canon (<text>#L<n>), as provenance sources are.
+      gap: {refs: [near, falls-to, closed-by, asked], checked: [state, near, falls-to, closed-by, owed-by, asked, stance],
+            flavours: [fabulaw], required: [id, type, name, summary, provenance, stance, state, falls-to],
+            closed: {state: [open, supplied, ruled]}}
+      conflict: {refs: [of, asked], checked: [of, passages, says, when, settled-by, wins, asked, stance],
+                 flavours: [fabulaw], required: [id, type, name, summary, provenance, stance, of, settled-by],
+                 closed: {settled-by: [rank, exception, later, narrower, ruling, nothing]}}
   T:
     name: Transitions
     subtitle: What happens, in order
     note: in a fabulac an event is one step of what happens when the program is used; a use links its events with part-of
     kinds:
-      event: {refs: [agent, patient, before, after], checked: [when, span], flavours: [fabulan, fabulap, fabulac]}
+      event: {refs: [agent, patient, before, after, of, act, applies], checked: [when, span, number, applies],
+              flavours: [fabulan, fabulap, fabulac, fabulaw]}   # of, number, act, applies: a fabulaw's step of a
+                                                                # procedure (18.4.11); applies, the C:law ids the step
+                                                                # applies, in order (18.4.12)
   X:
     name: Atems
     subtitle: The tight reductions of passages
     kinds:
-      atem: {refs: [of], checked: [line, focus, push, pull, span], flavours: [fabulan, fabulap, fabulac, fabulam]}
+      atem: {refs: [of], checked: [line, focus, push, pull, span], flavours: [fabulan, fabulap, fabulac, fabulam, fabulaw]}
 
 checks:
   load: [load]
@@ -454,16 +514,25 @@ checks:
                                                           # a fabulac whose catalog says purpose: transconception
         declared-once, statement-whole, yield-stated, fit-stated, spine-told, stages-whole, grounds-given, audit-whole,
         stance-fits, checking-said, example-worked, no-up-to, statements-agree, hinge-whole, fields-whole,
-        counts-agree, regime-named, no-judgement, plain-words, spine-rule-differs]
-                                                          # the last twenty: enough/fabulam.py, run only on a
+        counts-agree, regime-named, no-judgement, plain-words, spine-rule-differs,
+                                                          # the twenty above: enough/fabulam.py, run only on a
                                                           # fabulam (18.4.10), with parts-resolve over fabulams
+        closure-whole, law-ranked, breach-said, quantity-moved, act-governed, power-held, discretion-held,
+        procedure-whole, conflict-settled, exception-points, case-bears, supplied-said, ruling-said,
+        formula-names, case-recomputed]
+                                                          # the last fifteen: a fabulaw's (18.4.11, 18.4.12), run
+                                                          # only on a fabulaw, with counts-agree over its own counts
+                                                          # (enough/fabulaw.py); the last two come with the formula
+                                                          # grammar
   contract: 'fabula-checks: the generic checks above and the own checks, with no error; its old name emf-checks is read
              wherever a manifest, a program or a trace says it'
   severity: {licence-recorded: error, session-declared: warning, reading-whose: warning, interface-signature: warning,
              requirement-cased: warning, cases-cover: warning,               # every other check of transconception is an error (the owner,
                                                  # checkpoint A, 2026-11-18)
-             regime-named: warning, no-judgement: warning, plain-words: warning, spine-rule-differs: warning}
+             regime-named: warning, no-judgement: warning, plain-words: warning, spine-rule-differs: warning,
                                                  # a fabulam's four warnings; its other checks are errors
+             act-governed: note}                 # a fabulaw's one note: an act no law names falls to its parties'
+                                                 # residual laws; its other checks are errors
 
 # Transconception (MacroCOSM OES 18.4.9): a program carried into another language through its fabulac. The last
 # thirteen own checks run only on a fabulac whose catalog says purpose: transconception; the two gates are one function

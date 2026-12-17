@@ -25,7 +25,7 @@ def m():
 
 
 def test_the_flavour_and_the_catalog(m):
-    assert m.flavours == ["fabulan", "fabulap", "fabulac", "fabulam"] and m.flavour_absent == "fabulan"
+    assert m.flavours == ["fabulan", "fabulap", "fabulac", "fabulam", "fabulaw"] and m.flavour_absent == "fabulan"
     cat = m.data["catalog"]
     assert {"teaching", "audit"} <= set(cat["keys"])
     assert cat["source-checking-fields"] == ["sorry", "axioms", "native-decide", "said", "said-by", "said-at",
@@ -41,7 +41,8 @@ def test_the_flavour_and_the_catalog(m):
     assert m.matches_catalog("primes-congruent-one.fabulam.cosm")
     assert "stage" in m.closed_lists()["division"]
     # 0.9.2: what was read, a catalog key after audit, its keys the module's one constant
-    assert cat["keys"].index(FM.COUNTS) == cat["keys"].index("audit") + 1
+    assert cat["keys"].index(FM.COUNTS) == cat["keys"].index("audit") + 2     # the fabulaw's closure between (0.9.4)
+    assert cat["keys"].index("closure") == cat["keys"].index("audit") + 1
     assert cat["counts-keys"] == list(FM.COUNT_KEYS)
 
 

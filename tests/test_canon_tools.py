@@ -302,7 +302,7 @@ def test_lint_a_bad_volume(project: Path):
     # 0.6: cosm_lint runs a fabula's own checks (enough/fabula.py), as the viewer does: none is left "not run".
     # 0.9: the fabulam's own checks (enough/fabulam.py) joined them, 42 -> 59; 0.9.2: hinge-whole, fields-whole and
     # counts-agree, 59 -> 62.
-    assert "(62 checks run)" in r.body and "not run" not in r.body
+    assert "(77 checks run)" in r.body and "not run" not in r.body   # the fabulaw's fifteen new names (0.9.4)
 
 
 def test_lint_a_holotype_names_what_comprise_keeps_in_one_line(project: Path):

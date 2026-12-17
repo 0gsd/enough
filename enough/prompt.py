@@ -768,9 +768,9 @@ FABULA_LEAN_INSTRUCTIONS = """\
 <do>build</do>
 </tool>
 
-`fabulap` takes a poem's `<path>`, `fabulam` a Lean file's; `thym_moves`
-lists Thym's moves. What
-each MacroCOSM tool does, every `<do>` and tag, is in
+`fabulap` takes a poem's `<path>`, `fabulam` a Lean file's, `fabulaw` a
+fabulaw's; `thym_moves` lists moves. What each tool does, every `<do>`
+and tag, is in
 `rness/skills/macrocosm-oes/SKILL.md`: read it first. Derive, ask or run
 only on request; never answer a question for the person; an authored
 fabulac runs only in the sandbox.
@@ -778,7 +778,7 @@ fabulac runs only in the sandbox.
 
 #: With the skill off: the three names, and where they come from (as the wiki tools are named without an archive).
 FABULA_ABSENT_INSTRUCTIONS = """\
-`dialectic`, `fabulac`, `fabulap` and `fabulam` come with the macrocosm-oes skill.
+`dialectic`, `fabulac`, `fabulap`, `fabulam` and `fabulaw` come with the macrocosm-oes skill.
 """
 
 

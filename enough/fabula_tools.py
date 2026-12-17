@@ -1,4 +1,5 @@
-"""The readvisor's fabula-round tools (0.6): `dialectic` and `fabulac`; `fabulap` (0.7); and `fabulam` (0.9).
+"""The readvisor's fabula-round tools (0.6): `dialectic` and `fabulac`; `fabulap` (0.7); `fabulam` (0.9); and
+`fabulaw` (0.9.4).
 
 **`dialectic`** (pins P4.7): a readvisor puts one or two questions at a time to the person and records what they say.
 Called with a `<path>` alone it shows the next one or two open questions of that volume (a text's fabula, a fabulac, a
@@ -26,6 +27,12 @@ job the page starts (`fabulap_job`). Scan and hear run by rule; reading closely 
 in more than three results and names no `<target>` builds nothing: the answer lists them, for the person to choose.
 Nothing of Lean is run, and no answer says more about checking than the fabulam's one sentence about it.
 
+**`fabulaw`** (0.9.4, MacroCOSM OES 18.4.11): a `.fabulaw.cosm`, by rule and at once (no job, no model):
+`<do>check</do>` (the default: the lint, counts and measure), `bearing` (`<party>`, and `<reaches>`, ids or slugs
+separated by commas or spaces: the laws that bear on the party there, its residual law last) and `rulebook`
+(optional `<party>`): the rulebook written beside the fabulaw and recorded in its `shorts`
+(`routes/fabulaw.py`'s functions, the same as the routes').
+
 Registered into `tools._DISPATCH` the way `canon_tools` is, documented in `prompt.FABULA_TOOL_INSTRUCTIONS`, beside the
 MacroCOSM block in both profiles while the `macrocosm-oes` skill is on (their guide, as for Thym's tools: with it off a
 runner says how to switch it on and runs nothing, and a fresh project's prompt pays nothing for them).
@@ -38,7 +45,7 @@ from typing import Any, Callable
 
 log = logging.getLogger("enough.fabula_tools")
 
-TOOL_NAMES: tuple[str, ...] = ("dialectic", "fabulac", "fabulap", "fabulam")
+TOOL_NAMES: tuple[str, ...] = ("dialectic", "fabulac", "fabulap", "fabulam", "fabulaw")
 #: Questions shown at a time: one or two (P4.7, Ascribe 8.2).
 SHOWN = 2
 STATES = {"unknown": "dont_know", "dont-know": "dont_know", "i don't know": "dont_know", "declined": "declined",
@@ -548,7 +555,62 @@ def run_fabulam(project_dir: Path, call: Any) -> Any:
     return _result("fabulam", raw, True, _job_line(got) + tail)
 
 
-_RUNNERS = {"dialectic": run_dialectic, "fabulac": run_fabulac, "fabulap": run_fabulap, "fabulam": run_fabulam}
+# ---------------------------------------------------------------------------
+# fabulaw (0.9.4)
+# ---------------------------------------------------------------------------
+
+FABULAW_DO: tuple[str, ...] = ("check", "bearing", "rulebook")
+
+
+def run_fabulaw(project_dir: Path, call: Any) -> Any:
+    """A fabulaw's check, a party's bearing, or its rulebook written, all by rule."""
+    import re as _re
+
+    from .fabulac_job import BuildError
+    from .routes import fabulaw as R
+    extra = getattr(call, "extra", None) or {}
+    raw = _ct()._tool_path(project_dir, call.path)
+    if not _skill_on(project_dir):
+        return _skill_off("fabulaw", raw)
+    if not raw:
+        return _err("fabulaw", "", "fabulaw needs a <path>: a .fabulaw.cosm.")
+    do = (extra.get("do") or "check").strip().lower()
+    if do not in FABULAW_DO:
+        return _err("fabulaw", raw, f"<do> is check, bearing or rulebook, not {do!r}")
+    party = (extra.get("party") or "").strip() or None
+    try:
+        if do == "check":
+            got = R.check_of(project_dir, raw)
+            lines = [f"{got['path']}: {got['errors']} errors, {got['warnings']} warnings, {got['notes']} notes"]
+            lines += [f"{x['severity']} {x['check']} {x['item']}: {x['message']}" for x in got["problems"]
+                      if x["severity"] != "note"][:40]
+            m = got["measure"]
+            lines.append(f"formulas: {m['formulas']} ({m['parse']} parse, {m['prose']} in words, {m['references']} "
+                         f"name another law); cases with a number: {m['numeric']} ({m['whole']} recomputed whole, "
+                         f"{m['part']} in part, {m['mismatched']} disagree)")
+            return _result("fabulaw", raw, got["errors"] == 0, "\n".join(lines))
+        if do == "bearing":
+            if not party:
+                return _err("fabulaw", raw, "bearing needs a <party>: a C:party id or its slug")
+            reaches = [r for r in _re.split(r"[,\s]+", extra.get("reaches") or "") if r]
+            b = R.bearing_of(project_dir, raw, party, reaches)
+            lines = [f"{b['party']}" + (f" in {', '.join(b['reaches'])}" if b["reaches"] else "")
+                     + f": {len(b['laws'])} laws bear on it, by rank"]
+            lines += [f"- {e['id']} ({e['force']}, rank {e['rank_number']}): {e['says']}" for e in b["laws"]]
+            res = b["residual"]
+            lines.append(f"when no other law speaks: {res['id']}: {res['says']}" if res
+                         else "when no other law speaks: the fabulaw names no residual law for it")
+            return _result("fabulaw", raw, True, "\n".join(lines))
+        got = R.entail(project_dir, raw, party)
+    except BuildError as e:
+        return _err("fabulaw", raw, str(e))
+    return _result("fabulaw", raw, True, f"wrote {got['path']} ({got['lines']} lines), by rule"
+                   + ("" if got["recorded"] else "; the fabulaw could not record it in its shorts")
+                   + ". A rulebook is a reading of the law, not legal advice.")
+
+
+_RUNNERS = {"dialectic": run_dialectic, "fabulac": run_fabulac, "fabulap": run_fabulap, "fabulam": run_fabulam,
+            "fabulaw": run_fabulaw}
 
 
 def register() -> None:
@@ -559,5 +621,5 @@ def register() -> None:
         _t._TRACE_TOGGLE.setdefault(name, "trace_log_enabled")
 
 
-__all__ = ["FABULAM_DO", "FIRST_DO", "TOOL_NAMES", "configure", "fabulam_status_lines", "register", "run_dialectic",
-           "run_fabulac", "run_fabulam", "run_fabulap"]
+__all__ = ["FABULAM_DO", "FABULAW_DO", "FIRST_DO", "TOOL_NAMES", "configure", "fabulam_status_lines", "register", "run_dialectic",
+           "run_fabulac", "run_fabulam", "run_fabulap", "run_fabulaw"]

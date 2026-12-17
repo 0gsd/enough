@@ -1,7 +1,8 @@
 """The fabula, checked (`oes: fabula/1`, read also as its old spelling `oes: emf/1`; the manifest is
 defaults/cosm/manifests/fabula.manifest.cosm, the prose MacroCOSM OES 18.4 and 18.6).
 
-A fabula is one input decompiled: a text (a fabulan or a fabulap) or a folder of code (a fabulac). The reader,
+A fabula is one input decompiled: a text (a fabulan or a fabulap), a folder of code (a fabulac), a Lean proof (a
+fabulam) or a continuity's canon (a fabulaw, whose sixteen checks are `enough/fabulaw.py`'s). The reader,
 `enough/macrocosm.py`, loads and checks it like any volume, and runs the two checks its manifest drives, `flavour` and
 `flavour-kind`. This module runs the fabula's own checks beside the generic ones, the way `ascribe.lint_holograph`
 runs Ascribe's, in one report (MacroCOSM OES 18.4.8):
@@ -56,13 +57,14 @@ from pathlib import Path
 from typing import Any
 
 from . import fabulam as fm
+from . import fabulaw as fw
 from . import macrocosm as mc
 from . import transconception as tc
 
 FORMAT = "fabula"
 OES = "fabula/1"
 OLD_OES = ("emf/1",)                         # read as a fabulan, never written
-FLAVOURS = ("fabulan", "fabulap", "fabulac", "fabulam")
+FLAVOURS = ("fabulan", "fabulap", "fabulac", "fabulam", "fabulaw")
 CODE_FLAVOURS = ("fabulac", "fabulam")      # spans are {file, lines} into a C:file; the source records its licence
 
 # The fabula's own checks, and the core's three of the dialectic, in the manifest's order (checks.own).
@@ -72,13 +74,16 @@ OWN_CHECKS = ("code-span", "licence-recorded", "question-about", "question-shape
               "reading-whose", "interface-signature", "case-outcome", "requirement-cased", "cases-entailed",
               "parts-resolve", "interfaces-agree") + tc.CHECKS
 OWN_CHECKS += tuple(c for c in fm.CHECKS if c not in OWN_CHECKS)
+OWN_CHECKS += tuple(c for c in fw.CHECKS if c not in OWN_CHECKS)
 SEVERITY = {"code-span": "error", "licence-recorded": "error", "question-about": "error", "question-shape": "error",
             "session-declared": "warning", "reading-whose": "warning", "interface-signature": "warning",
             "case-outcome": "error", "requirement-cased": "warning", "cases-entailed": "error",
-            "parts-resolve": "error", "interfaces-agree": "error", **tc.SEVERITY, **fm.SEVERITY}
+            "parts-resolve": "error", "interfaces-agree": "error", **tc.SEVERITY, **fm.SEVERITY, **fw.SEVERITY}
 # The thirteen checks of transconception (enough/transconception.py) run only on a fabulac whose catalog says
 # purpose: transconception; on every other fabula they run and find nothing. The fabulam's twenty
-# (enough/fabulam.py, MacroCOSM OES 18.4.10) run only on a fabulam, with parts-resolve over fabulams.
+# (enough/fabulam.py, MacroCOSM OES 18.4.10) run only on a fabulam, with parts-resolve over fabulams. The fabulaw's
+# sixteen (enough/fabulaw.py, 18.4.11 and 18.4.12) run only on a fabulaw; counts-agree is the fabulam's name too, and
+# each flavour holds its own counts to it.
 # An old contract name: `emf-checks` names `fabula-checks`, the fabula's checks passing with no error (18.1, 18.4.8).
 CONTRACT_NAMES = ("fabula-checks", "emf-checks")
 
@@ -156,6 +161,8 @@ class _Own:
         elif fl == "fabulam":
             self.licence_recorded()
             fm.run_checks(self.v, self.add)            # parts-resolve over fabulams runs there
+        elif fl == fw.FLAVOUR:
+            fw.run_checks(self.v, self.add)            # a continuity's laws (18.4.11, 18.4.12)
 
     def _span_why(self, span: Any) -> str | None:
         """Why a code span does not fit the fabulac, or None when it does."""
