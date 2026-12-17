@@ -524,6 +524,11 @@ def build_router(ctx: AppContext) -> APIRouter:
                 "girraph files are edited through the girraph panel "
                 "(node ops), not whole-file writes",
             )
+        from .. import stp_tools as _stp_tools
+        if _stp_tools.is_problem_file(path):
+            # 0.9.4: the same rule for a Solution To Problem and its library: item by item, through /api/stp*.
+            raise HTTPException(403, "a .stp.cosm problem and its .SIPmath library are changed through the STP "
+                                     "panel (/api/stp*), item by item, never written whole")
         target = _resolve_project_path(path)
         # Composure guard: the same rule again for `.comp` files and their
         # comments sidecar — module-level ops only, so canvas edits and
