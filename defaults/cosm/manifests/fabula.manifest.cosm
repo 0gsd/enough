@@ -607,17 +607,21 @@ moves:                                  # Thym (docs/THYM.md, sections 6 and 17.
     says: a text decompiled into its fabula, the EMF twin
     thym-1:                             # thym 1: a text as prose, verse or code, and a folder folded (THYM 6.3, 20.5, 20.6)
       takes: ['text | folder']
-      modifiers: {as: 'prose | verse | code | proof', with: fabula}      # proof: a Lean file read into its fabulam
+      modifiers: {as: 'prose | verse | code | proof | law', with: fabula}  # proof: a Lean file read into its fabulam;
+                                                                          # law: a canon's acts, procedures and laws,
+                                                                          # one part at a time (0.9.4, the fabulaw)
                                                                           # (THYM 20.13); its-own-file is the
                                                                           # program's contract block, as for Python
       contract: [span-resolves, stance-closed, terms-grounded, coverage, fabula-checks, provenance]
       contract-when:                    # a rule may also say with: <type>, met only by a call that writes that with
         - {as: [proof], contract: [lines-resolve, nothing-invented, nothing-carried, stance-closed, fabula-checks, provenance]}
+        - {as: [law], contract: [nothing-lost, ids-unique, fabula-checks, provenance]}
         - {as: [code], contract: [code-span, outline-cited, coverage, terms-grounded, stance-closed, fabula-checks, provenance]}
         - {takes: folder, contract: [fold-grounded, atem-shape, licence-recorded, fabula-checks, provenance]}
         - {as: [verse], with: fabula, contract: [span-resolves, stance-closed, terms-grounded, coverage, fabula-checks, provenance, nothing-lost]}
       scaffold-when:                    # a folder has none: nothing but a model reads intent, and --rules refuses it
         - {as: [proof], scaffold: none}
+        - {as: [law], scaffold: none}
         - {as: [code], scaffold: file-outline}
         - {takes: folder, scaffold: none}
   - name: entail                        # `tell`, its earlier spelling, reads as entail and is never written (THYM 6.3)
@@ -678,9 +682,10 @@ moves:                                  # Thym (docs/THYM.md, sections 6 and 17.
   - name: survey
     takes: ['folder | text']
     gives: fabula
-    modifiers: {with: fabula}
+    modifiers: {as: 'law', with: fabula}     # as law: a canon's sections, by rule (0.9.4, the fabulaw's stage 1)
     contract: [files-found, code-span, licence-recorded, fabula-checks, provenance]
     contract-when:
+      - {as: [law], contract: [fabula-checks, provenance]}
       - {takes: text, contract: [declarations-found, comments-covered, reach-agrees, code-span, licence-recorded,
                                  fabula-checks, provenance]}
     code: enough.thym.moves.code:survey
@@ -711,8 +716,10 @@ moves:                                  # Thym (docs/THYM.md, sections 6 and 17.
   - name: construe
     takes: [text]
     gives: fabula
-    modifiers: {as: 'figure | image | allusion | voice | turn | meaning | ambiguity | comments | fit | yield | stages',
-                with: fabula}           # the last four: a proof's axes, of a fabulam (since 0.9; THYM 20.13)
+    modifiers: {as: 'figure | image | allusion | voice | turn | meaning | ambiguity | comments | fit | yield | stages
+                     | cast | rank | closure | collide | supply',
+                with: fabula}           # comments to stages: a proof's axes, of a fabulam (since 0.9; THYM 20.13);
+                                        # cast to supply: a fabulaw's stages 2, 4, 5, 6 and 7 (0.9.4)
     asks: true
     contract: [span-resolves, no-invention, stance-kept, coverage, terms-grounded, nothing-lost, fabula-checks, provenance]
     contract-when:
@@ -720,8 +727,10 @@ moves:                                  # Thym (docs/THYM.md, sections 6 and 17.
       - {as: [fit], contract: [nothing-lost, fabula-checks, provenance]}
       - {as: [yield], contract: [lines-resolve, nothing-invented, nothing-lost, fabula-checks, provenance]}
       - {as: [stages], contract: [lines-resolve, atem-shape, nothing-lost, fabula-checks, provenance]}
+      - {as: [cast, collide], contract: [nothing-lost, ids-unique, fabula-checks, provenance]}
+      - {as: [rank, closure, supply], contract: [ids-unique, fabula-checks, provenance]}
     scaffold-when:
-      - {as: [comments, fit, yield, stages], scaffold: none}
+      - {as: [comments, fit, yield, stages, cast, rank, closure, collide, supply], scaffold: none}
     code: enough.thym.moves.verse:construe
     says: one axis of a poem read by a model, every reading held as the model's own; or one axis of a proof
     since: 1

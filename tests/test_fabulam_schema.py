@@ -141,7 +141,7 @@ def _move(m, name):
 
 def test_the_thym1_calls(m):
     sv = _move(m, "survey")
-    assert sv["takes"] == ["folder | text"] and sv["modifiers"] == {"with": "fabula"}
+    assert sv["takes"] == ["folder | text"] and sv["modifiers"] == {"as": "law", "with": "fabula"}  # 0.9.4: the fabulaw's survey
     rule = next(r for r in sv["contract-when"] if r.get("takes") == "text")
     assert {"declarations-found", "comments-covered", "reach-agrees", "fabula-checks"} <= set(rule["contract"])
     dv = _move(m, "derive")["thym-1"]

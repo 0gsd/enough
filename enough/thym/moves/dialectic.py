@@ -61,7 +61,7 @@ from typing import Any
 from enough import macrocosm as mc
 from enough.thym.checks import check
 from enough.thym.moves import MoveError, fabula_doc, strip_fences
-from enough.thym.registry import implements, prompt_for
+from enough.thym.registry import implements, lookup, prompt_for
 from enough.thym.values import Value, plain
 
 ENGINE = "dialectic"
@@ -541,6 +541,9 @@ def question(ctx: Any, v: Value, **mods: Any) -> Value:
     entries its questions stand in for (`MODEL_STANDS_IN`) are not raised. A fabulac kept for transconception is
     asked its three banks too (standing, target, rulings: the rules' alone, never the model's); `in <language>`
     names the target in question, whose target bank and rulings are asked (the engine's `target`)."""
+    by_rule = lookup(f"question.by-rule.{_flavour(_doc(v)[0])}")    # a flavour whose questions are raised by
+    if by_rule is not None:                                          # rule alone (enough's fabulaw, 0.9.4)
+        return by_rule(ctx, v)
     vol = _volume_arg(v, "question", single=False)
     qfn = _engine(ctx, "question", "thym_question")
     run, at = getattr(ctx, "run", None), getattr(ctx, "now", None)

@@ -695,6 +695,7 @@ def as_list(v: Any) -> list:
 # implements moves a MiniCOSM declares with `code:`, so `load_all` imports it from the sidecar and a host's `code:` wins.
 from enough.thym.moves import author, authored_code, doc, edit, emf, morph, pack, run_entailment, transconceive, verse  # noqa: E402,F401
 from enough.thym.moves import proof  # noqa: E402,F401 - the fabulam's (Thym 20.13); after code, whose checks it reads
+from enough.thym.moves import law  # noqa: E402,F401 - the fabulaw's staged derive (0.9.4); registers its questions
 
 __all__ = ["LADDER", "RANK", "SALIENCE", "CoverMap", "EngineAdapter", "MoveError", "Sentence", "claim_bearing",
            "compose", "cover_map", "engine", "fabula_doc", "fabula_for", "first_input", "fold", "item_kind",

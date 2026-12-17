@@ -183,7 +183,10 @@ def test_the_shipped_programs_are_the_six_of_the_design_and_the_three_of_0_5_0()
     # the web's six (0.9.3: decompile- and compile- for html, javascript and css) joined ROUND when the 0.9.3 texts
     # were synced (cosmoes-site 8484ec7: Thym 20.6 and 20.7 carry their blocks)
     assert sorted(p.stem for p in SHIPPED.glob("*.thym")) == sorted(ROUND + (
-        "open-house", "publish-story", "read-my-way", "author-python", "entail-authored-python"))
+        "open-house", "publish-story", "read-my-way", "author-python", "entail-authored-python",
+        # 0.9.4: the fabulaw's staged derive (tests/test_fabulaw_derive.py); it joins ROUND when the Thym text
+        # gives its block
+        "decompile-fabulaw"))
 
 
 def test_the_shipped_programs_plan_as_the_text_says():
