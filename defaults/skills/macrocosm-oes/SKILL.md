@@ -179,6 +179,25 @@ sentence about checking (`P:claim/checking`) is all that may be said. The
 card has no badge or tick that could read as "verified". Whether the
 teaching is good is a person's judgement.
 
+## Fabulaws
+
+A **fabulaw** is the fabula of a continuity's laws (a game, a ruleset, a
+fictional world), `<name>.fabulaw.cosm` beside its canon: ranks, parties,
+reaches, quantities, acts, procedures, laws, gaps and conflicts, with a
+residual law for every party that acts. Everything here is by rule, at
+once, with no model:
+
+- `fabulaw` `<do>check</do>` with `<path>`: the lint (the sixteen checks),
+  how many formulas parse and how many worked cases recompute.
+- `<do>bearing</do>` with `<party>` and, optionally, `<reaches>` (ids or
+  slugs, separated by commas): the laws that bear on that party there, by
+  rank, its residual law last. A law of the city holds in the alley; asking
+  about the city does not bring in the alley's laws.
+- `<do>rulebook</do>`, optionally with `<party>`: writes the rulebook
+  beside the fabulaw and records it in its `shorts`. Write it only when
+  asked. Say plainly that a rulebook is a reading of the law, not legal
+  advice, and that it settles nothing.
+
 ## Thym programs
 
 A **Thym program** is a `.thym` file: a recipe of moves over documents. It

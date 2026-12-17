@@ -1,0 +1,11 @@
+The lending rules of the Elm Street Library (an invented library, for tests).
+The charter: the library lends books to its patrons, free of charge.
+A patron may borrow at most five books at a time.
+A child, who is a patron, may borrow at most three.
+Each book borrowed counts as one loan until it is returned.
+A book returned late is fined a quarter for every day late.
+No fine is more than ten.
+The librarian may waive a fine, at the librarian's discretion.
+Keep quiet in the reading room; a patron who will not is asked to leave.
+The building is open from nine to six.
+A patron returning a book late has the fine assessed, then capped.

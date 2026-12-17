@@ -1,0 +1,542 @@
+# A small invented fabulaw for enough's tests: the lending rules of an invented library (lending.txt, beside it).
+oes: fabula/1
+flavour: fabulaw
+id: fabula/lending
+name: The Elm Street Library
+continuity:
+  bounds: The lending of books by one invented library to its patrons, from a loan to its return.
+  clock: {unit: day, says: A loan is counted in days.}
+source:
+  kind: canon
+  obtained: own
+  texts:
+  - {path: lending.txt, sha256: 030a50fc529c8303ee225d9fd088d9c325092e1692118c80f4e655dd755c522f, size: 637,
+     origin: written for enough's tests, read: the whole text}
+closure: ['C:law/patron-residual', 'C:law/librarian-residual']
+counts: {ranks: 3, parties: 3, reaches: 3, things: 1, quantities: 7, acts: 4, procedures: 1, steps: 2, laws: 15,
+  residual: 2, supplied: 1, ruled: 1, cases: 2, gaps: 3, open-gaps: 1, conflicts: 1, open-conflicts: 1, questions: 3,
+  open-questions: 2}
+nodes:
+# ranks
+- id: C:rank/charter
+  type: rank
+  name: The charter
+  summary: What the library is for; nothing inside the library can act against it.
+  stance: observed
+  number: 1
+  breakable: false
+  says: The library lends books to its patrons, free of charge.
+  span: {lines: '2'}
+  provenance: {mode: derived, sources: ['lending.txt#L2'], confidence: 0.9, state: known}
+- id: C:rank/rules
+  type: rank
+  name: The lending rules
+  summary: The rules of borrowing and returning.
+  stance: observed
+  number: 2
+  breakable: true
+  span: {lines: 3-8}
+  provenance: {mode: derived, sources: ['lending.txt#L3-L8'], confidence: 0.9, state: known}
+- id: C:rank/custom
+  type: rank
+  name: House custom
+  summary: How the building is kept.
+  stance: observed
+  number: 3
+  breakable: true
+  span: {lines: 9-10}
+  provenance: {mode: derived, sources: ['lending.txt#L9-L10'], confidence: 0.9, state: known}
+# parties
+- id: C:party/patron
+  type: party
+  name: Patron
+  summary: Anyone who borrows.
+  stance: observed
+  kind: person
+  residual: C:law/patron-residual
+  provenance: {mode: derived, sources: ['lending.txt#L3'], confidence: 0.9, state: known}
+- id: C:party/child
+  type: party
+  name: Child
+  summary: A patron who is a child.
+  stance: observed
+  kind: person
+  is: [C:party/patron]
+  provenance: {mode: derived, sources: ['lending.txt#L4'], confidence: 0.9, state: known}
+- id: C:party/librarian
+  type: party
+  name: Librarian
+  summary: Whoever keeps the desk.
+  stance: observed
+  kind: role
+  count: 1
+  residual: C:law/librarian-residual
+  provenance: {mode: derived, sources: ['lending.txt#L8'], confidence: 0.9, state: known}
+# reaches: the reading room lies within the building
+- id: C:reach/building
+  type: reach
+  name: The building
+  summary: The library's building.
+  stance: observed
+  kind: place
+  provenance: {mode: derived, sources: ['lending.txt#L10'], confidence: 0.9, state: known}
+- id: C:reach/reading-room
+  type: reach
+  name: The reading room
+  summary: The room for reading, inside the building.
+  stance: observed
+  kind: place
+  within: C:reach/building
+  provenance: {mode: derived, sources: ['lending.txt#L9'], confidence: 0.9, state: known}
+- id: C:reach/desk
+  type: reach
+  name: The desk
+  summary: Where loans are made and returned.
+  stance: deduced
+  kind: place
+  within: C:reach/building
+  provenance: {mode: derived, sources: ['lending.txt#L5'], confidence: 0.7, state: known}
+# a thing
+- id: C:structure/book
+  type: structure
+  name: Book
+  summary: A book the library lends.
+  stance: observed
+  provenance: {mode: derived, sources: ['lending.txt#L2'], confidence: 0.9, state: known}
+# quantities
+- id: C:quantity/loans
+  type: quantity
+  name: Loans
+  summary: How many books a patron has out.
+  stance: observed
+  of: C:party/patron
+  measure: count
+  symbol: loans
+  starts: 0
+  ceiling: {at: 5, then: no further loan is made}
+  provenance: {mode: derived, sources: ['lending.txt#L3-L5'], confidence: 0.9, state: known}
+- id: C:quantity/fine
+  type: quantity
+  name: Fine
+  summary: What a patron owes for a late return.
+  stance: observed
+  of: C:party/patron
+  measure: amount
+  symbol: fine
+  starts: 0
+  provenance: {mode: derived, sources: ['lending.txt#L6'], confidence: 0.9, state: known}
+- id: C:quantity/days-late
+  type: quantity
+  name: Days late
+  summary: How many days late a book comes back.
+  stance: observed
+  measure: count
+  symbol: daysLate
+  starts: 0
+  fixed: true
+  provenance: {mode: derived, sources: ['lending.txt#L6'], confidence: 0.9, state: known}
+- id: C:quantity/rate
+  type: quantity
+  name: Daily rate
+  summary: The fine for one day late.
+  stance: observed
+  measure: amount
+  symbol: rate
+  starts: 0.25
+  fixed: true
+  provenance: {mode: derived, sources: ['lending.txt#L6'], confidence: 0.9, state: known}
+- id: C:quantity/cap
+  type: quantity
+  name: The cap
+  summary: The most a fine can be.
+  stance: observed
+  measure: amount
+  symbol: cap
+  starts: 10
+  fixed: true
+  provenance: {mode: derived, sources: ['lending.txt#L7'], confidence: 0.9, state: known}
+- id: C:quantity/cents
+  type: quantity
+  name: Fine in cents
+  summary: The fine, counted in cents.
+  stance: deduced
+  measure: amount
+  symbol: cents
+  starts: 0
+  provenance: {mode: derived, sources: ['lending.txt#L6'], confidence: 0.7, state: known}
+- id: C:quantity/limit
+  type: quantity
+  name: Loan limit
+  summary: The most books one patron may have out.
+  stance: observed
+  measure: count
+  starts: 5
+  fixed: true
+  provenance: {mode: derived, sources: ['lending.txt#L3'], confidence: 0.9, state: known}
+# acts
+- id: C:act/borrow
+  type: act
+  name: Borrow
+  summary: Take a book out.
+  stance: observed
+  by: [C:party/patron]
+  on: [C:structure/book]
+  does: takes a book out of the library
+  provenance: {mode: derived, sources: ['lending.txt#L3'], confidence: 0.9, state: known}
+- id: C:act/return
+  type: act
+  name: Return
+  summary: Bring a book back.
+  stance: observed
+  by: [C:party/patron]
+  on: [C:structure/book]
+  does: brings a book back
+  provenance: {mode: derived, sources: ['lending.txt#L5'], confidence: 0.9, state: known}
+- id: C:act/waive
+  type: act
+  name: Waive
+  summary: Let a fine go.
+  stance: observed
+  by: [C:party/librarian]
+  does: lets a fine go
+  provenance: {mode: derived, sources: ['lending.txt#L8'], confidence: 0.9, state: known}
+- id: C:act/browse
+  type: act
+  name: Browse
+  summary: Look along the shelves.
+  stance: deduced
+  by: [C:party/patron]
+  does: looks along the shelves
+  provenance: {mode: derived, sources: ['lending.txt#L2'], confidence: 0.6, state: known}
+# a procedure, its steps apply two laws that change one quantity
+- id: C:procedure/return-late
+  type: procedure
+  name: A late return
+  summary: The fine is assessed, then capped.
+  stance: observed
+  steps: [T:event/return-late-1-assess, T:event/return-late-2-cap]
+  by: [C:party/librarian]
+  reach: [C:reach/desk]
+  starts: a patron returns a book late
+  ends: the fine stands
+  span: {lines: '11'}
+  provenance: {mode: derived, sources: ['lending.txt#L11'], confidence: 0.9, state: known}
+- id: T:event/return-late-1-assess
+  type: event
+  name: Assess the fine
+  summary: The fine grows by the rate for every day late.
+  of: C:procedure/return-late
+  number: 1
+  agent: C:party/librarian
+  act: C:act/return
+  applies: [C:law/late-fine]
+  provenance: {mode: derived, sources: ['lending.txt#L11'], confidence: 0.9, state: known}
+- id: T:event/return-late-2-cap
+  type: event
+  name: Cap the fine
+  summary: No fine is more than the cap.
+  of: C:procedure/return-late
+  number: 2
+  agent: C:party/librarian
+  applies: [C:law/fine-cap]
+  provenance: {mode: derived, sources: ['lending.txt#L11'], confidence: 0.9, state: known}
+# laws
+- id: C:law/free-lending
+  type: law
+  name: Free lending
+  summary: The library lends free of charge.
+  stance: observed
+  force: holds
+  rank: C:rank/charter
+  says: The library lends books to its patrons, free of charge.
+  of: [C:act/borrow]
+  fixed: true
+  span: {lines: '2'}
+  provenance: {mode: derived, sources: ['lending.txt#L2'], confidence: 0.9, state: known}
+- id: C:law/loan-limit
+  type: law
+  name: Five at a time
+  summary: A patron may have at most five books out.
+  stance: observed
+  force: must-not
+  rank: C:rank/rules
+  says: A patron must not have more than five books out at a time.
+  binds: [C:party/patron]
+  of: [C:act/borrow]
+  unless:
+  - when: the patron is a child
+    then: three at a time
+    law: C:law/child-limit
+  breach: {then: the loan is refused}
+  enforced-by: [C:party/librarian]
+  span: {lines: '3'}
+  provenance: {mode: derived, sources: ['lending.txt#L3'], confidence: 0.9, state: known}
+- id: C:law/child-limit
+  type: law
+  name: Three for a child
+  summary: A child may have at most three books out.
+  stance: observed
+  force: must-not
+  rank: C:rank/rules
+  says: A child must not have more than three books out at a time.
+  binds: [C:party/child]
+  of: [C:act/borrow]
+  breach: {then: the loan is refused}
+  span: {lines: '4'}
+  provenance: {mode: derived, sources: ['lending.txt#L4'], confidence: 0.9, state: known}
+- id: C:law/loan-counts
+  type: law
+  name: A loan counts
+  summary: Each book borrowed counts as one loan.
+  stance: observed
+  force: holds
+  rank: C:rank/rules
+  says: Each book borrowed counts as one loan until it is returned.
+  of: [C:act/borrow, C:quantity/loans]
+  on: C:act/borrow
+  reads: [C:quantity/loans]
+  writes: [C:quantity/loans]
+  formula: loans += 1
+  span: {lines: '5'}
+  provenance: {mode: derived, sources: ['lending.txt#L5'], confidence: 0.9, state: known}
+- id: C:law/late-fine
+  type: law
+  name: The late fine
+  summary: A late book is fined by the day.
+  stance: observed
+  force: holds
+  rank: C:rank/rules
+  says: A book returned late is fined a quarter for every day late.
+  of: [C:act/return, C:quantity/fine]
+  reads: [C:quantity/fine, C:quantity/rate, C:quantity/days-late]
+  writes: [C:quantity/fine]
+  formula: fine += rate * daysLate
+  span: {lines: '6'}
+  provenance: {mode: derived, sources: ['lending.txt#L6'], confidence: 0.9, state: known}
+- id: C:law/fine-cap
+  type: law
+  name: The cap on a fine
+  summary: No fine is more than ten.
+  stance: observed
+  force: holds
+  rank: C:rank/rules
+  says: No fine is more than ten.
+  of: [C:quantity/fine]
+  reads: [C:quantity/fine, C:quantity/cap]
+  writes: [C:quantity/fine]
+  formula: fine = min(fine, cap)
+  span: {lines: '7'}
+  provenance: {mode: derived, sources: ['lending.txt#L7'], confidence: 0.9, state: known}
+- id: C:law/fine-in-cents
+  type: law
+  name: A fine in cents
+  summary: The fine, counted in cents.
+  stance: deduced
+  force: counts-as
+  rank: C:rank/rules
+  says: A fine of one counts as a hundred cents.
+  of: [C:quantity/fine]
+  reads: [C:quantity/fine]
+  writes: [C:quantity/cents]
+  formula: cents = fine * 100
+  provenance: {mode: derived, sources: ['lending.txt#L6'], confidence: 0.7, state: known}
+- id: C:law/the-limit
+  type: law
+  name: The limit, in words
+  summary: The limit is read in words.
+  stance: deduced
+  force: holds
+  rank: C:rank/rules
+  says: The limit is the number the charter's rules give.
+  of: [C:quantity/limit]
+  formula: {prose: 'five for a patron, three for a child'}
+  provenance: {mode: derived, sources: ['lending.txt#L3-L4'], confidence: 0.7, state: known}
+- id: C:law/librarian-may-waive
+  type: law
+  name: The librarian may waive
+  summary: The librarian can let a fine go.
+  stance: observed
+  force: can
+  rank: C:rank/rules
+  says: The librarian may waive a fine, at the librarian's discretion.
+  binds: [C:party/librarian]
+  of: [C:act/waive, C:quantity/fine]
+  left-to: {who: C:party/librarian, how: at the librarian's discretion}
+  span: {lines: '8'}
+  provenance: {mode: derived, sources: ['lending.txt#L8'], confidence: 0.9, state: known}
+- id: C:law/quiet
+  type: law
+  name: Quiet in the reading room
+  summary: Keep quiet in the reading room.
+  stance: observed
+  force: must
+  rank: C:rank/custom
+  says: Keep quiet in the reading room.
+  binds: [C:party/patron]
+  reach: [C:reach/reading-room]
+  breach: {then: the patron is asked to leave}
+  span: {lines: '9'}
+  provenance: {mode: derived, sources: ['lending.txt#L9'], confidence: 0.9, state: known}
+- id: C:law/opening-hours
+  type: law
+  name: Opening hours
+  summary: The building is open from nine to six.
+  stance: observed
+  force: holds
+  rank: C:rank/custom
+  says: The building is open from nine to six.
+  reach: [C:reach/building]
+  span: {lines: '10'}
+  provenance: {mode: derived, sources: ['lending.txt#L10'], confidence: 0.9, state: known}
+- id: C:law/lost-book
+  type: law
+  name: A lost book
+  summary: A book lost is paid for at the cap.
+  stance: assumed
+  force: must
+  rank: C:rank/rules
+  says: A patron who loses a book pays the cap for it.
+  binds: [C:party/patron]
+  breach: {pending: 'What follows when a lost book is not paid for?'}
+  provenance: {mode: derived, sources: ['P:gap/lost-books'], confidence: 0.4, state: pending}
+- id: C:law/card-needed
+  type: law
+  name: A card is needed
+  summary: A patron shows a library card to borrow.
+  stance: axiom
+  force: must
+  rank: C:rank/rules
+  says: A patron shows a library card to borrow.
+  binds: [C:party/patron]
+  of: [C:act/borrow]
+  breach: {then: the loan is refused}
+  provenance: {mode: dialectic, sources: ['D:session/s1', 'P:gap/cards'], confidence: 1, state: known}
+- id: C:law/patron-residual
+  type: law
+  name: What a patron may do
+  summary: Where no rule speaks, a patron may do as the librarian allows.
+  stance: deduced
+  force: may
+  rank: C:rank/custom
+  says: Where no rule speaks, a patron may do as the librarian allows.
+  binds: [C:party/patron]
+  residual: true
+  provenance: {mode: derived, sources: ['lending.txt#L8'], confidence: 0.7, state: known}
+- id: C:law/librarian-residual
+  type: law
+  name: What the librarian may do
+  summary: Where no rule speaks, the librarian decides.
+  stance: deduced
+  force: may
+  rank: C:rank/custom
+  says: Where no rule speaks, the librarian decides.
+  binds: [C:party/librarian]
+  residual: true
+  provenance: {mode: derived, sources: ['lending.txt#L8'], confidence: 0.7, state: known}
+# gaps and a conflict
+- id: P:gap/renewals
+  type: gap
+  name: Renewals
+  summary: The rules do not say whether a loan can be renewed.
+  stance: deduced
+  state: open
+  near: [C:law/loan-limit]
+  falls-to: C:law/patron-residual
+  asked: D:question/renewals
+  provenance: {mode: derived, sources: ['lending.txt#L3-L5'], confidence: 0.7, state: known}
+- id: P:gap/lost-books
+  type: gap
+  name: Lost books
+  summary: The rules do not say what a lost book costs.
+  stance: deduced
+  state: supplied
+  near: [C:law/late-fine]
+  falls-to: C:law/patron-residual
+  closed-by: [C:law/lost-book]
+  provenance: {mode: derived, sources: ['lending.txt#L6-L7'], confidence: 0.7, state: known}
+- id: P:gap/cards
+  type: gap
+  name: Cards
+  summary: The rules do not say how a patron is known.
+  stance: deduced
+  state: ruled
+  near: [C:law/loan-limit]
+  falls-to: C:law/patron-residual
+  closed-by: [C:law/card-needed]
+  provenance: {mode: derived, sources: ['lending.txt#L3'], confidence: 0.7, state: known}
+- id: P:conflict/quiet-or-help
+  type: conflict
+  name: Quiet, or help at the desk
+  summary: A patron asking for help in the reading room breaks the quiet.
+  stance: deduced
+  of: [C:law/quiet, C:law/patron-residual]
+  when: a patron needs the librarian while in the reading room
+  says: The quiet forbids what the residual law would allow.
+  settled-by: nothing
+  asked: D:question/quiet-or-help
+  provenance: {mode: derived, sources: ['lending.txt#L9'], confidence: 0.6, state: known}
+# cases
+- id: P:case/late-and-capped
+  type: case
+  name: Sixty days late
+  summary: A book sixty days late is fined fifteen, capped at ten, which is a thousand cents.
+  stance: deduced
+  stands: inside
+  from: worked
+  of: [C:law/late-fine, C:law/fine-cap]
+  bears: [C:law/late-fine, C:law/fine-cap, C:law/fine-in-cents]
+  procedure: C:procedure/return-late
+  given: {fine: 0, rate: 0.25, daysLate: 60, cap: 10}
+  expect: {fine: 10, cents: 1000}
+  provenance: {mode: derived, sources: ['lending.txt#L6-L7'], confidence: 0.7, state: known}
+- id: P:case/one-more-loan
+  type: case
+  name: One more loan
+  summary: A patron with two books out borrows a third.
+  stance: deduced
+  stands: inside
+  from: worked
+  of: [C:law/loan-counts]
+  bears: [C:law/loan-counts]
+  given: {loans: 2}
+  expect: {loans: 3}
+  provenance: {mode: derived, sources: ['lending.txt#L5'], confidence: 0.7, state: known}
+# the dialectic
+- id: D:session/s1
+  type: session
+  at: '2026-12-17T12:00:00Z'
+  with: {to: author, who: the keeper of the rules}
+  through: person
+  asked: [D:question/cards]
+  answered: [D:question/cards]
+- id: D:question/cards
+  type: question
+  about: P:gap/cards
+  asks: How is a patron known at the desk?
+  why: missing
+  kind: text
+  to: author
+  raised: {by: rule, at: '2026-12-17T11:00:00Z'}
+  state: answered
+  answers:
+  - {at: '2026-12-17T12:00:00Z', by: author, says: By a library card., value: a library card, confidence: 1,
+     session: 'D:session/s1'}
+  settled: {at: '2026-12-17T12:00:00Z', wrote: ['C:law/card-needed', 'P:gap/cards']}
+- id: D:question/renewals
+  type: question
+  about: P:gap/renewals
+  asks: Can a loan be renewed?
+  why: missing
+  kind: text
+  to: author
+  raised: {by: rule, at: '2026-12-17T11:00:00Z'}
+  state: open
+- id: D:question/quiet-or-help
+  type: question
+  about: P:conflict/quiet-or-help
+  asks: May a patron ask for help in the reading room?
+  why: conflict
+  kind: text
+  to: author
+  raised: {by: rule, at: '2026-12-17T11:00:00Z'}
+  state: open

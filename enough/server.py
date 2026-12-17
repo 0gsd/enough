@@ -2060,6 +2060,9 @@ def create_app(
     from .routes import fabulam as _r_fabulam
     _fabulam_router = _r_fabulam.build_router(ctx)
     app.include_router(_fabulam_router)
+    # 0.9.4: a fabulaw's check, bearing and rulebook, by rule (`enough/routes/fabulaw.py`, `/api/fabulaw/*`).
+    from .routes import fabulaw as _r_fabulaw
+    app.include_router(_r_fabulaw.build_router(ctx))
 
     # The names a release has retired (`enough/retired_names.py`): each old path is served by its new path's handler
     # for one release; nothing documents them. The table is empty in 0.7.

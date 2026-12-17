@@ -33,10 +33,12 @@ from . import macrocosm
 OES = "fabula/1"
 OLD_OES = "emf/1"
 DECLARATIONS = (OES, OLD_OES)              # what a fabula's first lines may declare; only OES is written
-FLAVOURS = ("fabulan", "fabulap", "fabulac", "fabulam")
+FLAVOURS = ("fabulan", "fabulap", "fabulac", "fabulam", "fabulaw")
 TEXT_FLAVOURS = ("fabulan", "fabulap")     # what a text may be decompiled as; a fabulac is a folder's, a fabulam a
-                                           # Lean file's (named by the person or the file, never a text's twin)
-NOT_TWINS = ("fabulac", "fabulam")         # flavours that never pair with a text beside them
+                                           # Lean file's, a fabulaw a canon's (named by the person or the file,
+                                           # never a text's twin; MacroCOSM OES 18.4.11): not offered a text until
+                                           # the fabulaw's staged derive exists
+NOT_TWINS = ("fabulac", "fabulam", "fabulaw")   # flavours that never pair with a text beside them
 OLD_FLAVOUR = "fabulan"                    # an old-named twin (and every `emf/1` file) is a fabulan
 COSM = ".cosm"
 SHORT_STEM_SUFFIXES = tuple(f".{f}{COSM}" for f in FLAVOURS) + (COSM,)   # the order a short's stem is looked up in
@@ -97,6 +99,9 @@ def check_text_flavour(flavour: str | None) -> str | None:
     if fl == "fabulam":
         raise FlavourError("fabulam is the fabula of a Lean proof; a text is decompiled as fabulan (prose) "
                            "or fabulap (verse)")
+    if fl == "fabulaw":
+        raise FlavourError("fabulaw is the fabula of a continuity's laws, named <name>.fabulaw.cosm beside its "
+                           "canon; a text is decompiled as fabulan (prose) or fabulap (verse)")
     if fl not in TEXT_FLAVOURS:
         raise FlavourError(f"flavour must be fabulan (prose) or fabulap (verse), not {flavour!r}")
     return fl
@@ -392,6 +397,25 @@ def pshort_name(name: str, density: str, at: str) -> str:
     return f"{name}.pshort-{density}-{at}.md"
 
 
+# ---------------------------------------------------------------------------
+# A fabulaw's names: the file and its rulebooks (MacroCOSM OES 18.4.11)
+# ---------------------------------------------------------------------------
+
+FABULAW_SUFFIX = ".fabulaw.cosm"
+
+
+def fabulaw_name(name: str) -> str:
+    """`lending` -> `lending.fabulaw.cosm`, beside its canon's folder or file."""
+    return f"{name}{FABULAW_SUFFIX}"
+
+
+def rulebook_name(name: str, at: str, party: str | None = None) -> str:
+    """`lending`, `2026-12-17-1405` -> `lending.rulebook-2026-12-17-1405.md`; for one party (its slug),
+    `lending.rulebook-reader-2026-12-17-1405.md` (a rulebook, beside its fabulaw)."""
+    if not _STAMP_RE.match(at):
+        raise ValueError(f"a rulebook's time is YYYY-MM-DD-HHMM, not {at!r}")
+    return f"{name}.rulebook-{party}-{at}.md" if party else f"{name}.rulebook-{at}.md"
+
 def declaration_slug(name: str) -> str:
     """A Lean declaration's full name respelled for an item id's slug (design 1.3, "Ids"): `'` becomes `-prime`,
     any other character the slug grammar refuses becomes `-x` and its code point in hex; a name that would then
@@ -484,7 +508,7 @@ __all__ = [
     "COSM", "DECLARATIONS", "FABULAM_PARTS_SUFFIX", "FABULAM_SUFFIX", "FLAVOURS", "FlavourError", "FolderTwins",
     "NOT_TWINS", "OES", "OLD_FLAVOUR", "OLD_OES", "PSHORT_DENSITIES",
     "SHORT_STEM_SUFFIXES", "TEXT_FLAVOURS", "VERSE_LINE_MAX", "VERSE_MIN_LINES", "VERSE_SHORT_SHARE",
-    "check_text_flavour", "declaration_ids", "declaration_slug", "declares_fabula", "fabulam_name",
+    "FABULAW_SUFFIX", "check_text_flavour", "declaration_ids", "fabulaw_name", "rulebook_name", "declaration_slug", "declares_fabula", "fabulam_name",
     "fabulam_part_id", "fabulam_part_name", "fabulam_parts_folder", "fabulam_stem", "pshort_name", "derived_at", "find_twin", "flavour_of_twin", "folder_twins",
     "is_old_declaration", "is_old_name", "is_twin", "old_twin_path", "parse", "primary", "short_stem",
     "standalone_names", "suffix", "suggest_flavour", "superseded_by", "text_of_twin", "text_twins", "twin_name",
