@@ -1,0 +1,218 @@
+# A Solution To Problem made up for enough's tests (lane SF, 0.9.4): a village bakery that sells out of bread by ten.
+# No company: enough has none. Every figure is invented. The map is bakery.girraph; the library bakery.SIPmath is
+# derived from the estimates; the run and the decision at the foot were written through enough/stp.py.
+oes: stp/1
+macrocosm: 0.9.3
+id: stp/bakery
+name: Selling out of bread by ten
+summary: What the bakery should do about the people who come after ten and find no bread, weighed over 2027.
+map: {path: bakery.girraph, issue: q1, confirmed: {at: '2026-12-17T18:00:00Z', by: the baker, sha256: 6f4aa6f88846298b428c89b565fb145cd8bcb493943213f788308bdc430630c1}}
+library: {path: bakery.SIPmath, entity: 1, trials: 1000}
+horizon: {from: 2027-01, months: 12}
+stage: solved
+next-var: 7
+solution: O:option/second-batch
+
+nodes:
+
+# ---- O · options: ways through the map
+- id: O:option/change-nothing
+  type: option
+  name: Change nothing
+  summary: Bake what the one oven bakes now, before six.
+  baseline: true
+  takes: [map#p1]
+  leaves: [map#a2]
+  sets: extra = 0; cost = 0
+- id: O:option/second-batch
+  type: option
+  name: Bake a second batch at nine
+  summary: A baker on a later shift bakes a second batch while the oven is free.
+  takes: [map#p2]
+  leaves: [map#a4]
+  sets: cost = wages
+- id: O:option/bigger-oven
+  type: option
+  name: Buy a bigger oven
+  summary: One bake makes enough for the day; the oven is kept eight years.
+  takes: [map#p3]
+  leaves: [map#a6]
+  sets: cost = oven_price / 8 + oven_power
+
+# ---- E · the quantities, their ranges, how they move together, and what passing means
+- id: E:quantity/demand
+  type: quantity
+  symbol: demand
+  name: Loaves people would buy in a day if there were enough
+  unit: count
+  answers: map#q2
+- id: E:quantity/capacity
+  type: quantity
+  symbol: capacity
+  name: Loaves the oven bakes in a day now
+  unit: count
+  stance: given
+  value: 200
+- id: E:quantity/price
+  type: quantity
+  symbol: price
+  name: Price of a loaf
+  unit: USD
+  stance: given
+  value: 4.5
+- id: E:quantity/margin
+  type: quantity
+  symbol: margin
+  name: Share of a loaf's price kept after flour, power and wrapping
+  unit: share
+  stance: given
+  value: 0.4
+- id: E:quantity/extra
+  type: quantity
+  symbol: extra
+  name: Loaves an option adds to a day's baking
+  unit: count
+  answers: map#q3
+- id: E:quantity/wages
+  type: quantity
+  symbol: wages
+  name: A second baker's wages for the year
+  unit: USD
+- id: E:quantity/oven-price
+  type: quantity
+  symbol: oven_price
+  name: Price of the bigger oven
+  unit: USD
+- id: E:quantity/oven-power
+  type: quantity
+  symbol: oven_power
+  name: Extra power the bigger oven uses in a year
+  unit: USD
+- id: E:quantity/cost
+  type: quantity
+  symbol: cost
+  name: What the option costs in the year
+  unit: USD
+  stance: derived
+  says: Each option sets it; changing nothing sets it to zero.
+- id: E:quantity/sold
+  type: quantity
+  symbol: sold
+  name: Loaves sold in a day
+  unit: count
+  stance: derived
+  formula: sold = min(demand, capacity + extra)
+- id: E:quantity/turned-away
+  type: quantity
+  symbol: turned_away
+  name: People turned away without bread in a day
+  unit: count
+  stance: derived
+  outcome: true
+  formula: turned_away = demand - sold
+- id: E:quantity/gain
+  type: quantity
+  symbol: gain
+  name: Gain over changing nothing, in the year
+  unit: USD
+  stance: derived
+  outcome: true
+  says: The bakery opens 360 days a year.
+  formula: gain = (sold - min(demand, capacity)) * price * margin * 360 - cost
+
+- {id: E:estimate/demand, type: estimate, of: E:quantity/demand, var: 1, low: 190, mid: 250, high: 340, floor: 0,
+   stance: given, given: {by: the baker, on: '2026-12-17'}}
+- {id: E:estimate/extra-second, type: estimate, of: E:quantity/extra, under: O:option/second-batch, var: 2, low: 50,
+   mid: 80, high: 100, floor: 0, ceiling: 120, stance: given, given: {by: the baker, on: '2026-12-17'}}
+- {id: E:estimate/extra-oven, type: estimate, of: E:quantity/extra, under: O:option/bigger-oven, var: 3, low: 90,
+   mid: 130, high: 160, floor: 0, ceiling: 200, stance: given, given: {by: the baker, on: '2026-12-17'}}
+- {id: E:estimate/wages, type: estimate, of: E:quantity/wages, under: O:option/second-batch, var: 4, low: 14000,
+   mid: 18000, high: 24000, floor: 0, stance: assumed, given: {by: probability-manager, on: '2026-12-17'}}
+- {id: E:estimate/oven-price, type: estimate, of: E:quantity/oven-price, under: O:option/bigger-oven, var: 5,
+   low: 18000, mid: 25000, high: 40000, floor: 0, stance: given, given: {by: the baker, on: '2026-12-17'}}
+- {id: E:estimate/oven-power, type: estimate, of: E:quantity/oven-power, under: O:option/bigger-oven, var: 6,
+   low: 700, mid: 1200, high: 2000, floor: 0, stance: given, given: {by: the baker, on: '2026-12-17'}}
+
+- id: E:link/oven-price-and-power
+  type: link
+  between: [E:estimate/oven-price, E:estimate/oven-power]
+  strength: medium
+  says: A bigger oven costs more to buy and more to run.
+
+- id: E:passmark/pays
+  type: passmark
+  name: The option pays for itself within the year
+  of: E:quantity/gain
+  test: gain >= 0
+- id: E:passmark/few-away
+  type: passmark
+  name: No more than twenty people a day go away without bread
+  of: E:quantity/turned-away
+  test: turned_away <= 20
+- id: R:run/1
+  type: run
+  at: '2026-12-17T18:30:00Z'
+  trials: 1000
+  same-trials: true
+  engine: enough.stp 1
+  read:
+    model: 0670cc1b1cce0265028bc91225180adbefd0971476162a48d10d5a247b252196
+    map: {path: bakery.girraph, sha256: 6f4aa6f88846298b428c89b565fb145cd8bcb493943213f788308bdc430630c1}
+    library: {path: bakery.SIPmath, sha256: 28aba1404dbf2ef3dcb827b231f2b8af9f99c46a458b460d01bad5565d24ac30}
+    company: {}
+    streams:
+      E:estimate/demand: 1
+      E:estimate/extra-second: 2
+      E:estimate/extra-oven: 3
+      E:estimate/wages: 4
+      E:estimate/oven-price: 5
+      E:estimate/oven-power: 6
+  assumed: [E:estimate/wages]
+  results:
+  - option: O:option/change-nothing
+    chances: {E:passmark/few-away: 0.269}
+    ranges:
+      E:quantity/turned-away: {p10: 0.0, p50: 52.6323, p90: 133.693, mean: 62.8004}
+      E:quantity/gain: {p10: 0.0, p50: 0.0, p90: 0.0, mean: 0.0}
+    moved-by: {E:quantity/turned-away: [{quantity: E:quantity/demand, pull: 1.0}], E:quantity/gain: []}
+  - option: O:option/second-batch
+    chances: {E:passmark/pays: 0.656, E:passmark/few-away: 0.765}
+    ranges:
+      E:quantity/turned-away: {p10: 0.0, p50: 0.0, p90: 56.7878, mean: 17.5067}
+      E:quantity/gain: {p10: -17828.2, p50: 12185.9, p90: 39483.4, mean: 10818.0}
+    moved-by:
+      E:quantity/turned-away: [{quantity: E:quantity/demand, pull: 0.78}, {quantity: E:quantity/extra, pull: -0.16}]
+      E:quantity/gain:
+      - quantity: E:quantity/demand
+        pull: 0.91
+      - quantity: E:quantity/extra
+        pull: 0.29
+      - quantity: E:quantity/wages
+        pull: -0.18
+  - option: O:option/bigger-oven
+    chances: {E:passmark/pays: 0.808, E:passmark/few-away: 0.912}
+    ranges:
+      E:quantity/turned-away: {p10: 0.0, p50: 0.0, p90: 14.218, mean: 7.6289}
+      E:quantity/gain: {p10: -4092.4, p50: 28446.1, p90: 71255.5, mean: 31060.3}
+    moved-by:
+      E:quantity/turned-away: [{quantity: E:quantity/demand, pull: 0.55}, {quantity: E:quantity/extra, pull: -0.22}]
+      E:quantity/gain: [{quantity: E:quantity/demand, pull: 0.98}, {quantity: E:quantity/oven-price, pull: -0.11}]
+- id: S:decision/1
+  type: decision
+  name: Bake a second batch
+  chose: O:option/second-batch
+  over: [O:option/change-nothing, O:option/bigger-oven]
+  because: >-
+    The bigger oven is likelier to pass both marks (81% and 91%), but it is a large sum to find now. A second batch
+    keeps the people turned away to twenty or fewer about 8 in 10 days and pays for itself 66% of the time, and it
+    can stop after a month if it does not work.
+  run: R:run/1
+  would-change:
+  - quantity: E:quantity/wages
+    says: The wages are a proposal nobody has checked; ask what a later shift pays.
+  - quantity: E:quantity/demand
+    says: Count the people who leave without bread for two weeks first.
+  review: '2027-03'
+  by: the baker
+  'on': '2026-12-17'
+  settled: {by: the baker, at: '2026-12-17T19:00:00Z'}

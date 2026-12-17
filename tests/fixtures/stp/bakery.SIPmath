@@ -1,0 +1,291 @@
+{
+ "name": "bakery",
+ "objectType": "sipModel",
+ "libraryType": "SIPmath_3_0",
+ "dateCreated": "2026-12-17",
+ "provenance": "bakery.stp.cosm, made for enough's tests",
+ "U01": {
+  "rng": [
+   {
+    "name": "hdr_demand",
+    "function": "HDR_2_0",
+    "arguments": {
+     "counter": "PM_Index",
+     "entity": 1,
+     "varId": 1,
+     "seed3": 0,
+     "seed4": 0
+    }
+   },
+   {
+    "name": "hdr_extra_second",
+    "function": "HDR_2_0",
+    "arguments": {
+     "counter": "PM_Index",
+     "entity": 1,
+     "varId": 2,
+     "seed3": 0,
+     "seed4": 0
+    }
+   },
+   {
+    "name": "hdr_extra_oven",
+    "function": "HDR_2_0",
+    "arguments": {
+     "counter": "PM_Index",
+     "entity": 1,
+     "varId": 3,
+     "seed3": 0,
+     "seed4": 0
+    }
+   },
+   {
+    "name": "hdr_wages",
+    "function": "HDR_2_0",
+    "arguments": {
+     "counter": "PM_Index",
+     "entity": 1,
+     "varId": 4,
+     "seed3": 0,
+     "seed4": 0
+    }
+   },
+   {
+    "name": "hdr_oven_price",
+    "function": "HDR_2_0",
+    "arguments": {
+     "counter": "PM_Index",
+     "entity": 1,
+     "varId": 5,
+     "seed3": 0,
+     "seed4": 0
+    }
+   },
+   {
+    "name": "hdr_oven_power",
+    "function": "HDR_2_0",
+    "arguments": {
+     "counter": "PM_Index",
+     "entity": 1,
+     "varId": 6,
+     "seed3": 0,
+     "seed4": 0
+    }
+   }
+  ],
+  "copula": [
+   {
+    "name": "together",
+    "function": "GaussianCopula",
+    "arguments": {
+     "correlationMatrix": {
+      "type": "globalVariables",
+      "value": "links"
+     },
+     "rng": [
+      "hdr_oven_price",
+      "hdr_oven_power"
+     ]
+    },
+    "copulaLayer": [
+     "layer_oven_price",
+     "layer_oven_power"
+    ]
+   }
+  ]
+ },
+ "sips": [
+  {
+   "name": "demand",
+   "ref": {
+    "source": "rng",
+    "name": "hdr_demand"
+   },
+   "function": "Metalog_1_0",
+   "arguments": {
+    "aCoefficients": [
+     5.521460917862246,
+     0.13242195437191207,
+     0.01880090819293195
+    ],
+    "lowerBound": 0
+   },
+   "metadata": {
+    "unit": "count",
+    "Trial1": 345.5743992740347,
+    "Trial2": 292.5755326214385,
+    "Trial3": 184.39762603233555,
+    "p10": 190.22018590727194,
+    "p50": 252.63227497476714,
+    "p90": 333.6933062388122,
+    "mean": 259.25391597332214
+   }
+  },
+  {
+   "name": "extra_second",
+   "ref": {
+    "source": "rng",
+    "name": "hdr_extra_second"
+   },
+   "function": "Metalog_1_0",
+   "arguments": {
+    "aCoefficients": [
+     0.6931471805599453,
+     0.44281093729035553,
+     -0.06447263429280156
+    ],
+    "lowerBound": 0,
+    "upperBound": 120
+   },
+   "metadata": {
+    "unit": "count",
+    "Trial1": 92.55951173227794,
+    "Trial2": 72.7790609433088,
+    "Trial3": 29.304189507343686,
+    "p10": 48.71777977296665,
+    "p50": 80.09222794723331,
+    "p90": 99.54552934362383,
+    "mean": 76.45893927109084
+   }
+  },
+  {
+   "name": "extra_oven",
+   "ref": {
+    "source": "rng",
+    "name": "hdr_extra_oven"
+   },
+   "function": "Metalog_1_0",
+   "arguments": {
+    "aCoefficients": [
+     0.6190392084062235,
+     0.36112946144676317,
+     -0.029841482577477662
+    ],
+    "lowerBound": 0,
+    "upperBound": 200
+   },
+   "metadata": {
+    "unit": "count",
+    "Trial1": 144.06407864862328,
+    "Trial2": 101.00549256984387,
+    "Trial3": 133.3058218092704,
+    "p10": 92.01596301519403,
+    "p50": 129.62183981397345,
+    "p90": 160.34726298600847,
+    "mean": 126.60145931019369
+   }
+  },
+  {
+   "name": "wages",
+   "ref": {
+    "source": "rng",
+    "name": "hdr_wages"
+   },
+   "function": "Metalog_1_0",
+   "arguments": {
+    "aCoefficients": [
+     9.798127036878302,
+     0.12265393949537302,
+     0.020689535190209846
+    ],
+    "lowerBound": 0
+   },
+   "metadata": {
+    "unit": "USD",
+    "Trial1": 13347.749410393006,
+    "Trial2": 18087.940798556072,
+    "Trial3": 21605.183409370275,
+    "p10": 13976.033537713136,
+    "p50": 17819.460306858797,
+    "p90": 24033.70225910523,
+    "mean": 18532.351854222874
+   }
+  },
+  {
+   "name": "oven_price",
+   "ref": {
+    "source": "copula",
+    "name": "together",
+    "copulaLayer": "layer_oven_price"
+   },
+   "function": "Metalog_1_0",
+   "arguments": {
+    "aCoefficients": [
+     10.126631103850338,
+     0.18170825696521023,
+     0.08049903258252997
+    ],
+    "lowerBound": 0
+   },
+   "metadata": {
+    "unit": "USD",
+    "Trial1": 18090.22857741529,
+    "Trial2": 20874.778439547972,
+    "Trial3": 30690.770316243077,
+    "p10": 18169.12439743339,
+    "p50": 24762.6977964586,
+    "p90": 39043.23216497059,
+    "mean": 27375.61763586768
+   }
+  },
+  {
+   "name": "oven_power",
+   "ref": {
+    "source": "copula",
+    "name": "together",
+    "copulaLayer": "layer_oven_power"
+   },
+   "function": "Metalog_1_0",
+   "arguments": {
+    "aCoefficients": [
+     7.090076835776092,
+     0.23889731967485497,
+     -0.016026398289728648
+    ],
+    "lowerBound": 0
+   },
+   "metadata": {
+    "unit": "USD",
+    "Trial1": 1017.4587602988593,
+    "Trial2": 1012.7425536026446,
+    "Trial3": 1334.343923892494,
+    "p10": 690.5606174476483,
+    "p50": 1168.503107350442,
+    "p90": 1874.1821260647653,
+    "mean": 1268.9227345820611
+   }
+  }
+ ],
+ "globalVariables": [
+  {
+   "name": "links",
+   "value": {
+    "columns": [
+     "oven_price",
+     "oven_power"
+    ],
+    "rows": [
+     "oven_price",
+     "oven_power"
+    ],
+    "matrix": [
+     {
+      "row": "oven_price",
+      "col": "oven_price",
+      "value": 1.0
+     },
+     {
+      "row": "oven_power",
+      "col": "oven_power",
+      "value": 1.0
+     },
+     {
+      "row": "oven_price",
+      "col": "oven_power",
+      "value": 0.5
+     }
+    ]
+   }
+  }
+ ]
+}
