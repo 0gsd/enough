@@ -1,0 +1,107 @@
+{
+ "source": "meadow-feeds.stp.cosm",
+ "id": "stp/meadow-feeds",
+ "items": [
+  {
+   "id": "O:option/change-nothing",
+   "type": "option",
+   "sets": "cut = 0; cost = 0"
+  },
+  {
+   "id": "O:option/second-aggregator",
+   "type": "option",
+   "sets": "cost = second_fee * connections * customers * 12"
+  },
+  {
+   "id": "O:option/direct-connections",
+   "type": "option",
+   "sets": "cost = direct_build + direct_upkeep"
+  },
+  {
+   "id": "O:option/file-fallback",
+   "type": "option",
+   "sets": "cost = fallback_support"
+  },
+  {
+   "id": "E:quantity/price",
+   "type": "quantity",
+   "symbol": "price",
+   "value": 49
+  },
+  {
+   "id": "E:quantity/subscriptions-q3",
+   "type": "quantity",
+   "symbol": "subscriptions_q3",
+   "value": 150000
+  },
+  {
+   "id": "E:quantity/customers",
+   "type": "quantity",
+   "symbol": "customers",
+   "formula": "customers = round(subscriptions_q3 / 3 / price)"
+  },
+  {
+   "id": "E:quantity/feed-churn",
+   "type": "quantity",
+   "symbol": "feed_churn"
+  },
+  {
+   "id": "E:quantity/cut",
+   "type": "quantity",
+   "symbol": "cut"
+  },
+  {
+   "id": "E:quantity/connections",
+   "type": "quantity",
+   "symbol": "connections"
+  },
+  {
+   "id": "E:quantity/second-fee",
+   "type": "quantity",
+   "symbol": "second_fee"
+  },
+  {
+   "id": "E:quantity/direct-build",
+   "type": "quantity",
+   "symbol": "direct_build"
+  },
+  {
+   "id": "E:quantity/direct-upkeep",
+   "type": "quantity",
+   "symbol": "direct_upkeep"
+  },
+  {
+   "id": "E:quantity/fallback-support",
+   "type": "quantity",
+   "symbol": "fallback_support"
+  },
+  {
+   "id": "E:quantity/leavers",
+   "type": "quantity",
+   "symbol": "leavers",
+   "formula": "leavers = customers * feed_churn * (1 - cut)"
+  },
+  {
+   "id": "E:quantity/saved",
+   "type": "quantity",
+   "symbol": "saved",
+   "formula": "saved = customers * feed_churn * cut * price * 6"
+  },
+  {
+   "id": "E:quantity/net",
+   "type": "quantity",
+   "symbol": "net",
+   "formula": "net = saved - cost"
+  },
+  {
+   "id": "E:target/pays-back",
+   "type": "target",
+   "test": "net >= 0"
+  },
+  {
+   "id": "E:target/few-leave",
+   "type": "target",
+   "test": "leavers <= 30"
+  }
+ ]
+}

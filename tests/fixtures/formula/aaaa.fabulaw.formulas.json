@@ -1,0 +1,334 @@
+{
+ "source": "aaaa.fabulaw.cosm",
+ "id": "fabula/aaaa",
+ "items": [
+  {
+   "id": "C:law/drafters-harvest-juice",
+   "formula": "C:law/base-yields"
+  },
+  {
+   "id": "C:law/the-seed-decides",
+   "formula": "day = f(state, loadouts, seed, answerLog); generator sfc32 or Mulberry32, seeded per day and subsystem by xmur3; ties by entity id"
+  },
+  {
+   "id": "C:law/clock",
+   "formula": "tick = floor(simulated seconds / 14.4); hour = tick / 250"
+  },
+  {
+   "id": "C:law/brain-cadence",
+   "formula": "a citizen decides on ticks where tick % 5 == entityId % 5"
+  },
+  {
+   "id": "C:law/utility-scores",
+   "formula": "C:law/considerations"
+  },
+  {
+   "id": "C:law/posture-weights",
+   "formula": "socialSpectacle + litigiousAggression + conspicuousWaste + civicCompliance = 100"
+  },
+  {
+   "id": "C:law/boredom",
+   "formula": "C:law/boredom-curve"
+  },
+  {
+   "id": "C:law/reporting-window-fires",
+   "formula": "reportingTick = uniform integer in [4500, 6000] from the day's generator"
+  },
+  {
+   "id": "C:law/surprise-multiplier",
+   "formula": "S = 0.22 + 1.23 * exp(-0.50 * repeatStreak)"
+  },
+  {
+   "id": "C:law/red-zone-drag",
+   "formula": "drag = 1 / (1 + (juice / 82)^2.4)"
+  },
+  {
+   "id": "C:law/juice-gain",
+   "formula": "juice += base * S * drag"
+  },
+  {
+   "id": "C:law/juice-overnight",
+   "formula": "decayRate = 0.85 - 0.03 * min(svgaConsec, 6)"
+  },
+  {
+   "id": "C:law/win-probability",
+   "formula": "winProb = clamp(0.72 - 0.004 * heat - 0.035 * svgaConsec, 0.15, 0.85)"
+  },
+  {
+   "id": "C:law/trial-length",
+   "formula": "150 to 200 ticks"
+  },
+  {
+   "id": "C:law/rival-countersuit",
+   "formula": "rivalProb = 0.04 + 0.0025 * max(0, juice - 50) + 0.055 * svgaConsec"
+  },
+  {
+   "id": "C:law/heat-accumulation",
+   "formula": "heat = clamp(0.76 * heat + 1.9 * evidence + 1.05 * items + 0.16 * juice + 5.5 * svgaConsec + (tubeMissed ? 20 : 0), 0, 100)"
+  },
+  {
+   "id": "C:law/missed-tube",
+   "formula": "tubeMissed ? +20 Heat : 0"
+  },
+  {
+   "id": "C:law/potlatch",
+   "formula": "juice += 2.0 * sqrt(itemsBurned + 0.4 * evBurned); heat = max(0, heat - 1.9 * itemsBurned); items -= itemsBurned"
+  },
+  {
+   "id": "C:law/evidence-shredder",
+   "formula": "heat = max(0, heat - 3.8 * evBurned); evidence -= evBurned"
+  },
+  {
+   "id": "C:law/damning-botch",
+   "formula": "P(botch) = 0.25; on botch: heat += 8, the unit stays, a Tampering Flag is added"
+  },
+  {
+   "id": "C:law/mystique-decoys",
+   "formula": "C:law/decoy-cost"
+  },
+  {
+   "id": "C:law/audit-threshold",
+   "formula": "threshold = max(54, 72 - 3.2 * svgaConsec)"
+  },
+  {
+   "id": "C:law/audit-probability",
+   "formula": "if heat > threshold: auditProb = min(0.96, ((heat - threshold) / (100 - threshold))^1.35); else 0"
+  },
+  {
+   "id": "C:law/injunction",
+   "formula": "items *= 0.40; evidence *= 0.20; juice *= 0.56; heat *= 0.28; svgaConsec = 0; repeatStreak = 0"
+  },
+  {
+   "id": "C:law/status-index",
+   "formula": "itemPrestige = 31 * (1 - exp(-items / 10)); R = clamp(0.85 * juice + itemPrestige - 0.18 * max(0, heat - 50), 0, 100)"
+  },
+  {
+   "id": "C:law/tier-of-status",
+   "formula": "tier = count of bounds in [16, 32, 48, 64, 78] that R has reached"
+  },
+  {
+   "id": "C:law/tier5-streak",
+   "formula": "svgaConsec = tier == 5 ? svgaConsec + 1 : 0"
+  },
+  {
+   "id": "C:law/briefcase-slots",
+   "formula": "C:law/slots-by-tier"
+  },
+  {
+   "id": "C:law/star-synergy",
+   "formula": "C:law/synergy-size"
+  },
+  {
+   "id": "C:law/patch-vote",
+   "formula": "C:law/patch-tally"
+  },
+  {
+   "id": "C:law/tube-hours-offered",
+   "formula": "offered hours: clean arrival at the Tubes <= reservedTick + 250"
+  },
+  {
+   "id": "C:law/tube-grace",
+   "formula": "tubeMissed = pourTick > reservedTick + 250"
+  },
+  {
+   "id": "C:law/pace",
+   "formula": "ticks = tiles / 0.075 + ticks lost to contacts"
+  },
+  {
+   "id": "C:law/lateness",
+   "formula": "errandTicks = max(0, 4500 - max(3000, arrivalTick)); returnDeparts = max(4500, arrivalTick)"
+  },
+  {
+   "id": "C:law/home-tick",
+   "formula": "homeTick = min(6000, tick of arrival)"
+  },
+  {
+   "id": "C:law/phase-3-length",
+   "formula": "phase3Seconds = 360 - 0.24 * clamp(homeTick - 5500, 0, 500)"
+  },
+  {
+   "id": "C:law/clear-head",
+   "formula": "clearHead = 1 / (1 + (0.9 * feelingWeight + 0.5 * evidence + 0.12 * items) / 6)"
+  },
+  {
+   "id": "C:law/loadout-fit",
+   "formula": "loadoutFit = 0.40 * min(1, matchedWayfindingTags / 3) + 0.30 * (1 - |left - right| / max(1, left + right)) + 0.30 * (0.6 * civicCompliance / 100 + 0.4 * (1 - socialSpectacle / 100))"
+  },
+  {
+   "id": "C:law/poise",
+   "formula": "poise = clamp(20 + 45 * clearHead + 30 * loadoutFit + 0.10 * (constitution - 50) + spring, 0, 100)"
+  },
+  {
+   "id": "C:law/dodge-check",
+   "formula": "pDodge = clamp(0.40 + 0.008 * poise - 0.04 * min(crowd, 3) - subtlety, 0.05, 0.97); a bench has subtlety 0.00, a pallet 0.25, a person 0.10 + 0.20 * seekScore"
+  },
+  {
+   "id": "C:law/object-contact",
+   "formula": "constitution = clamp(constitution + delta(kind), 1, 100), per the values of C:structure/street-object"
+  },
+  {
+   "id": "C:law/sleep-restores",
+   "formula": "constitution += carriedHome ? 1 : 3"
+  },
+  {
+   "id": "C:law/courtesy-gurney",
+   "formula": "if constitution <= 10 after a contact: constitution = 30; heat += 6; juice += 4 * S; homeTick = 6000; tubeMissed if not yet poured"
+  },
+  {
+   "id": "C:law/auto-answer",
+   "formula": "tack = {socialSpectacle: pry, litigiousAggression: cite, conspicuousWaste: jest, civicCompliance: soothe}[highest slider] if offered, else offered[0]; ties in the order listed"
+  },
+  {
+   "id": "C:law/offered-feeling",
+   "formula": "kind per the values of C:structure/feeling"
+  },
+  {
+   "id": "C:law/key-and-sore",
+   "formula": "score = keyHits - soreHits"
+  },
+  {
+   "id": "C:law/need",
+   "formula": "need = {3: 2, 4: 3, 5: 3}[beats] + (grudge > 0.5 ? 1 : 0)"
+  },
+  {
+   "id": "C:law/feeling-taken",
+   "formula": "taken = score < need; takenWeight = max(1, offeredWeight - keyHits)"
+  },
+  {
+   "id": "C:law/conversation-cost",
+   "formula": "ticks = beats * (20 + answerTicks), answerTicks <= 60"
+  },
+  {
+   "id": "C:law/conversation-juice",
+   "formula": "juice += 1.5 * S * drag * (firstMeeting ? 2 : 1)"
+  },
+  {
+   "id": "C:law/tilt",
+   "formula": "drive weight *= 1 +/- 0.04 * weight, per the values of C:structure/feeling"
+  },
+  {
+   "id": "C:law/feelings-chute",
+   "formula": "cost = 5 real seconds * weight; if weight >= 4: P(botch) = 0.25, leaving a weight-1 Residue"
+  },
+  {
+   "id": "C:law/walk-grade",
+   "formula": "0: constitution += 6, heat -= 4, spring = 5; 1-2: constitution += 2; 3-5: nothing; >= 6: constitution -= 3, a rumor is spawned"
+  },
+  {
+   "id": "C:law/immaculate-juice",
+   "formula": "juice += min(12, 1.5 * -log2(product of every pDodge passed)) * S; halved and deferred a day if homeTick > reportingTick"
+  },
+  {
+   "id": "C:law/off-screen-talk",
+   "formula": "C:law/off-screen-talk-rule"
+  },
+  {
+   "id": "C:law/day-one",
+   "formula": "juice = 12; heat = 8; items = 4; evidence = 0; R = 0.85 * 12 + 31 * (1 - exp(-0.4)) = 20.4, so Tier 1"
+  },
+  {
+   "id": "C:law/base-yields",
+   "formula": "juice += base(act) * S * drag"
+  },
+  {
+   "id": "C:law/item-faucet",
+   "formula": "items += tier >= 4 ? 2 : 1"
+  },
+  {
+   "id": "C:law/loadout-signature",
+   "formula": "repeatStreak = number of consecutive previous days whose signature equals today's"
+  },
+  {
+   "id": "C:law/slots-by-tier",
+   "formula": "slots = 6 + 2 * tier"
+  },
+  {
+   "id": "C:law/after-the-snapshot",
+   "formula": "if tick > reportingTick: tomorrow's juice += 0.5 * gain"
+  },
+  {
+   "id": "C:law/order-of-the-night",
+   "formula": "at tick 6,000: (1) Heat accumulates; in Phase 3: (2) burns, shreds, decoys, feelings and the vote, as the player does them; on sleep: (3) the audit threshold and the audit; (4) the injunction, if it falls; (5) the status index; (6) the tier and the Tier 5 streak; (7) Juice kept overnight; (8) feelings fade or fester; (9) sleep restores Constitution; (10) the nightly reflection; (11) the Patch tally; (12) the Night Shift's item and street objects; the repeat streak is counted at the next commit"
+  },
+  {
+   "id": "C:law/decoy-cost",
+   "formula": "juice -= 2 * decoys; auditProb *= 0.9^decoys; decoys <= 5"
+  },
+  {
+   "id": "C:law/patch-tally",
+   "formula": "juice -= 1 for each vote"
+  },
+  {
+   "id": "C:law/rival-suit-odds",
+   "formula": "winProb = clamp(0.45 + 0.08 * min(3, firsthandTokens) - 0.004 * heat, 0.10, 0.75)"
+  },
+  {
+   "id": "C:law/suit-evidence-cost",
+   "formula": "evidence += target is PDE ? 1 : 2"
+  },
+  {
+   "id": "C:law/synergy-size",
+   "formula": "yield *= 1 + min(0.5, 0.1 * pairs)"
+  },
+  {
+   "id": "C:law/juice-kept-reading",
+   "formula": "juice = juice * decayRate"
+  },
+  {
+   "id": "C:law/grudges",
+   "formula": "grudge = clamp(grudge + 0.3 * sued + 0.2 * slighted - 0.1 per night, 0, 1)"
+  },
+  {
+   "id": "C:law/neighbours-evening",
+   "formula": "C:law/evening-policy"
+  },
+  {
+   "id": "C:law/evening-policy",
+   "formula": "margin = 4 + 16 * civicCompliance / 100; while heat > threshold - margin, at most 6 times: shred a Tentative unit, else burn an item, else (only if heat > threshold) shred a Damning unit; then burn floor(conspicuousWaste / 25) more items if it holds more than 4; feelings: heaviest first, up to round(phase3Seconds / 5 * (0.10 + 0.20 * civicCompliance / 100)) points of weight; vote if juice >= 5, for the Patch favouring its highest slider, ties to the lowest patch id; buy 2 decoys if litigiousAggression >= 40 and heat > threshold and no Tentative unit is left"
+  },
+  {
+   "id": "C:law/juice-cap",
+   "formula": "juice = min(200, juice)"
+  },
+  {
+   "id": "C:law/tampering-flag-sticks",
+   "formula": "on a botched shred: evidence += 1 (the flag); the flag cannot be shredded; after the third night: evidence -= 1"
+  },
+  {
+   "id": "C:law/flag-outlasts-seizure",
+   "formula": "on an injunction: evidence = 0.20 * (evidence - flags) + flags"
+  },
+  {
+   "id": "C:law/bazaar-gifts-and-gossip",
+   "formula": "C:law/considerations"
+  },
+  {
+   "id": "C:law/considerations",
+   "formula": "score = (0.2 + 0.8 * slider / 100) * product(considerations) * boredom * tilt; each consideration is kept within [0.05, 1]; near(d) = clamp(1 - d / 40, 0.1, 1) for d tiles; fresh(n) = 1 / (1 + n) for n times today"
+  },
+  {
+   "id": "C:law/boredom-curve",
+   "formula": "boredom = exp(-ticksAtActivity / 150)"
+  },
+  {
+   "id": "C:law/blunder-rolls",
+   "formula": "exchanges = 4; b = 1 - (1 - winProb)^(1/4); exchangeTicks = trialTicks / 4"
+  },
+  {
+   "id": "C:law/off-screen-talk-rule",
+   "formula": "ticks = beats * 20; every answer by C:law/auto-answer; taken as C:law/feeling-taken says"
+  },
+  {
+   "id": "C:law/seek-score-rule",
+   "formula": "seekScore = clamp(0.15 + 0.35 * socialSpectacle / 100 + 0.25 * grudge + 0.15 * news + 0.10 * min(1, feelingWeight / 10) - 0.20 * late, 0, 1); news = 1 if it holds a belief facet about the citizen learned in the last three days; late = 1 if it will miss its door at its present pace"
+  },
+  {
+   "id": "C:law/object-count-rule",
+   "formula": "objects = round(streetTiles / 15); kind by the mix 55 / 25 / 20; tile weighted toward the places yesterday's events name"
+  },
+  {
+   "id": "C:law/memory-importance-rule",
+   "formula": "importance = base(kind) * (1.5 if a party, else 1) * (1 + grudge toward the other); salience = importance * 0.7^daysAgo * (2 if about the listener, else 1)"
+  }
+ ]
+}

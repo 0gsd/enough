@@ -1,0 +1,26 @@
+{
+ "source": "2p6c.fabulaw.cosm",
+ "id": "fabula/2p6c",
+ "items": [
+  {
+   "id": "C:law/deck-per-two",
+   "formula": "decks = ceiling(players / 2); total cards = 54 * decks"
+  },
+  {
+   "id": "C:law/board-shape",
+   "formula": "rows = 3 * ceiling(players / 2)"
+  },
+  {
+   "id": "C:law/word-polarity",
+   "formula": "+word if plus > minus; -word if minus > plus; =word if plus = minus"
+  },
+  {
+   "id": "C:law/word-score",
+   "formula": "score = sum of TP over the word's cards for a +word; sum of RP for a -word; either sum for an =word"
+  },
+  {
+   "id": "C:law/solitary-indices",
+   "formula": "MLR = cards played / total cards; FTS = sum of word scores; UIN = MLR * FTS"
+  }
+ ]
+}
