@@ -515,6 +515,22 @@ def test_a_service_is_entailed_and_its_running_says_it_is_served(project: Path):
     assert AC.SERVING_HERE in (folder / "RUNNING.md").read_text()
 
 
+def test_a_service_entailed_before_serving_is_told_to_entail_again(project: Path):
+    """0.9.4, entry fabulac-serving-open-ends (5): a service entailed before 0.9.3 keeps a RUNNING.md that says
+    serving comes later; files-present still fails, and says why and what to do."""
+    from enough.thym.moves.code import folder_of_texts
+    entail(project, "hello")
+    cat, items, texts = _folder(project, "hello")
+    fab = Value("fabula", {**cat, "nodes": items})
+    assert AC.files_present(folder_of_texts("hello/", texts), cat, items, fab) == (True, "")
+    old = texts[AC.RUNNING].replace(AC.SERVING_HERE, "hello is a service. enough authors and entails services, "
+                                    "but serving comes in a later minor: enough cannot serve it here yet.")
+    ok, why = AC.files_present(folder_of_texts("hello/", dict(texts, **{AC.RUNNING: old})), cat, items, fab)
+    assert not ok and "says serving comes later" in why and "entail it again" in why
+    ok, why = AC.files_present(folder_of_texts("hello/", dict(texts, **{AC.RUNNING: "edited\n"})), cat, items, fab)
+    assert not ok and why == "RUNNING.md is not the file rules write from the fabulac"
+
+
 def test_a_decompiled_fabulac_is_not_entailed_here(tmp_path: Path):
     proj = tmp_path / "p"
     proj.mkdir()

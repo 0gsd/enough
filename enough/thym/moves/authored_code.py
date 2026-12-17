@@ -89,6 +89,9 @@ SERVING_HERE = ("enough runs its tests in its sandbox, and serves it there on yo
                 "127.0.0.1 on a port enough chooses (its serve.port when that is free), handed to it as the PORT "
                 "variable, until you stop it. It reaches nothing outside: the sandbox denies every other network "
                 "operation.")
+#: The words a service's RUNNING.md said before 0.9.3, when serving came later: such a file is out of date, not
+#: edited by hand, and `files-present` says to entail it again (0.9.4, entry fabulac-serving-open-ends).
+SERVING_LATER_WORDS = "but serving comes in a later minor"
 #: What the command line of a service is told, beside the argparse rule every command line has.
 SERVICE_COMMAND = ("it is a service: it serves until it is stopped, bound to 127.0.0.1 only (never 0.0.0.0), on the "
                    "port the PORT environment variable names, else on {port}")
@@ -1147,6 +1150,9 @@ def files_present(f: Folder, cat: dict, items: list[dict], fab: Value | None) ->
              PYPROJECT: pyproject_text(cat, items, fab_file), RUNNING: running_text(cat, items, fab_file)}
     for p, text in exact.items():
         if f.text(p) != text:
+            if p == RUNNING and SERVING_LATER_WORDS in (f.text(p) or ""):
+                return False, (f"{p} says serving comes later, as rules wrote it before enough served a service: "
+                               "entail it again to bring it up to date")
             return False, f"{p} is not the file rules write from the fabulac"
     listed = read_entailed(f.text(ENTAILED))["rows"]
     for p, row in listed.items():
