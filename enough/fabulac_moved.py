@@ -30,6 +30,12 @@ recorded for it (`fabulac`: in step or moved; `fabulac_head.which_moved`), and t
 is, or when a file was `added` to a folder its parts share; when some of its parts were not given and none of those
 given moved, it is `not judged`.
 
+**A head's interfaces whose part is not told yet** (0.9.4; `head_interfaces`): a head states, by rule from the source,
+interfaces provided by parts not told yet, and a told part cites them with `stated-in`. For each such interface (its
+module a file of the tree that no part of the set records) the function's or method's signature is stated again at
+the tree by the head's own rule (`fabulac_head.def_line`) and compared with the head's: when it differs (`changed`) or
+the name is no longer there (`gone`), the head is moved, and so is every part that cites it (`head-interfaces`).
+
 By rule only: no model is asked, nothing in the tree is imported or run (Python files are parsed with `ast`, as
 text), and with a ref the files are read through `git ls-tree` and `git cat-file`, never checked out. Nothing is
 written. `table(report)` is the report for a person; the report itself is plain data for a machine (`--json`).
@@ -370,6 +376,98 @@ class Resolver:
         return True                                       # the whole, or an item outside this fabulac
 
 
+def _module_file(tree: Tree, dotted: str, told: Iterable[str] | Mapping[str, Any] = ()) -> tuple[str, str] | None:
+    """(file, qualified name) for a dotted name read against the tree: the longest module prefix that is a file the
+    set records (`told`) or a file there (`a/b.py` or `a/b/__init__.py`), and the rest."""
+    bits = dotted.split(".")
+    for i in range(len(bits) - 1, 0, -1):
+        mod = "/".join(bits[:i])
+        for cand in (f"{mod}.py", f"{mod}/__init__.py"):
+            if cand in told or tree.sha256(cand) is not None:
+                return cand, ".".join(bits[i:])
+    return None
+
+
+def _undecorated(sig: str) -> str:
+    """A signature without the decorators `def_line` writes before it (a head may state it either way)."""
+    import re
+    m = re.search(r"(?:async )?def \S", sig)
+    return sig[m.start():] if m else sig
+
+
+def _signature_now(text: str, qual: str, surface: Any) -> str | None:
+    """The signature the source gives a function or a method now, by the head's own rule (`fabulac_head.def_line`);
+    "" for a name that is there but is not stated by a signature here (a class, whose members are items of their
+    own; a constant; a field); None when the name is not there."""
+    from .fabulac_head import class_members, function_item
+    bits = qual.split(".")
+    if surface == "class" and len(bits) == 1:
+        return "" if class_members(text, bits[0]) is not None else None
+    if len(bits) == 1:
+        it = function_item(text, bits[0], "x")
+        if it is not None:
+            return it["signature"]
+    elif len(bits) == 2:
+        cls = class_members(text, bits[0])
+        m = next((m for m in cls["methods"] if m["name"] == bits[1]), None) if cls is not None else None
+        if m is not None:
+            return m["signature"]
+        if cls is not None and any(f["name"] == bits[1] for f in cls["fields"]):
+            return ""
+    defs = _defined(text)
+    return "" if defs is not None and qual in defs else None
+
+
+def head_interfaces(head: Fab, tree: Tree, told: Mapping[str, str]) -> list[dict]:
+    """The head's interfaces whose provider is not a told part (their module is no file the set records), stated
+    again by rule at the tree and compared with what the head says (0.9.4, entry fabulac-moved-parts-head-interfaces):
+    `[{id, uri, state: changed | gone | unread, head, now}]`, only those that differ. An interface named `outside.`
+    (another program's) and one whose module is not in the tree at all are not judged here."""
+    out = []
+    for n in head.nodes:
+        iid = str(n.get("id") or "")
+        kind, _, rest = iid.partition("/")
+        if kind != "C:interface" or not rest or rest.startswith(OUTSIDE):
+            continue
+        where = _module_file(tree, rest, told)
+        if where is None or where[0] in told:
+            continue
+        path, qual = where
+        name = n.get("name")
+        if isinstance(name, str) and name:
+            qual = name                                    # the id may be slugged (core.model.holotype: Holotype)
+        text = tree.text(path)
+        row = {"id": iid, "uri": f"{head.uri}/{iid.replace(':', '/', 1)}", "file": path,
+               "head": n.get("signature")}
+        try:
+            now = _signature_now(text, qual, n.get("surface")) if text is not None else None
+        except (SyntaxError, ValueError):
+            out.append({**row, "state": "unread", "now": None})
+            continue
+        if text is None:
+            out.append({**row, "state": "unread", "now": None})
+        elif now is None:
+            out.append({**row, "state": "gone", "now": None})
+        elif now and isinstance(n.get("signature"), str):
+            said, now1 = " ".join(n["signature"].split()), " ".join(now.split())
+            if said not in (now1, _undecorated(now1)):
+                out.append({**row, "state": "changed", "now": now})
+    return out
+
+
+def _cites(fab: Fab, uris: Iterable[str]) -> list[str]:
+    """The head interfaces (by URI) a part cites with `stated-in`: the item itself, or a class it is a member of."""
+    got = set()
+    for n in fab.nodes:
+        s = n.get("stated-in")
+        if not isinstance(s, str):
+            continue
+        for u in uris:
+            if s == u or u.startswith(s + "."):
+                got.add(u)
+    return sorted(got)
+
+
 def standing(fab: Fab, res: Resolver, *, moved: bool) -> dict:
     """`{rulings: {total, resolve, gone}, questions: {total, resolve, gone}}` for one fabulac: the items with a
     `ruling`, and the `D:question` items."""
@@ -414,6 +512,9 @@ def moved_parts(fabulacs: Iterable[Path | str], tree: Path | str, *, ref: str | 
     states = which_moved(recorded, now)
     state = {p: s for s, ps in states.items() for p in ps}
     res = Resolver(t, state)
+    # A head's interfaces whose part is not told, stated again at the tree; a difference moves the parts citing them.
+    head_rows = {h.uri: head_interfaces(h, t, recorded) for h in heads}
+    differ = sorted(r["uri"] for rows in head_rows.values() for r in rows if r["state"] in ("changed", "gone"))
 
     # Folders the set holds: a package whose __init__.py the set tells.
     def parent(p: str) -> str:
@@ -448,7 +549,8 @@ def moved_parts(fabulacs: Iterable[Path | str], tree: Path | str, *, ref: str | 
         unread = [p for p in files if state.get(p) == "unread"]
         mine = part_added.get(f.uri, [])
         added = [r["path"] for r in mine if r["state"] == "added"]
-        is_moved = bool(changed or vanished or added)
+        cited = _cites(f, differ)
+        is_moved = bool(changed or vanished or added or cited)
         src = f.doc.get("source") if isinstance(f.doc.get("source"), dict) else {}
         rec_tree = src.get("tree") if isinstance(src.get("tree"), str) else None
         from_record = tree_of((p, s) for p, s in files.items() if s) if all(files.values()) and files else None
@@ -459,6 +561,7 @@ def moved_parts(fabulacs: Iterable[Path | str], tree: Path | str, *, ref: str | 
             "files": {"total": len(files), "in-step": len(files) - len(changed) - len(vanished) - len(unread),
                       "changed": changed, "vanished": vanished, "unread": unread},
             "added": added, "untold": [r["path"] for r in mine if r["state"] in ("untold", "unclaimed")],
+            "head-interfaces": cited,
             "tree": {"recorded": rec_tree, "from-files": from_record, "now": now_tree,
                      "consistent": rec_tree is not None and rec_tree == from_record},
             **standing(f, res, moved=is_moved),
@@ -482,10 +585,13 @@ def moved_parts(fabulacs: Iterable[Path | str], tree: Path | str, *, ref: str | 
         mine = {r["uri"] for r in rows}
         shared_added = [r["path"] for u in unclaimed if set(u["parts"]) & mine
                         for r in u["files"] if r["state"] == "added"]
-        is_moved = any(r["state"] == "moved" for r in rows) or bool(shared_added)
+        stated = head_rows.get(h.uri, [])
+        is_moved = (any(r["state"] == "moved" for r in rows) or bool(shared_added)
+                    or any(r["state"] in ("changed", "gone") for r in stated))
         hstate = "moved" if is_moved else ("not judged" if any(not r["given"] for r in rows) else "unmoved")
         out_heads.append({"uri": h.uri, "fabulac": str(h.path), "state": hstate,
-                          "parts": rows, "added": shared_added, **standing(h, res, moved=is_moved)})
+                          "parts": rows, "added": shared_added, "interfaces": stated,
+                          **standing(h, res, moved=is_moved)})
         if is_moved:
             moved_uris.add(h.uri)
 
@@ -529,12 +635,18 @@ def table(report: Mapping[str, Any]) -> str:
         detail += [f"  changed   {p}" for p in r["files"]["changed"]]
         detail += [f"  vanished  {p}" for p in r["files"]["vanished"]]
         detail += [f"  added     {p}" for p in r["added"]]
+        detail += [f"  cites     {u.rsplit('/', 1)[-1]}, which its head states and which changed"
+                   for u in r["head-interfaces"]]
         for what in ("rulings", "questions"):
             gone = r[what]["gone"]
             if gone:
                 detail.append(f"  {len(gone)} {what} no longer resolve: " + ", ".join(gone[:8])
                               + (f" and {len(gone) - 8} more" if len(gone) > 8 else ""))
     for h in report["heads"]:
+        for s in h.get("interfaces") or []:
+            say = {"changed": f"its signature is now {s['now']} (the head says {s['head']})",
+                   "gone": f"it is no longer in {s['file']}", "unread": f"{s['file']} could not be read"}[s["state"]]
+            detail.append(f"{_short(h['uri'])}: {s['id']}, whose part is not told: {say}")
         for p in h["parts"]:
             if p["state"] == "not given":
                 detail.append(f"{_short(h['uri'])}: its part {_short(p['uri'])} was not given")

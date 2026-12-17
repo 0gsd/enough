@@ -290,3 +290,82 @@ def test_the_rule_imports_nothing_it_reads():
     text = Path(M.__file__).read_text(encoding="utf-8")
     assert "importlib" not in text and "exec(" not in text and "eval(" not in text
     assert "checkout" not in [w.strip("`,.") for w in text.split() if w.startswith("git")]
+
+
+# ---------------------------------------------------------------------------
+# A head's interfaces whose part is not told yet (0.9.4, entry fabulac-moved-parts-head-interfaces)
+# ---------------------------------------------------------------------------
+
+UTIL = '''"""Told by no part yet."""
+
+
+def helper(x):
+    return x
+
+
+class Box:
+    def get(self, k: str) -> int:
+        return 1
+'''
+
+
+def _with_untold(repo: Path, out: Path) -> Path:
+    """The demo set, with util/c.py in the tree told by no part: the head states three of its interfaces by rule, part
+    b cites the function and part a cites the class."""
+    (repo / "util").mkdir()
+    (repo / "util" / "c.py").write_text(UTIL)
+    _git(repo, "add", ".")
+    _git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "util")
+    fabs = _set(repo, out)
+    cite = {"demo-a": "util.c.Box", "demo-b": "util.c.helper"}
+    for name, iid in cite.items():
+        p = fabs / f"{name}.fabulac.cosm"
+        doc = mc.yaml_load(p.read_text())
+        doc["nodes"].append({"id": f"C:interface/{iid}", "type": "interface", "name": iid.split(".", 2)[-1],
+                             "stated-in": f"oes:fabula/demo/C/interface/{iid}"})
+        p.write_text(mc.dump(doc), encoding="utf-8")
+    hp = fabs / "demo.fabulac.cosm"
+    head = mc.yaml_load(hp.read_text())
+    for row in head["parts"]:
+        row["sha256"] = _sha(fabs / row["path"])
+    head["nodes"] += [
+        {"id": "C:interface/util.c.helper", "type": "interface", "name": "helper", "surface": "function",
+         "signature": "def helper(x)"},
+        {"id": "C:interface/util.c.Box", "type": "interface", "name": "Box", "surface": "class",
+         "signature": "class Box"},
+        {"id": "C:interface/util.c.Box.get", "type": "interface", "name": "Box.get", "surface": "method",
+         "signature": "def get(self, k: str) -> int"},
+    ]
+    hp.write_text(mc.dump(head), encoding="utf-8")
+    return fabs
+
+
+def test_a_head_interface_of_an_untold_part_unchanged_moves_nothing(repo, tmp_path):
+    fabs = _with_untold(repo, tmp_path / "fabs")
+    for ref in (None, "HEAD"):
+        rep = M.moved_parts([fabs], repo, ref=ref)
+        assert rep["moved"] == [], M.table(rep)
+        assert _row(rep, "demo")["interfaces"] == []
+
+
+def test_a_head_interface_of_an_untold_part_changed_moves_the_parts_citing_it(repo, tmp_path):
+    fabs = _with_untold(repo, tmp_path / "fabs")
+    (repo / "util" / "c.py").write_text(UTIL.replace("def helper(x):", "def helper(x, y=1):"))
+    rep = M.moved_parts([fabs], repo)
+    assert rep["moved"] == ["oes:fabula/demo", "oes:fabula/demo-b"]
+    b = _row(rep, "demo-b")
+    assert b["files"]["changed"] == [] and b["head-interfaces"] == ["oes:fabula/demo/C/interface/util.c.helper"]
+    h = _row(rep, "demo")
+    assert [(s["id"], s["state"], s["now"]) for s in h["interfaces"]] == [
+        ("C:interface/util.c.helper", "changed", "def helper(x, y=1)")]
+    assert "whose part is not told: its signature is now def helper(x, y=1)" in M.table(rep)
+
+
+def test_a_member_gone_moves_the_part_citing_its_class(repo, tmp_path):
+    fabs = _with_untold(repo, tmp_path / "fabs")
+    (repo / "util" / "c.py").write_text(UTIL.replace("def get(", "def fetch("))
+    _git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "renamed")
+    rep = M.moved_parts([fabs], repo, ref="HEAD")
+    assert rep["moved"] == ["oes:fabula/demo", "oes:fabula/demo-a"]
+    assert [(s["id"], s["state"]) for s in _row(rep, "demo")["interfaces"]] == [("C:interface/util.c.Box.get", "gone")]
+    assert _row(rep, "demo-a")["head-interfaces"] == ["oes:fabula/demo/C/interface/util.c.Box.get"]
