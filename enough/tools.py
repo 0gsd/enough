@@ -31,7 +31,7 @@ from typing import Any
 
 import httpx
 
-from . import agent_free, broker, girraph, highlights
+from . import agent_free, broker, change_signal, girraph, highlights
 
 log = logging.getLogger("enough.tools")
 
@@ -1049,6 +1049,9 @@ def run_write_file(project_dir: Path, call: ToolCall) -> ToolResult:
         else (project_dir / _raw).resolve(strict=False)
     if (why := _canon.catalog_write_denial(_cand, project_dir)):
         return ToolResult("write_file", call.path, False, why)
+    from . import stp_tools as _stp_tools
+    if _stp_tools.is_problem_file(_raw.name):  # 0.9.4: a problem and its library change item by item, as a girraph
+        return ToolResult("write_file", call.path, False, _stp_tools.WRITE_REFUSAL)
     unlinked = _replace_global_link(project_dir, call.path)
     # 0.9.2: a folder on the way that links into this install's defaults/ becomes the project's own first, so the
     # write lands in the project (before, `_safe_join` refused it as an escape). Other links are left as they are.
@@ -1802,6 +1805,7 @@ def run_girraph_add_node(project_dir: Path, call: ToolCall) -> ToolResult:
         f"ok — added {node.id} to {call.path}{note}: "
         f"{node.id} {node.sigil} {node.label}"
         + (f" < {node.parent}" if node.parent else ""),
+        side_effects=change_signal.side_effect(call.path, target=target),
     )
 
 
@@ -1835,6 +1839,7 @@ def run_girraph_update_node(project_dir: Path, call: ToolCall) -> ToolResult:
     return ToolResult(
         "update_node", call.path, True,
         f"ok — patched {', '.join(sorted(patch))} on {node.id} in {call.path}.",
+        side_effects=change_signal.side_effect(call.path, target=target),
     )
 
 
@@ -1865,6 +1870,7 @@ def run_girraph_link_nodes(project_dir: Path, call: ToolCall) -> ToolResult:
     return ToolResult(
         "link_nodes", call.path, True,
         f"ok — {verb} {from_id} [-> {to_id}] in {call.path}.",
+        side_effects=change_signal.side_effect(call.path, target=target),
     )
 
 
@@ -1897,6 +1903,7 @@ def run_girraph_remove_node(project_dir: Path, call: ToolCall) -> ToolResult:
         "remove_node", call.path, True,
         f"ok — removed {', '.join(removed)} from {call.path}. "
         f"(ids are never reused; cross-edges to removed nodes were cleaned up.)",
+        side_effects=change_signal.side_effect(call.path, target=target),
     )
 
 
@@ -2294,6 +2301,11 @@ _fabula_tools.register()
 # writing it. Always on and documented in the core.
 from . import intro as _intro  # noqa: E402
 _intro.register()
+
+# Solution To Problem's eleven (0.9.4): `read_stp` and the stage operations over a `.stp.cosm`, one door shared with
+# the panel's routes (`enough/stp_ops.py`). Not gated here: the STP mode gates them from `stp_tools.STP_TOOL_NAMES`.
+from . import stp_tools as _stp_tools  # noqa: E402
+_stp_tools.register()
 
 
 def _trace_args_for(call: ToolCall) -> dict[str, object]:
