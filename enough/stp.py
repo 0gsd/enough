@@ -1697,8 +1697,8 @@ class _Lint:
                 if len(srcs) > 1:
                     self.add("one-source", q["id"], "", f"Under {under}, {q['id']} has a value from both {srcs[0]} "
                                                         f"and {srcs[1]}: keep one.")
-                elif need and o is not None and q.get("symbol") in reach and (not srcs or (srcs == ["formula"] and not self.runnable.get(q["id"],
-                                                                                                           True))):
+                elif need and o is not None and q.get("symbol") in reach and \
+                        (not srcs or (srcs == ["formula"] and not self.runnable.get(q["id"], True))):
                     self.add("one-source", q["id"], "", f"Under {under}, nothing gives {q['id']} a value: give it a "
                                                         f"value, a formula in arithmetic, a cited figure or an "
                                                         f"estimate.")
@@ -2139,8 +2139,7 @@ class _Lint:
                                                                                  f"which is not a quantity.")
                 elif run is not None:
                     moved = {m.get("quantity") for res in run.get("results") or [] if isinstance(res, dict)
-                             for lst in (res.get("moved-by") or {}).values() if isinstance(lst, list)
-                             for m in lst if isinstance(m, dict)}
+                             for lst in _moved_lists(res.get("moved-by")) for m in lst if isinstance(m, dict)}
                     if qid not in moved:
                         self.add("would-change-moved", did, f"would-change[{n}]",
                                  f"{did}'s would-change names {qid}, which the run does not show moving any result.")
@@ -2169,6 +2168,13 @@ class _Lint:
                                                              f"{latest['id']}, chose {latest.get('chose')}.")
         elif sol is not None:
             self.add("solution-settled", "", "solution", f"solution is {sol}, but no settled decision chose it.")
+
+
+def _moved_lists(v: Any) -> list[list]:
+    """A result's moved-by as lists of {quantity, pull}: one per measure (a mapping), or one list as written."""
+    if isinstance(v, dict):
+        return [x for x in v.values() if isinstance(x, list)]
+    return [v] if isinstance(v, list) else []
 
 
 def _same_figures(a: Any, b: Any) -> bool:
@@ -2213,18 +2219,13 @@ def lint(st: Stp, *, map_text: str | bytes | None = None, library_text: str | by
         mb = mb if mb is not None else _beside(st, "map")
         lb = lb if lb is not None else _beside(st, "library")
     lt = _Lint(st, mb, lb)
-    lt.envelope()
-    lt.header()
-    lt.formulas()
-    lt.sources()
-    lt.figures()
-    lt.options_and_map()
-    lt.estimates()
-    lt.links()
-    lt.passmarks()
-    lt.runs()
-    lt.library_check()
-    lt.decisions()
+    for phase in (lt.envelope, lt.header, lt.formulas, lt.sources, lt.figures, lt.options_and_map, lt.estimates,
+                  lt.links, lt.passmarks, lt.runs, lt.library_check, lt.decisions):
+        try:
+            phase()
+        except (AttributeError, TypeError, KeyError, ValueError, IndexError) as e:     # a shape no check foresaw
+            lt.add("load", "", "", f"The checks of {phase.__name__} could not finish on this file ({type(e).__name__}: "
+                                   f"{e}); fix the findings above first.")
     return lt.rep
 
 

@@ -165,37 +165,38 @@ The fabula's `N:decision` (`chose`, `over`, `because`) with `run`, `would-change
 The generic envelope checks run as in every format (duplicate-id, id-grammar, id-module, type, type-prefix,
 identity-min, status, visibility, ref-grammar, ref-unresolved, closed-list, pending-shape, catalog-key). The own checks,
 each with the sentence it says (`<...>` is filled in). Every one is an error unless marked warning. Checks that need the
-map or the library say "not run: ..." when they are not at hand.
+map or the library say "not run: ..." when they are not at hand. A file whose shape no check foresaw never
+crashes the lint: the phase that met it reports `load` with what it met.
 
 | Check | Refuses with |
 |---|---|
-| `header-shape` | `The header needs <key>: <what it holds>.` / `map.confirmed needs at, by and sha256 (64 hex characters).` / `next-var must be a whole number from 1.` / `library.trials must be a whole number from 1.` |
+| `header-shape` | `The header needs <key>: <what it holds>.` / `map.confirmed needs at, by and sha256 (64 hex characters).` / `next-var must be a whole number from 1.` / `library.entity must be a whole number from 0.` / `library.trials must be a whole number from 1.` / `The header needs horizon: {from: YYYY-MM, months}.` / `The header needs company: {atom: atom/<slug>, holotype: holotype/<slug>}.` |
 | `stage-agrees` | `stage says <said>, but the file holds a <held> stage: write stage: <held>.` |
 | `symbol-unique` | `The symbol <s> is held by <other> too: give each quantity a symbol of its own.` / `<s> is not a plain name for a formula: use letters, digits and underscores, starting with a letter.` / `<s> is a word or function of the formula grammar: choose another symbol.` |
 | `formula-names` | the grammar's own sentence (`formula.check`), or `The formula of <q> must set <symbol> and nothing else.` |
 | `sets-declared` | `<option> sets <name>, which is not a declared quantity: declare it as an E:quantity with that symbol.` |
-| `one-source` | `Under <option>, <q> has a value from both <a> and <b>: keep one.` / `Under <option>, nothing gives <q> a value: give it a value, a formula, a cited figure or an estimate.` (the second from stage `run` on) |
+| `one-source` | `Under <option>, <q> has a value from both <a> and <b>: keep one.` / `Under <option>, nothing gives <q> a value: give it a value, a formula in arithmetic, a cited figure or an estimate.` (the second from stage `run` on, and only for a quantity the run reads under that option: a measure, what a passmark reads, and what those read in turn) |
 | `no-cycle` | `Under <option>, <q> depends on itself: <a> reads <b> reads ... <a>.` |
 | `derived-shown` | `<q> is derived: show how, in a formula.` |
 | `count-unrounded` (warning) | `<q> counts, and its formula rounds: keep the fraction in the file; counts are rounded on screen only.` |
-| `figure-cited` | `A cited figure is {ref, field} with read, or {source, where} with value; <q>'s from is neither.` |
+| `figure-cited` | `A cited figure is {ref, field} with read, or {source, where} with value; <q>'s from is neither.` / `<q> cites a published figure and needs its value.` |
 | `company-ref` | `<ref> is not a company reference: write ref:atom/<slug>//<id>.` / `<q> cites the company, but the header names none.` / `<ref> cites atom/<x>, but the header's company is atom/<y>.` / `<q> cites the company and needs read: {value, etag, at}.` |
 | `option-baseline` | `The options need one that changes nothing, marked baseline: true.` / `Only one option may be the baseline; <a> and <b> both say so.` |
-| `option-takes` | `<option> takes <ref>, which is not a position of the map.` / `<option> takes two positions on <issue>: <a> and <b>. Two positions on one issue are two options.` / `<ref> is not written map#<node id>.` / `<option> leaves <ref>, which is not an issue or an objection of the map.` / `<q> answers <ref>, which is not an issue of the map.` |
+| `option-takes` | `The map cannot be read: <the girraph reader's sentence>` / `<option> takes <ref>, which is not a position of the map.` / `<option> takes two positions on <issue>: <a> and <b>. Two positions on one issue are two options.` / `<ref> is not written map#<node id>.` / `<option> leaves <ref>, which is not an issue or an objection of the map.` / `<q> answers <ref>, which is not an issue of the map.` |
 | `map-confirmed` | `The file has options, but the map is not confirmed: confirm it (map.confirmed) first.` |
 | `map-moved` (warning) | `The map has changed since it was confirmed (sha256 <a>, now <b>): confirm it again, or say why it moved.` |
 | `estimate-of` | `<e> is of <x>, which is not a quantity.` / `<e> is under <x>, which is not an option.` / `<q> has two estimates under <option or "no option">: <a> and <b>.` |
-| `estimate-range` | `<e>: the low, middle and high figures must rise: <l>, <m>, <h>.` / `<e>: the low figure <l> must be above the floor <f>.` / `<e>: the high figure <h> must be below the ceiling <c>.` / `<e>: percentiles are [p, 50, 100 - p], p between 0 and 50.` / `<e> needs low, mid and high, or data.` |
+| `estimate-range` | `<e>: data is a list of at least three numbers.` / `<e>: terms is a whole number from 2 to 16.` / `<e>: floor must be a number.` / `<e>: the low, middle and high figures must rise: <l>, <m>, <h>.` / `<e>: the low figure <l> must be above the floor <f>.` / `<e>: the high figure <h> must be below the ceiling <c>.` / `<e>: percentiles are [p, 50, 100 - p], p between 0 and 50.` / `<e> needs low, mid and high, or data.` |
 | `estimate-fits` | `<e>: ` + the SIPmath module's sentence (for a lopsided range: `The middle figure sits too close to the low one for this range: it must lie between 9% and 91% of the way from low to high, and it is at 5%. Give a floor, or move a figure.`) |
 | `stream-unique` | `<e>: var must be a whole number from 1.` / `<e> and <f> both draw from stream <n>: give the newer one the header's next-var.` / `<e> draws from stream <n>, but next-var is <m>: raise next-var above every stream.` / `<e> draws from stream <n>, which <run> pinned for <f>: a stream is never reused; take next-var.` |
 | `link-shape` | `<l> links two different estimates; <between> is not that.` / `<l>: strength is weak, medium, strong, or a figure between 0 and 1.` / `The links cannot all hold together; the weakest is <l>: weaken or drop it.` |
 | `passmark-of` | `<p> is of <x>, which is not a quantity.` / `<p>'s test must be one condition: <sentence>.` / `<p>'s test does not read <symbol>, the quantity it is of.` |
 | `passmark-baseline` | `<run> scores <p> for the baseline, but the baseline fixes <q>: leave it out there.` / `<run> does not score <p> for <option>.` |
-| `run-pinned` | `<run> must pin <what>: read.<path>.` / `<run> must pin <q>'s value and etag: read.company.<q>.` |
-| `run-same-trials` | `<run> must say same-trials: true; every option is run on the same trials.` / `<run> has two results for <option>.` / `<run> has no result for <option>.` (only when the run is current) |
+| `run-pinned` | `<run> must pin the model's sha256: read.model.` / `<run> must pin the <map or library>'s path and sha256: read.<map or library>.` / `<run> must pin each estimate's stream: read.streams.` / `<run> must pin <q>'s value and etag: read.company.<q>.` |
+| `run-same-trials` | `<run> must say same-trials: true; every option is run on the same trials.` / `<run>: trials must be a whole number from 1.` / `<run> has two results for <option>.` / `<run> has no result for <option>.` (only when the run is current) |
 | `run-current` (warning) | `<run> is out of date: <what changed> since it was made. Run it again.` |
-| `run-recomputes` | `<run>'s figure <path> is <said>; recomputed it is <got>.` |
-| `library-derived` | `The library has no SIP for <e> (<name>).` / `The library's SIP for <e> does not match its figures: make the library again.` / the SIPmath module's sentence when the library does not read |
+| `run-recomputes` | `<run>'s figure <option> <chances, ranges or moved-by> <key> is <said>; recomputed it is <got>.` (at most five per run) / `<run> cannot be recomputed: <why>` |
+| `library-derived` | `The library has no SIP for <e> (<name>).` / `The library's SIP for <e> does not match its figures: make the library again.` / `The library's link for <l> does not match it: make the library again.` / the SIPmath module's sentence when the library does not read or a calibration trial does not recompute |
 | `decision-shape` | `<d> chose <x>, which is not an option.` / `<d> is chosen over <x>, which is not another option.` / `<d> needs a because in words.` / `<d> rests on <x>, which is not a run.` / `settled needs by and at.` |
 | `because-from-run` | `<d>'s because says <figure>, which its run does not show.` |
 | `would-change-quantity` | `<d>'s would-change names <x>, which is not a quantity.` |
@@ -224,6 +225,12 @@ map or the library say "not run: ..." when they are not at hand.
     `from: {source, where}` with `value`.
 12. The map must be confirmed (`map.confirmed`) before options exist (`stp-options`' rule), and a map that moved since
     is a warning, not a refusal.
+13. A quantity needs a value under an option only where that option's run reads it, so a quantity used by one option
+    alone (a second baker's wages) is estimated `under` that option and nothing else.
+14. The reader of the COSM YAML subset is enough/stp.py's own (standard library only), not PyYAML: it reads the
+    subset as PyYAML does (checked on 408 of the repository's COSM files; it differs only on U+2028, U+2029 and U+0085,
+    which PyYAML takes as line breaks and the writer always escapes), keeps dates as text, and writes floats with a
+    point so YAML 1.1 readers read them as numbers.
 
 ## Helpers the next lanes stand on (`enough/stp.py`)
 
