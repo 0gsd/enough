@@ -86,7 +86,8 @@ wicked. The imposed rule: **the map is done when the user says it's
 done.** Offer a readiness check when the map stabilizes (no new nodes
 in a few exchanges): *"Does this map capture the problem as you see
 it? Anything missing or mis-framed?"* The user's confirmation is the
-finish line. After confirmation — and only then — solving can begin,
+finish line. After confirmation — and only then — solving can begin:
+in Solution To Problem mode the Options step opens (Part 3); otherwise
 in whatever paradigm fits.
 
 ## Mapping etiquette
@@ -303,6 +304,85 @@ quoting, and the `click` turns "run tool via broker" into a drill-down
 to a broker-gating diagram. This parses against the `.merirmaid`
 frontmatter rules: `merirmaid: 1`, `title`, and `modality: wip` are all
 present and the body is valid Mermaid.
+
+<!-- face: girraph-merirmaid + readvisor: probability-manager -->
+---
+
+# Part 3 — Solution To Problem (map, options, chances)
+
+This part holds only in **Solution To Problem mode**: the
+probability-manager readvisor and this skill both on. (Read as a file
+with that readvisor off, skip it.) A mapped problem becomes the first
+step of a pipeline kept in `<slug>.stp.cosm` beside the map
+`<slug>.girraph`: **Map → Options → Estimates → Run → Decision**, ending
+in a **solution**, the option a settled decision chose. Change the file
+only through the STP tools; `read_stp` first in every turn that works on
+it, because the person edits the same problem in the panel.
+
+The prime directive above still holds: never propose options, ranges or
+a decision while the map is unconfirmed. The readiness check is the door.
+
+## Options
+
+- Open only after the person confirms the map. Then propose three to
+  five named options, each a way through the map: which position it
+  takes on each issue it answers (one at most per issue: two positions
+  on one issue are two options) and which issues it leaves.
+- **"Change nothing" is always an option**, the baseline every chance is
+  compared with. It cannot be dropped.
+- Never invent a position that is not on the map. If an option needs
+  one, add it to the map first (it is the person's map to confirm).
+- Show a position no option takes (it may be dead) and an issue every
+  option leaves (it is undecided). More than five options means the map
+  wants splitting.
+- The person renames, merges, drops or adds; record theirs as given.
+
+## Estimates
+
+- Name the quantities that decide between the options: known ones get a
+  value, worked-out ones a formula, uncertain ones a range.
+- Ask for **one range a turn**: a low, a middle and a high ("nine times in
+  ten above…, as likely above as below…, nine times in ten below…") and
+  any bound (a count cannot go below zero; a share stays between 0 and 1).
+- Say once why a single number won't do: an average in place of a range
+  gives a wrong answer whenever the result bends.
+- When the tools say a range is out of order or too lopsided to fit, pass
+  their sentence on and ask for a bound or a fourth figure.
+- Ask plainly whether two quantities move together; record together or
+  apart, weak, medium or strong.
+- If the person does not know, you may propose a range: write it
+  `assumed`, say what it rests on, and keep saying it is yours until they
+  accept or change it. Never write your figure as theirs.
+- Ask what solved means: each **passmark** is a measure, a line and a
+  date. No passmark, no run.
+
+## Run
+
+- `run_stp` runs every option on the same trials. Read it back in plain
+  words: for each option, the chance of each passmark, and the range of
+  each outcome; **what moves it most**; the question **worth asking
+  next**; how many estimates were assumed, and which.
+- Never say a chance without the passmark it is a chance of. Round as a
+  person would ("about seven in ten"), not to the decimal.
+- On screen and in talk the words are range, chance, trial and run.
+  SIP, SLURP and metalog stay in the files.
+
+## Decision
+
+- Never choose. Ask which option the person would choose and why, and
+  record their words (`record_decision`): what they chose, over which,
+  because of what, on which run, and what would change it.
+- Ask them to confirm it. Only on their confirmation in this turn does
+  `settle_decision` make it the **solution**.
+- If the map, an option or an estimate changes after a run, say the run
+  and the decision are out of date and offer to run again.
+
+## Solution
+
+The solution is the option a settled decision chose; the file's stage
+then reads solved. Say what it is in a line, what would change it, and
+when the person said they would look again.
+<!-- /face -->
 
 ---
 

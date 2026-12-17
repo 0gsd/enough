@@ -84,6 +84,19 @@ HEAD_DEFAULT_PROMPT = 74_307
 #: a turn that is about to spend the user's money on a cloud call is not the
 #: turn to also spend a page of their context window.
 PAL_BUDGET = 1_200
+#: Solution To Problem mode (0.9.4): the probability-manager readvisor and the
+#: girraph-merirmaid skill on. Measured when it landed: the chat tool docs
+#: 17,990 -> 20,073 chars (+2,083, the STP block); the lean prompt with the
+#: skill on 21,519 -> 33,956 chars (~9.6k tokens), most of it the readvisor's
+#: own two documents, which ride whole in lean as every readvisor's do. The
+#: mode does not fit an 8,192 window with the reserve (nor does any readvisor
+#: on top of the lean prompt); it fits 16,384, the next shipped size, and the
+#: 12B's 32,768 (see the fit test).
+STP_BLOCK_MAX = 2_200
+STP_LEAN_BLOCK_MAX = 800
+STP_ABSENT_MAX = 300
+STP_MODE_LEAN_BUDGET = 34_500
+STP_MODE_WINDOW = 16_384
 #: The chief's whole council system message (identity + framing), by the
 #: repo's own char-based estimator. See `docs/composure-landed-P5.md`.
 COUNCIL_HEAD_TOKENS = 2_500
@@ -166,10 +179,27 @@ def fully_enabled(project: Path, monkeypatch: pytest.MonkeyPatch | None = None) 
     return prompt.tool_instructions(project)
 
 
+def stp_mode(project: Path, skill: bool = True, readvisor: bool = True) -> None:
+    """Solution To Problem mode's two halves (0.9.4), each on or off."""
+    rness = project / "rness"
+    prompt.set_skill_enabled(rness, prompt.STP_SKILL, skill)
+    prompt.set_role_enabled(rness, prompt.STP_READVISOR, readvisor)
+
+
 def every_block(project: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    """...plus the per-turn ones. Drift is measured against this: a tool is
-    documented if the turn that can call it says so, not if every turn does."""
-    return fully_enabled(project, monkeypatch) + prompt.tool_instructions(project, pal=True)
+    """...plus the per-turn ones and the mode's. Drift is measured against
+    this: a tool is documented if the turn that can call it says so, not if
+    every turn does. The mode is switched on last, so the first two read the
+    project as an ordinary turn would."""
+    text = fully_enabled(project, monkeypatch) + prompt.tool_instructions(project, pal=True)
+    stp_mode(project)
+    return text + prompt.tool_instructions(project)
+
+
+def unregistered_stp_tools() -> set[str]:
+    """The STP tools lane ST registers (`enough/stp_tools.py`) and this branch
+    does not have yet. Empty once the lanes meet, and then nothing is excused."""
+    return set(prompt.STP_TOOL_NAMES) - set(T._DISPATCH)
 
 
 # ---------------------------------------------------------------------------
@@ -193,7 +223,7 @@ def test_every_documented_tool_is_dispatchable(project: Path, monkeypatch: pytes
     text = every_block(project, monkeypatch)
     named = set(re.findall(r'<tool name="([a-z_]+)">', text))
     assert named, "no tool examples found at all"
-    assert not (named - set(T._DISPATCH)), named - set(T._DISPATCH)
+    assert not (named - set(T._DISPATCH) - unregistered_stp_tools()), named - set(T._DISPATCH)
     openings = re.findall(r"<tool\b[^>\n]*>", text)
     nameless = [o for o in openings if not re.fullmatch(r'<tool name="[a-z_]+">', o)]
     assert not nameless, f"tool examples without name=\"…\": {nameless}"
@@ -224,14 +254,24 @@ def test_the_assembled_prompt_carries_the_tools_it_documents(project: Path, monk
     open_gates(monkeypatch)
     ordinary = prompt.assemble_system_prompt(project)
     pal = prompt.assemble_system_prompt(project, pal=True)
-    for name in sorted(T._DISPATCH):
+    stp = set(prompt.STP_TOOL_NAMES)
+    for name in sorted(set(T._DISPATCH) - stp):
         assert name in pal, name
         if name != "ask_pal":
             assert name in ordinary, name
-    # ...and the one that is not in an ordinary turn is not in it by
+    # ...and the ones that are not in an ordinary turn are not in it by
     # accident: a tool the model cannot call is a tool it must not be told
-    # about, or it will spend a turn trying.
+    # about, or it will spend a turn trying. The STP tools (0.9.4) are
+    # offered in Solution To Problem mode and nowhere else.
     assert "ask_pal" not in ordinary
+    for name in sorted(stp):
+        assert name not in ordinary and name not in pal, name
+    stp_mode(project)
+    in_mode = prompt.assemble_system_prompt(project)
+    for name in sorted(set(T._DISPATCH) - {"ask_pal"}):
+        assert name in in_mode, name
+    for name in sorted(stp):
+        assert name in in_mode, name
 
 
 # ---------------------------------------------------------------------------
@@ -533,6 +573,7 @@ def test_the_lean_prompt_names_every_tool_a_turn_can_call(project: Path, monkeyp
     enable_skill(project, "readvisory")
     enable_skill(project, "girraph-merirmaid")
     enable_skill(project, "macrocosm-oes")
+    stp_mode(project)                # the STP tools are named in the mode (0.9.4)
     set_toggle("composure_enabled", True)
     open_gates(monkeypatch)
     text = _lean(project, pal=True)
@@ -934,3 +975,80 @@ def test_the_fabula_tools_block_keeps_under_the_cap():
     assert len(P.FABULA_TOOL_INSTRUCTIONS) <= CANON_BLOCK_MAX, len(P.FABULA_TOOL_INSTRUCTIONS)
     assert "dialectic" in P.FABULA_TOOL_INSTRUCTIONS and "fabulac" in P.FABULA_TOOL_INSTRUCTIONS
     assert len(P.FABULA_ABSENT_INSTRUCTIONS) <= 100 and "\n" not in P.FABULA_ABSENT_INSTRUCTIONS.strip()
+
+
+# ---------------------------------------------------------------------------
+# 4. Solution To Problem mode (0.9.4, tracker `stp-mode`)
+# ---------------------------------------------------------------------------
+
+def _measure(project: Path, profile: str) -> int:
+    text = prompt.assemble_system_prompt(project, profile=profile)
+    for p in {str(project.resolve()), str(project)}:
+        text = text.replace(p, "<project>")
+    return len(text)
+
+
+def test_the_stp_blocks_stay_inside_their_caps():
+    assert len(prompt.STP_TOOL_INSTRUCTIONS) <= STP_BLOCK_MAX, len(prompt.STP_TOOL_INSTRUCTIONS)
+    assert len(prompt.STP_LEAN_INSTRUCTIONS) <= STP_LEAN_BLOCK_MAX, len(prompt.STP_LEAN_INSTRUCTIONS)
+    assert len(prompt.STP_ABSENT_INSTRUCTIONS) <= STP_ABSENT_MAX, len(prompt.STP_ABSENT_INSTRUCTIONS)
+    assert len(prompt.STP_LEAN_INSTRUCTIONS) < len(prompt.STP_TOOL_INSTRUCTIONS)
+    for name in prompt.STP_TOOL_NAMES:
+        assert name in prompt.STP_TOOL_INSTRUCTIONS and name in prompt.STP_LEAN_INSTRUCTIONS, name
+    for text in (prompt.STP_TOOL_INSTRUCTIONS, prompt.STP_LEAN_INSTRUCTIONS, prompt.STP_ABSENT_INSTRUCTIONS):
+        # the standard's terms stay in the files, the spec and one manual section
+        for word in ("SIP", "SLURP", "metalog", "target", "choice"):
+            assert word not in text, word
+
+
+def test_both_profiles_are_pinned_in_and_out_of_the_mode(project: Path):
+    """Out of the mode a project pays exactly what it paid before 0.9.4 (the
+    skill on or off, the readvisor on or off); in the mode the chat tool
+    docs gain the STP block and the lean ones its summary, and nothing else."""
+    rness = project / "rness"
+    fresh = {p: _measure(project, p) for p in ("chat", "lean")}
+    assert fresh["lean"] <= LEAN_BUDGET
+    tools = {lean: prompt.tool_instructions(project, lean=lean) for lean in (False, True)}
+    stp_mode(project, skill=True, readvisor=False)
+    skill_only = {lean: prompt.tool_instructions(project, lean=lean) for lean in (False, True)}
+    assert skill_only[False] == tools[False]
+    stp_mode(project, skill=False, readvisor=True)
+    assert prompt.tool_instructions(project) == tools[False]
+    assert prompt.tool_instructions(project, lean=True) == tools[True]
+    stp_mode(project)
+    in_mode = {lean: prompt.tool_instructions(project, lean=lean) for lean in (False, True)}
+    # each block is joined as `block.rstrip() + "\n"` with a "\n" between blocks
+    assert len(in_mode[False]) == len(tools[False]) + len(prompt.STP_TOOL_INSTRUCTIONS.rstrip()) + 2
+    assert len(in_mode[True]) == len(skill_only[True]) + len(prompt.STP_LEAN_INSTRUCTIONS.rstrip()) + 2
+    lean = _measure(project, "lean")
+    assert lean <= STP_MODE_LEAN_BUDGET, (
+        f"the lean prompt in Solution To Problem mode is {lean:,} chars, over {STP_MODE_LEAN_BUDGET:,}")
+    assert _measure(project, "chat") > lean
+    # either half off drops the mode's text again, in both profiles
+    for skill, readvisor in ((False, True), (True, False), (False, False)):
+        stp_mode(project, skill=skill, readvisor=readvisor)
+        for profile in ("chat", "lean"):
+            text = prompt.assemble_system_prompt(project, profile=profile)
+            assert "Solution To Problem mode is on" not in text, (skill, readvisor, profile)
+            assert not any(n in text for n in prompt.STP_TOOL_NAMES), (skill, readvisor, profile)
+    stp_mode(project, skill=False, readvisor=False)
+    assert {p: _measure(project, p) for p in ("chat", "lean")} == fresh
+    assert rness.is_dir()
+
+
+def test_the_mode_s_lean_prompt_fits_a_16k_window_and_the_12b_s(project: Path):
+    """The mode's lean prompt with the reserve fits 16,384 (the smallest shipped
+    window above 8,192) and every window the 12B ships with that it can hold."""
+    stp_mode(project)
+    window = STP_MODE_WINDOW
+    full = _default_prompt_tokens(project)
+    lean = _default_prompt_tokens(project, "lean")
+    assert prompt.lean_wanted(full, window), full
+    assert lean + CTX_RESERVE <= window, (
+        f"Solution To Problem mode's lean prompt is ~{lean:,} tokens; +{CTX_RESERVE:,} is over {window:,}")
+    twelve = {t: ctx for (m, t), ctx in _feasible_pairs().items()
+              if m == "g40-12" and (m, t) not in KNOWN_TOO_SMALL}
+    assert twelve
+    for tier, ctx in twelve.items():
+        sent = lean if prompt.lean_wanted(full, ctx) else full
+        assert sent + CTX_RESERVE <= ctx, (tier, ctx, sent)

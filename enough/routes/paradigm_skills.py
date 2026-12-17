@@ -43,11 +43,55 @@ def build_router(ctx: AppContext) -> APIRouter:
                 continue
             for m in prompt_mod._FACE_RE.finditer(text):
                 s = m.group(1)
+                if prompt_mod.face_is_joint(s):
+                    continue  # a mode's face (a skill with a readvisor): `_stp_mode_note`
                 if s not in (prompt_mod._FACE_BOTH, prompt_mod._FACE_NONE) and s not in skills:
                     skills.append(s)
         if not skills:
             return None
         return skills, [s for s in skills if prompt_mod._skill_enabled(rness, s)]
+
+    def _stp_mode_note(where: str) -> str:
+        """The sidebar's Solution To Problem line (0.9.4), a row for the
+        readvisors list (`where="roles"`) or the skills list (`"skills"`):
+        the mode on and why; with the readvisor on, that the skill is wanted
+        too; with a `.stp.cosm` in the project and the mode off, that the
+        readvisor (and the skill, if it is off) would turn it on (the
+        readvisors list only, when both are off). Empty otherwise: the skill
+        on alone, for mapping, is not nagged. `data-*` carry the state for
+        the page to translate."""
+        mode = prompt_mod.stp_mode(project_dir)
+        rv, sk = prompt_mod.STP_READVISOR, prompt_mod.STP_SKILL
+        if mode.on:
+            note, text = "on", f"Solution To Problem is on: {rv} with {sk}."
+        elif mode.readvisor:
+            note, text = "want-skill", f"Turn on the {sk} skill too for Solution To Problem."
+        elif mode.files and mode.skill:
+            note, text = "want-readvisor", (
+                f"This project holds a Solution To Problem file: turn on {rv} to work on it.")
+        elif mode.files and where == "roles":
+            note, text = "want-both", (
+                f"This project holds a Solution To Problem file: turn on {rv} "
+                f"and the {sk} skill to work on it.")
+        else:
+            return ""
+        cls = "role-note" if where == "roles" else "skill-note"
+        flags = (f'data-stp-mode="{note}" data-stp-skill="{int(mode.skill)}" '
+                 f'data-stp-readvisor="{int(mode.readvisor)}" '
+                 f'data-stp-readvisor-present="{int(mode.readvisor_present)}" '
+                 f'data-stp-files="{int(mode.files)}"')
+        return f'<li class="{cls} mode-note" {flags}>{_escape_html(text)}</li>'
+
+    @router.get("/api/stp-mode")
+    async def api_stp_mode() -> dict[str, Any]:
+        """Solution To Problem mode for the sidebar and the panel: on, its two
+        halves, whether the readvisor is in the project, whether a
+        `.stp.cosm` is."""
+        mode = prompt_mod.stp_mode(project_dir)
+        return {"on": mode.on, "skill": mode.skill, "readvisor": mode.readvisor,
+                "readvisor_present": mode.readvisor_present, "files": mode.files,
+                "skill_name": prompt_mod.STP_SKILL,
+                "readvisor_name": prompt_mod.STP_READVISOR}
 
     def _paradigm_list_html(refused: str | None = None) -> str:
         """The sidebar's paradigm list (0.8): one toggle per paradigm, up to
@@ -246,7 +290,8 @@ def build_router(ctx: AppContext) -> APIRouter:
         items = list_skills(project_dir / "rness")
         if not items:
             return HTMLResponse('<div class="empty-note">no skills in rness/skills/</div>')
-        return HTMLResponse('<ul class="skills">' + _skill_rows(items) + "</ul>")
+        return HTMLResponse('<ul class="skills">' + _skill_rows(items)
+                            + _stp_mode_note("skills") + "</ul>")
 
     def _schedule_skill_audit(name: str) -> bool:
         """Run the first-use audit off the request path. Claims the slot
@@ -354,7 +399,8 @@ def build_router(ctx: AppContext) -> APIRouter:
                 f'{remove_btn}'
                 f'</li>'
             )
-        return HTMLResponse('<ul class="roles">' + "".join(rows) + "</ul>")
+        return HTMLResponse('<ul class="roles">' + "".join(rows)
+                            + _stp_mode_note("roles") + "</ul>")
 
     @router.post("/api/roles/toggle", response_class=HTMLResponse)
     async def api_roles_toggle(request: Request) -> HTMLResponse:
