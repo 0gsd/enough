@@ -437,9 +437,10 @@ def test_manifests_become_reference_items():
     assert [count[("list", m)] for m in ("comprise", "cosm", "canon", "fabula")] == [4, 1, 5, 29]   # canon: fabula.state; fabula: the fabulap's two lists (0.7), ruling.is, ruling.relied-on, relied-on (0.8)
     assert [it["id"] for it in items if it["type"] == "minicosm"] == \
         ["R:minicosm/comprise", "R:minicosm/cosm", "R:minicosm/canon", "R:minicosm/fabula", "R:minicosm/doc",
-         "R:minicosm/ascribe", "R:minicosm/thym"]
+         "R:minicosm/ascribe", "R:minicosm/stp", "R:minicosm/thym"]
     assert [it["id"] for it in items if it["type"] == "minicosm" and it["core"]] == \
-        ["R:minicosm/cosm", "R:minicosm/canon", "R:minicosm/fabula", "R:minicosm/doc", "R:minicosm/thym"]
+        ["R:minicosm/cosm", "R:minicosm/canon", "R:minicosm/fabula", "R:minicosm/doc", "R:minicosm/stp",
+         "R:minicosm/thym"]
     assert by["R:minicosm/fabula"]["old"] == ["emf/1"] and "old" not in by["R:minicosm/canon"]
     assert by["R:module/cosm.D"]["provenance"]["sources"] == ["defaults/cosm/manifests/core.modules.cosm#modules.D"]
     checks = [it["id"].split("/", 1)[1] for it in items if it["type"] == "check"]
@@ -466,7 +467,7 @@ def test_manifests_become_reference_items():
     assert by["R:check/ref-unresolved"]["atem"] == "a reference that names nothing in the volume"
     assert by["R:check/ref-unresolved"]["selected_by"] == [f"R:minicosm/{m}" for m in ("comprise", "cosm", "canon",
                                                                                          "fabula", "doc", "ascribe",
-                                                                                         "thym")]
+                                                                                         "stp", "thym")]
     assert by["R:check/module-none"]["selected_by"] == ["R:minicosm/comprise"]
     assert by["R:check/atem-shape"]["severity"] == "error" and by["R:check/atem-shape"]["atem"] == "an item with no atem"
     # the fabula's lists and lenses take the text's lines (a text synced before 0.6 says emf: test_fabula's old shapes)

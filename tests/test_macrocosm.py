@@ -183,11 +183,11 @@ def test_registry_loads_the_shipped_manifests_in_order():
     """The five of 0.0.1 in registry order, then any other by name (spec 13.6): ascribe and thym joined in 0.5.0;
     emf became fabula in 0.6, in the same place."""
     reg = M.default_registry()
-    assert list(reg.manifests) == ["comprise", "cosm", "canon", "fabula", "doc", "ascribe", "thym"]
+    assert list(reg.manifests) == ["comprise", "cosm", "canon", "fabula", "doc", "ascribe", "stp", "thym"]
     assert reg.problems == []
     assert [(m.name, m.version) for m in reg.manifests.values()] == [("comprise", 1), ("cosm", 0), ("canon", 1),
                                                                       ("fabula", 1), ("doc", 1), ("ascribe", 1),
-                                                                      ("thym", 1)]
+                                                                      ("stp", 1), ("thym", 1)]
     assert M.default_registry() is reg
 
 
@@ -234,7 +234,7 @@ def test_load_manifest_refuses_what_is_not_one(tmp_path):
     assert isinstance(M.load_manifest(bad), M.Refusal)
     reg = M.Registry([tmp_path, MANIFESTS])
     assert len(reg.problems) == 2 and list(reg.manifests) == ["comprise", "cosm", "canon", "fabula", "doc", "ascribe",
-                                                              "thym"]
+                                                              "stp", "thym"]
 
 
 # ---------------------------------------------------------------------------
@@ -873,7 +873,7 @@ def test_the_grammar_version_set():
     reg = M.default_registry()
     assert reg.notes == [] and reg.problems == []
     carried = {m.name: str(m.data.get("macrocosm")) for m in reg.manifests.values() if "macrocosm" in m.data}
-    assert carried == {n: "0.9.3" for n in ("cosm", "canon", "fabula", "doc", "ascribe", "thym")}  # Comprise's has none
+    assert carried == {n: "0.9.3" for n in ("cosm", "canon", "fabula", "doc", "ascribe", "stp", "thym")}  # Comprise's has none
 
 
 @pytest.mark.parametrize("said", ["0.0.1", "0.0.2", "0.5.4"])

@@ -51,7 +51,7 @@ def _checks(rep: M.Report, check: str) -> list[M.Problem]:
 
 def test_the_registry_knows_five_built_ins_and_two_minicosms():
     reg = M.default_registry()
-    assert [m.name for m in reg.built_ins()] == ["cosm", "canon", "fabula", "doc", "thym"]
+    assert [m.name for m in reg.built_ins()] == ["cosm", "canon", "fabula", "doc", "stp", "thym"]
     assert [m.name for m in reg.minicosms()] == ["comprise", "ascribe"]
     assert all(m.core for m in reg.built_ins()) and not any(m.core for m in reg.minicosms())
     assert "core" not in reg.get("comprise").data and "core" not in reg.get("ascribe").data
@@ -82,7 +82,7 @@ def test_an_old_spelling_is_read_as_its_format():
 
 def test_known_lists_each_format_with_its_old_spellings():
     assert M.default_registry().known() == ("comprise/1, cosm/0, canon/1, fabula/1 (also emf/1), doc/1, ascribe/1, "
-                                            "thym/1")
+                                            "stp/1, thym/1")
 
 
 @pytest.mark.parametrize("said", [" emf/1 ", "emf/2", "emf/01", "fabula/2", "fabulan/1", "emf"])
@@ -115,7 +115,7 @@ def test_a_manifest_without_old_refuses_what_it_does_not_list(tmp_path):
 
 def test_registry_order_has_fabula_where_emf_was():
     assert M.REGISTRY_ORDER == ("comprise", "cosm", "canon", "fabula", "doc")
-    assert list(M.default_registry().manifests) == ["comprise", "cosm", "canon", "fabula", "doc", "ascribe", "thym"]
+    assert list(M.default_registry().manifests) == ["comprise", "cosm", "canon", "fabula", "doc", "ascribe", "stp", "thym"]
     assert not (MANIFESTS / "emf.manifest.cosm").exists()
 
 
@@ -429,7 +429,7 @@ def test_every_shipped_manifest_loads_and_carries_its_place():
     names = sorted(p.name for p in MANIFESTS.glob("*.cosm"))
     assert names == ["ascribe.manifest.cosm", "canon.manifest.cosm", "comprise.manifest.cosm", "comprise.moves.cosm",
                      "core.modules.cosm", "cosm.manifest.cosm", "doc.manifest.cosm", "fabula.manifest.cosm",
-                     "thym.manifest.cosm"]
+                     "stp.manifest.cosm", "thym.manifest.cosm"]
 
 
 def test_the_fabula_manifest():
@@ -760,7 +760,7 @@ def test_the_reference_built_from_the_draft_says_built_in_or_minicosm(tmp_path):
     formats = [n for n in nodes if n.get("type") == "minicosm"]
     assert [(n["id"].split("/")[1], n["core"]) for n in formats] == [
         ("comprise", False), ("cosm", True), ("canon", True), ("fabula", True), ("doc", True), ("ascribe", False),
-        ("thym", True)]
+        ("stp", True), ("thym", True)]
     assert by["R:minicosm/fabula"]["atem"] == ("one input decompiled, a text, a poem, a folder of code or a formal "
                                                "proof")                 # the fourth flavour, 0.9
     assert by["R:minicosm/fabula"]["old"] == ["emf/1"]

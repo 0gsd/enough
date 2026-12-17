@@ -1,0 +1,222 @@
+# STP 1 (Solution To Problem): a built-in of MacroCOSM's core. One problem carried from its map to its solution.
+#
+# What a program needs to know to read an stp volume: one file, declared oes: stp/1, named <slug>.stp.cosm, that points
+# at the problem's map (a .girraph beside it, which this format never changes) and at its library (a .SIPmath beside
+# it, derived from the estimates and never the source). The file holds the pipeline's stages in order: the map (a
+# header key), the options (module O), the quantities, estimates, links and passmarks (module E), the runs (module R),
+# and the decision (module S); the solution is the option a settled decision chose, written in the header, and the
+# stage then reads solved. Module D, the core's dialectic, is merged in by the reader (MacroCOSM OES 13.4, 18.6): each
+# estimate asked of a person may name the D:question it answers.
+#
+# The formulas (a quantity's formula, an option's sets, a passmark's test) are the core's formula grammar, shared
+# with the fabula (reference: enough/formula.py). The numbers are SIPmath 3.x through our own module (reference:
+# enough/sipmath.py). The reference reader and the own checks are enough/stp.py (python -m enough.stp lint); the
+# page a spec writer works from is docs/v094-stp-contract.md. Where this file and the reader disagree, the reader wins
+# and this file is corrected.
+#
+# Written in the COSM YAML subset: no anchors, no aliases, no tags, one document. Words that YAML 1.1 reads as
+# booleans (on, off, yes, no) are quoted.
+#
+# Copyright © 2026 Graham Smith. CC BY 4.0, with a patent promise under OWFa 1.0. See defaults/cosm/NOTICE.md.
+
+manifest: minicosm/0
+macrocosm: 0.9.3
+name: stp
+title: STP
+version: 1
+core: true                            # a built-in of MacroCOSM's core (MacroCOSM OES 13.3, 18.1)
+summary: "One problem carried from its map to its solution: the options through the map, the quantities and their ranges, the passmarks, the runs over shared trials, and the decision a person settles."
+spec: https://macro.cosmoes.org/      # MacroCOSM OES (bundled as docs/MACROCOSM_OES.md); the stp/1 section is 0.9.4's
+reference: [enough/stp.py, enough/formula.py, enough/sipmath.py]
+
+declaration:
+  key: oes
+  value: stp/1
+  absent: refuse                  # an stp volume without oes: stp/1 is refused
+  legacy: []
+  both: oes
+  unknown: refuse
+
+format:
+  extension: .cosm
+  syntax: the COSM YAML subset
+  forbidden: [anchors, aliases, tags, multiple documents]
+  booleans: ['true', 'false']
+  encoding: utf-8
+  byte-order-mark: tolerated
+  newlines: [lf, crlf]
+
+volume:
+  catalog: '<slug>.stp.cosm'
+  single-file: true
+  beside: '<slug>.girraph, the map (unchanged by this format); <slug>.SIPmath, the library (SIPmath 3.0 shape, derived from the estimates)'
+  round-trip: a file read and written back with nothing changed is the same bytes; an item changed is written again whole
+
+catalog:
+  keys: [oes, macrocosm, id, name, summary, sample, company, map, library, horizon, stage, solution, next-var, nodes]
+  required: [oes, id, name, map, stage]
+  id: stp/<slug>
+  sample: [true, false]                                  # true: a published sample, not a person's own problem
+  company-fields: [atom, holotype]                       # Comprise only: atom/<slug>, holotype/<slug>; absent in enough
+  map-fields: [path, issue, confirmed]                   # path beside this file; issue: the map's root issue (q1)
+  map-confirmed-fields: [at, by, sha256]                 # when the person confirmed the map, and its sha256 then
+  library-fields: [path, entity, trials]                 # entity: the SIPmath entity of every stream (0 is free for anyone)
+  library-trials-default: 1000
+  horizon-fields: [from, months]                         # from: YYYY-MM; months: a whole number
+  stage: [map, options, estimates, run, decision, solved]
+  solution: 'an O:option id: the chose of the settled decision, written when it is settled; absent before'
+  next-var: 'a whole number above every stream an estimate has ever held: the high-water mark, as a map''s next:'
+
+module-file:
+  shapes:
+    - {key: nodes, holds: 'a list of items, each a mapping with a string id'}
+  duplicate-id: load error, the first wins
+
+ids:
+  item-form: '<module>:<kind>/<slug>'
+  inside-own-volume: bare
+  map-node: 'map#<node id>: a node of the map the header names (map#p2); a field value, never a reference to an item'
+  company: 'ref:atom/<slug>//<id>: a figure of the company the header names; resolved by Comprise, its form checked here'
+
+paths:
+  form: '<module>/<kind>/<slug>#<field>'
+  levels: [module, kind, item, field]
+  segments:
+    module: '[OERS]'                      # the reader adds the core's D
+    kind: '[a-z][a-z0-9-]*'
+    slug: '[A-Za-z0-9](?:[A-Za-z0-9._@-]*[A-Za-z0-9_@-])?'
+    field: '[A-Za-z0-9][A-Za-z0-9_-]*(?:\.[A-Za-z0-9][A-Za-z0-9_-]*|\[[0-9]+\])*'
+  map:
+    - {path: '<module>', id: none}
+    - {path: '<module>/<kind>', id: none}
+    - {path: '<module>/<kind>/<slug>', id: '<module>:<kind>/<slug>'}
+    - {path: '<item path>#<field>', id: none}
+  qualified: 'oes:stp/<slug>/<path>'
+  qualified-database: the catalog id without stp/
+  case: kept and significant
+  refused: [a leading slash, a trailing slash, an empty segment, '.', '..', percent-encoding, a backslash, whitespace, a colon,
+            non-ASCII or control characters, a segment ending in a dot, a second '#', a kind the module does not declare,
+            more than three segments, 'a Windows reserved name as any segment, in any case, alone or before a dot (con, con.txt, prn, aux, nul, com0-9, lpt0-9)']
+
+envelope:
+  fields: [id, type, name, summary, status, visibility, provenance, pending, links, stance, says]
+  references: [links]
+  required: [id, type]                  # each kind names its own required fields below
+  status: [active, dormant, planned, retired]
+  visibility: [public, internal, restricted]
+  provenance:
+    fields: [mode, sources, confidence, state]
+    modes: [dialectic, net-scan, system-scan, integration, structured-intake, manual, derived, asserted, archetype,
+            catalogue, directory, accounting]
+    states: [known, pending, not-disclosed, stale]
+    state-default: known
+    confidence: a number from 0 to 1
+  stance: 'how the file knows a figure: observed (read from a company or a published source, and cited), given (the
+           person gave it), assumed (proposed and not yet accepted by the person; a run says how many it used),
+           derived (worked out by a formula from other quantities, the formula shown)'
+  says: one or two plain sentences a person reads beside the item
+  formula: 'a formula that parses whole in the core''s formula grammar, or the id of the item that gives it, or
+            {prose: "<a reading in words>"}; anything else is an error. A draw is a quantity with an estimate, never
+            a function'
+  open-question: '{pending: "<the question>"}'
+  sentinels: [none, self]
+  unknown-fields: allowed and kept
+
+links:
+  rels: [see, depends-on]
+
+closed-lists:
+  stance: [observed, given, assumed, derived]
+
+references:
+  forms:
+    - {form: bare, example: 'E:quantity/leavers', names: an item of the same volume}
+    - {form: typed-link, example: '{rel: see, to: O:option/change-nothing}', names: its to; rel from links.rels}
+    - {form: open-question, example: '{pending: "<question>"}', names: an answer still owed}
+  unresolved: error
+  map: 'map#<node id> in takes, leaves and answers: checked against the map by option-takes, not a reference'
+  company: 'ref:atom/<slug>//<id> in a quantity''s from.ref: its form checked by company-ref, resolved by Comprise'
+
+modules:
+  O:
+    name: Options
+    subtitle: What could be done, each a way through the map
+    kinds:
+      # takes: positions of the map (map#p2), one at most per issue; leaves: the issues it does not answer or the
+      # objections it leaves standing; sets: a formula that sets declared quantities under this option; baseline:
+      # true on the one option that changes nothing, which every file with options holds and none may drop.
+      option: {refs: [], checked: [baseline, takes, leaves, sets, stance],
+               required: [id, type, name, summary]}
+  E:
+    name: Estimates
+    subtitle: The quantities, what is known of each, how they move together, and what passing means
+    kinds:
+      # One of value, formula, from (with read or value) or an estimate gives a quantity its value under each option,
+      # or the option's sets does. unit: count is kept as computed and rounded on screen only. outcome: true asks a
+      # run for its range. answers: the open issue of the map (map#q2) the quantity's estimate answers.
+      quantity: {refs: [], checked: [symbol, unit, stance, value, formula, from, read, outcome, answers, says],
+                 required: [id, type, name, symbol]}
+      # A three-figure estimate: low, mid, high at the percentiles given (10, 50, 90 when absent), within floor and
+      # ceiling. From data: data (the observations) and terms (5 when absent). var: its stream, never reused. under:
+      # the option it holds for; absent, every option without an estimate of its own. given: {by, on}.
+      estimate: {refs: [of, under, question],
+                 checked: [var, low, mid, high, percentiles, floor, ceiling, data, terms, stance, given],
+                 required: [id, type, of, var, stance]}
+      # strength: weak, medium or strong (0.3, 0.5, 0.8), or a figure between 0 and 1; moves: together (absent) or apart.
+      link: {refs: [between], checked: [moves, strength, says], required: [id, type, between, strength],
+             closed: {moves: [together, apart]}}
+      # of: the quantity the passmark measures; test: one condition over declared symbols that reads it.
+      passmark: {refs: [of], checked: [test, says], required: [id, type, name, of, test]}
+  R:
+    name: Runs
+    subtitle: Every option over the same trials, and what came of each
+    kinds:
+      # read: {model, map, library, company, streams}: what the run pinned. results: one per option:
+      # {option, chances: {<passmark>: share}, ranges: {<quantity>: {p10, p50, p90, mean}},
+      #  moved-by: {<quantity>: [{quantity, pull}]}}. assumed: the assumed estimates it used.
+      run: {refs: [results.option, assumed], checked: [at, trials, same-trials, engine, read, assumed, results],
+            required: [id, type, at, trials, same-trials, read, results]}
+  S:
+    name: Solution
+    subtitle: What was decided, on which run, and the solution it settled
+    kinds:
+      # The fabula's decision (chose, over, because) with run, would-change [{quantity, says}] and review.
+      # settled: {by, at, proposal}: who settled it and when; proposal, in Comprise, the decision proposal it came
+      # from (Comprise's id, not resolved here). A settled decision's chose is the header's solution.
+      decision: {refs: [chose, over, run, would-change.quantity],
+                 checked: [because, would-change, review, by, 'on', settled],
+                 required: [id, type, chose, over, because, run, by, 'on']}
+
+checks:
+  load: [load]
+  envelope: [duplicate-id, id-grammar, id-module, type, type-prefix, identity-min, status, visibility, ref-grammar,
+             ref-unresolved, closed-list, pending-shape, catalog-key]
+  own: [header-shape, stage-agrees, symbol-unique, formula-names, sets-declared, one-source, no-cycle, derived-shown,
+        count-unrounded, figure-cited, company-ref, option-baseline, option-takes, map-confirmed, map-moved,
+        estimate-of, estimate-range, estimate-fits, stream-unique, link-shape, passmark-of, passmark-baseline,
+        run-pinned, run-same-trials, run-current, run-recomputes, library-derived, decision-shape, because-from-run,
+        would-change-quantity, would-change-moved, decision-current, solution-settled]
+                                                          # enough/stp.py (lint); a generic reader lists them as not
+                                                          # run. map-moved, option-takes' map half, run-current's
+                                                          # file half, run-recomputes and library-derived need the
+                                                          # map or the library at hand; without them they say so
+  severity: {map-moved: warning, run-current: warning, decision-current: warning, would-change-moved: warning,
+             count-unrounded: warning}
+
+open-questions:
+  form: '{pending: "<the question>"}'
+  field-path: keys joined by ".", list positions as [n]
+  on-the-whole-item: field path node
+
+renderers:
+  - id: options
+    makes: every option as one row, with the positions it takes
+    lens: {kind: table, columns: [id, name, baseline, takes, leaves]}
+  - id: model
+    makes: the quantities, their estimates and links, and the passmarks that read them
+    lens: {kind: mermaid, diagram: flowchart, include: [E], edges: [of, under, between], local: false}
+  - {id: text-tree, makes: the text tree, code: [python -m enough.macrocosm tree]}
+  - {id: lint, makes: the own checks, code: [python -m enough.stp lint]}
+
+extension:
+  status: not built
