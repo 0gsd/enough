@@ -12,6 +12,7 @@ import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 TOOL_INSTRUCTIONS = """\
 You have access to the following tools. To use a tool, emit exactly the XML
@@ -887,6 +888,105 @@ starts one). Before your first girraph here, call `harness_guide` with
 `<topic>girraphs</topic>`.
 """
 
+
+# ---------------------------------------------------------------------------
+# Solution To Problem mode (0.9.4, tracker `stp-mode`)
+#
+# The mode is on when the probability-manager readvisor and the
+# girraph-merirmaid skill are both on in a project: the owner's hint, no
+# switch of its own. In the mode the prompt carries the STP tools' block (the
+# chat one or the lean summary), the skill's Part 3 (a joint face in its
+# SKILL.md) and the readvisor's own two documents; out of it, none of them,
+# and the STP tools are neither documented nor run (`stp_tool_refusal`).
+# A project holding a `.stp.cosm` with the mode off carries two lines saying
+# so, in either profile, so the file is never a mystery to the model.
+# ---------------------------------------------------------------------------
+
+STP_READVISOR = "probability-manager"
+STP_SKILL = "girraph-merirmaid"
+#: The face block that carries the mode's part of a text.
+STP_FACE = f"{STP_SKILL} + readvisor: {STP_READVISOR}"
+
+#: The STP tools, lane ST's (enough/stp_tools.py). Import it from
+#: `enough/stp_tools.py` (`STP_TOOL_NAMES`) when the lanes meet.
+STP_TOOL_NAMES: tuple[str, ...] = (
+    "read_stp", "add_option", "update_option", "set_quantity", "set_estimate",
+    "link_quantities", "set_passmark", "run_stp", "record_decision",
+    "settle_decision", "remove_stp_item",
+)
+
+STP_TOOL_INSTRUCTIONS = """\
+## Solution To Problem
+
+Solution To Problem mode is on: the probability-manager readvisor and the
+girraph-merirmaid skill are both on. A problem is a `<slug>.stp.cosm` beside
+its map, `<slug>.girraph`. It moves through map, options, estimates, a run
+and a decision, and ends in a solution: the option a settled decision chose.
+Part 3 of the girraph-merirmaid skill says how each step goes. Change the
+file only through these tools, never with `write_file`; every tool takes the
+`.stp.cosm` `<path>` and answers with what the file's checks say.
+
+<tool name="read_stp">
+<path>plans/bakery.stp.cosm</path>
+</tool>
+
+<tool name="set_estimate">
+<path>plans/bakery.stp.cosm</path>
+<of>E:quantity/loaves-sold</of>
+<low>120</low>
+<mid>160</mid>
+<high>210</high>
+<stance>given</stance>
+</tool>
+
+- `read_stp`: the step it is on, its options, quantities, estimates (which
+  are assumed), passmarks, the last run, the decision, what is worth asking.
+- `add_option`, `update_option` (`<name>`, `<takes>` positions of the map,
+  `<leaves>`): "change nothing" is always one and cannot go.
+- `set_quantity` (`<name>`, `<symbol>`, `<unit>`, a `<value>` or a
+  `<formula>`).
+- `set_estimate` (`<of>`, `<low>` `<mid>` `<high>`, `<floor>` `<ceiling>`,
+  `<under>` an option, `<stance>` given or assumed; an assumed one says
+  what it rests on in `<says>`).
+- `link_quantities` (`<between>` two estimates, `<strength>` weak, medium
+  or strong, `<moves>` together or apart).
+- `set_passmark` (`<name>`, `<of>`, `<test>`, e.g. `leavers <= 30`).
+- `run_stp`: every option on the same trials; chances and ranges come back.
+- `record_decision` (`<chose>`, `<over>`, `<because>` in the person's own
+  words, `<run>`); `settle_decision` (`<id>`) only after the person
+  confirms it this turn: that writes the solution.
+- `remove_stp_item` (`<id>`, the person's own `<confirmed>yes</confirmed>`
+  this turn).
+
+The person gives the numbers and makes the decision. Write a figure you
+proposed as `assumed`, never as `given`, until the person accepts it; never
+say a chance without the passmark it is a chance of.
+"""
+
+STP_LEAN_INSTRUCTIONS = """\
+## Solution To Problem *(guide: stp)*
+
+Solution To Problem mode is on (the probability-manager readvisor and the
+girraph-merirmaid skill). A problem is a `<slug>.stp.cosm` beside its
+`.girraph` map: map, options, estimates, run, decision, solution. Before
+working on one, `read_file` Part 3 of `rness/skills/girraph-merirmaid/SKILL.md`.
+Change it only through `read_stp`, `add_option`, `update_option`,
+`set_quantity`, `set_estimate`, `link_quantities`, `set_passmark`, `run_stp`,
+`record_decision`, `settle_decision` (after the person confirms) and
+`remove_stp_item`, each with the file's `<path>`. The person gives the
+numbers and decides; your own figure is `assumed` until they accept it; a
+chance is always said with its passmark.
+"""
+
+#: ...and, with the mode off, for a project that holds a `.stp.cosm` anyway.
+STP_ABSENT_INSTRUCTIONS = """\
+## Solution To Problem files
+
+This project holds a `.stp.cosm` (a Solution To Problem file). `cosm_read`
+and `cosm_lint` read it; to work on it, the person turns on the
+probability-manager readvisor and the girraph-merirmaid skill in the sidebar.
+"""
+
 REVIEW_LEAN_INSTRUCTIONS = """\
 ## Review-mode highlights and selections *(guide: review)*
 
@@ -994,6 +1094,7 @@ def harness_guides() -> dict[str, str]:
         "canon": CANON_STORE_INSTRUCTIONS,
         "cloud": CLOUD_TOOL_INSTRUCTIONS,
         "twins": convert_instructions(),
+        "stp": STP_TOOL_INSTRUCTIONS,
     }
 
 
@@ -1021,11 +1122,14 @@ def _wiki_installed() -> bool:
 _GIRRAPH_SKIP = {"rness", ".git", "node_modules", ".venv", "__pycache__"}
 
 
-def _girraph_present(project_dir: Path, max_depth: int = 3) -> bool:
-    """Does the project hold a `.girraph` within `max_depth` folder levels?
-    The lean profile carries the girraph summary only then (or with the
-    `girraph-merirmaid` skill on): a map the user made in the UI is the one
-    thing a gate on the skill alone would miss."""
+#: The files a project-holds scan looks for: a girraph map and an STP problem.
+_PROJECT_KINDS = (".girraph", ".stp.cosm")
+
+
+def _project_holds(project_dir: Path, max_depth: int = 3) -> set[str]:
+    """Which of `_PROJECT_KINDS` the project holds within `max_depth` folder
+    levels (the scan stops once it has found them all)."""
+    found: set[str] = set()
     try:
         base = Path(project_dir)
         stack = [(base, 0)]
@@ -1037,11 +1141,76 @@ def _girraph_present(project_dir: Path, max_depth: int = 3) -> bool:
                         if depth < max_depth and entry.name not in _GIRRAPH_SKIP \
                                 and not entry.name.startswith("."):
                             stack.append((Path(entry.path), depth + 1))
-                    elif entry.name.endswith(".girraph"):
-                        return True
+                        continue
+                    for kind in _PROJECT_KINDS:
+                        if entry.name.endswith(kind):
+                            found.add(kind)
+                    if len(found) == len(_PROJECT_KINDS):
+                        return found
     except OSError:
-        return False
-    return False
+        return found
+    return found
+
+
+def _girraph_present(project_dir: Path, max_depth: int = 3) -> bool:
+    """Does the project hold a `.girraph` (or a `.stp.cosm`, which points at
+    one) within `max_depth` folder levels? The lean profile carries the
+    girraph summary only then (or with the `girraph-merirmaid` skill on): a
+    map the user made in the UI is the one thing a gate on the skill alone
+    would miss."""
+    return bool(_project_holds(project_dir, max_depth))
+
+
+def _stp_present(project_dir: Path, max_depth: int = 3) -> bool:
+    """Does the project hold a `.stp.cosm` within `max_depth` folder levels?"""
+    return ".stp.cosm" in _project_holds(project_dir, max_depth)
+
+
+class StpMode(NamedTuple):
+    """Solution To Problem mode in a project, and why: `on` is the skill and
+    the readvisor both on; `readvisor_present` says whether the readvisor is
+    in the project at all; `files` whether it holds a `.stp.cosm`."""
+    on: bool
+    skill: bool
+    readvisor: bool
+    readvisor_present: bool
+    files: bool
+
+
+def stp_mode(project_dir: Path, *, scan: bool = True) -> StpMode:
+    """The mode and its parts. `scan=False` skips the folder scan for
+    `.stp.cosm` files (`files` is then False)."""
+    rness = Path(project_dir) / "rness"
+    skill = _skill_enabled(rness, STP_SKILL)
+    readvisor = _readvisor_enabled(rness, STP_READVISOR)
+    try:
+        present = (_readvisors_dir(rness) / STP_READVISOR).is_dir()
+    except OSError:  # pragma: no cover
+        present = False
+    files = _stp_present(project_dir) if scan else False
+    return StpMode(skill and readvisor, skill, readvisor, present, files)
+
+
+def stp_mode_on(project_dir: Path) -> bool:
+    """Solution To Problem mode: the probability-manager readvisor and the
+    girraph-merirmaid skill both on in this project."""
+    return stp_mode(project_dir, scan=False).on
+
+
+def stp_tool_refusal(project_dir: Path, name: str) -> str | None:
+    """The sentence an STP tool answers with when the mode is off, or None
+    when it may run (or `name` is not an STP tool). The STP tools' runners
+    (or the dispatcher, before it looks a runner up) call it first: a tool
+    the prompt does not offer is not run either."""
+    if name not in STP_TOOL_NAMES:
+        return None
+    mode = stp_mode(project_dir, scan=False)
+    if mode.on:
+        return None
+    missing = [w for w, on in ((f"the {STP_READVISOR} readvisor", mode.readvisor),
+                               (f"the {STP_SKILL} skill", mode.skill)) if not on]
+    return (f"{name} works only in Solution To Problem mode: turn on "
+            + " and ".join(missing) + " in the sidebar.")
 
 
 def estimate_tokens(text: str) -> int:
@@ -1120,12 +1289,19 @@ def tool_instructions(project_dir: Path, *, pal: bool = False, lean: bool = Fals
     turn nothing at all."""
     rness = project_dir / "rness"
     parts = [LEAN_TOOLS_NOTE, TOOL_LEAN_INSTRUCTIONS] if lean else [TOOL_INSTRUCTIONS]
+    holds: set[str] | None = None
     if not lean:
         parts.append(GIRRAPH_TOOL_INSTRUCTIONS)
-    elif _skill_enabled(rness, "girraph-merirmaid") or _girraph_present(project_dir):
+    elif _skill_enabled(rness, "girraph-merirmaid") or (holds := _project_holds(project_dir)):
         parts.append(GIRRAPH_LEAN_INSTRUCTIONS)
     else:
         parts.append(GIRRAPH_ABSENT_LEAN_INSTRUCTIONS)
+    # Solution To Problem (0.9.4): the tools ride in the mode and only there;
+    # a `.stp.cosm` with the mode off gets the two lines that name it.
+    if stp_mode_on(project_dir):
+        parts.append(STP_LEAN_INSTRUCTIONS if lean else STP_TOOL_INSTRUCTIONS)
+    elif ".stp.cosm" in (holds if holds is not None else _project_holds(project_dir)):
+        parts.append(STP_ABSENT_INSTRUCTIONS)
     parts.append(REVIEW_LEAN_INSTRUCTIONS if lean else REVIEW_TOOL_INSTRUCTIONS)
     if _wiki_installed():
         parts.append(WIKI_LEAN_INSTRUCTIONS if lean else WIKI_TOOL_INSTRUCTIONS)
@@ -1427,6 +1603,12 @@ def _load_skills(rness: Path, *, lean: bool = False) -> str:
             parts.append(f"- **{name}** — a skill, not a tool: `read_file` "
                          f"`rness/skills/{name}/SKILL.md` first. {_skill_gist(text)}")
         elif text:
+            # 0.9.4: a skill's body keeps or drops its faces as a paradigm's
+            # does, so a part that rides only with a readvisor on (the
+            # girraph-merirmaid skill's Solution To Problem part) costs a
+            # project without that readvisor nothing.
+            text = apply_faces(text, lambda s: _skill_enabled(rness, s),
+                               lambda r: _readvisor_enabled(rness, r))
             root = f"rness/skills/{name}/"
             parts.append(f"## {name}\n\n{_skill_root_note(root)}\n\n{text}")
     for flat in sorted(skills_dir.glob("*.md")):
@@ -1521,6 +1703,14 @@ def _read_disabled_roles(rness: Path) -> set[str]:
     except OSError:
         return set()
     return {ln.strip() for ln in text.splitlines() if ln.strip() and not ln.startswith("#")}
+
+
+def _readvisor_enabled(rness: Path, name: str) -> bool:
+    """Is readvisor `name` present in this project and switched on?"""
+    try:
+        return (_readvisors_dir(rness) / name).is_dir() and name not in _read_disabled_roles(rness)
+    except OSError:  # pragma: no cover — an unreadable readvisors dir
+        return False
 
 
 def list_roles(rness: Path) -> list[tuple[str, bool, str]]:
@@ -2306,14 +2496,50 @@ def ensure_multipurpose_file(rness: Path) -> None:
 # `<!-- face: both -->` and `<!-- face: none -->` blocks; where it does not,
 # enough writes them. The hook runs before the lean cut, so a face above the
 # cut rides in both profiles.
+#
+# 0.9.4: a face may name a readvisor as well as a skill, joined by `+`:
+#
+#     <!-- face: girraph-merirmaid + readvisor: probability-manager -->
+#
+# Such a face (a "joint" face: more than one name, or any readvisor) rides
+# only when every name in it is on, and takes no part in the both/none lines,
+# which are about skills that compete. Skills' own SKILL.md bodies read faces
+# too (`_load_skills`), so a skill can carry a part that rides only with a
+# readvisor: that is how Solution To Problem mode reaches the prompt.
 # ---------------------------------------------------------------------------
 
+_FACE_TERM = r"(?:readvisor:\s*)?[A-Za-z0-9_.-]+"
 _FACE_RE = re.compile(
-    r"<!--\s*face:\s*([A-Za-z0-9_.-]+)\s*-->[ \t]*\n?(.*?)<!--\s*/face\s*-->[ \t]*\n?",
+    rf"<!--\s*face:\s*({_FACE_TERM}(?:\s*\+\s*{_FACE_TERM})*)\s*-->[ \t]*\n?(.*?)<!--\s*/face\s*-->[ \t]*\n?",
     re.S,
 )
 _FACE_BOTH = "both"
 _FACE_NONE = "none"
+
+
+def face_terms(spec: str) -> list[tuple[str, str]]:
+    """A face's names as `(kind, name)` pairs, kind `skill` or `readvisor`:
+    `"a + readvisor: b"` → `[("skill", "a"), ("readvisor", "b")]`."""
+    out: list[tuple[str, str]] = []
+    for part in spec.split("+"):
+        part = part.strip()
+        if part.startswith("readvisor:"):
+            out.append(("readvisor", part.split(":", 1)[1].strip()))
+        elif part:
+            out.append(("skill", part))
+    return out
+
+
+def face_is_joint(spec: str) -> bool:
+    """A face that names more than one thing, or a readvisor: kept only when
+    all of it is on, and never one of the both/none faces."""
+    terms = face_terms(spec)
+    return len(terms) != 1 or terms[0][0] != "skill"
+
+
+def _face_holds(spec: str, enabled, readvisor_on) -> bool:
+    return all(enabled(n) if kind == "skill" else readvisor_on(n)
+               for kind, n in face_terms(spec))
 
 
 def _face_default_both(on: list[str]) -> str:
@@ -2330,15 +2556,20 @@ def _face_default_none(skills: list[str]) -> str:
             "on in the sidebar's **active skills**.\n")
 
 
-def apply_faces(body: str, enabled) -> str:
-    """Keep or drop the face blocks of a paradigm's `body`; `enabled(skill)`
-    says whether a skill is on. A body without face blocks comes back
-    unchanged."""
+def apply_faces(body: str, enabled, readvisor_on=None) -> str:
+    """Keep or drop the face blocks of a paradigm's (or a skill's) `body`;
+    `enabled(skill)` says whether a skill is on, `readvisor_on(name)` whether
+    a readvisor is (none is, when it is not given). A body without face
+    blocks comes back unchanged."""
     blocks = list(_FACE_RE.finditer(body))
     if not blocks:
         return body
+    if readvisor_on is None:
+        def readvisor_on(_name: str) -> bool:
+            return False
     skills = _dedupe([m.group(1) for m in blocks
-                      if m.group(1) not in (_FACE_BOTH, _FACE_NONE)])
+                      if m.group(1) not in (_FACE_BOTH, _FACE_NONE)
+                      and not face_is_joint(m.group(1))])
     on = [s for s in skills if enabled(s)]
     named = {m.group(1) for m in blocks}
     generated = ""
@@ -2354,6 +2585,8 @@ def apply_faces(body: str, enabled) -> str:
             keep = len(on) >= 2
         elif name == _FACE_NONE:
             keep = not on
+        elif face_is_joint(name):
+            keep = _face_holds(name, enabled, readvisor_on)
         else:
             keep = name in on
         out = content if keep else ""
@@ -2378,7 +2611,8 @@ def _paradigm_body(rness: Path, text: str) -> str:
     """A paradigm's (or metaparadigm's) body as the prompt carries it: front
     matter stripped, faces kept or dropped by the skills that are on."""
     _meta, body = _parse_paradigm_frontmatter(text)
-    return apply_faces(body.strip(), lambda s: _skill_enabled(rness, s)).strip()
+    return apply_faces(body.strip(), lambda s: _skill_enabled(rness, s),
+                       lambda r: _readvisor_enabled(rness, r)).strip()
 
 
 def _load_text_at(rness: Path, rel_path: str, *, lean: bool) -> str:
