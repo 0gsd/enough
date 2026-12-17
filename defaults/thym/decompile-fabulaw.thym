@@ -1,0 +1,90 @@
+thym 1
+
+-- The fabulaw of one canon text, built in stages. A host runs the programs of this file in the order they are
+-- written, as one job: each lands the fabulaw so far, and a job that stops takes up again after the last one that
+-- landed. supply-the-defaults runs only when the person asks for a world that can run (supply: defaults). A derive
+-- never invents law: where the canon gives nothing, the fabulaw shows a gap.
+
+program survey-the-canon
+  why: the canon's sections and their lines are found by rule, before any model reads a line.
+  must: the text is read as it was given; every later stage cites the lines of one of these parts.
+
+  takes t: text, h: fabula
+  gives f: fabula
+
+  give survey t as law with h                      -- source.texts, a part for every section, with its lines
+end
+
+program cast-the-continuity
+  why: each part is read for who can act and be bound, where and when laws apply, the things and the numbers the
+       continuity keeps, and the words it uses in its own sense.
+  must: every item cites lines of the part it was read from; what a part does not say is left pending.
+
+  takes t: text, f: fabula
+  gives g: fabula
+
+  give construe t as cast with f                   -- terms, parties, reaches, things, quantities
+end
+
+program read-the-laws
+  why: each part is read, with the cast, for what a party can do, the procedures and their steps, and the laws.
+  must: every law cites the lines it rests on; a duty whose breach the canon does not say has its breach pending.
+
+  takes t: text, f: fabula
+  gives g: fabula
+
+  give derive t as law with f                      -- acts, procedures and steps, laws with their lines
+end
+
+program rank-the-laws
+  why: the laws are set in ranks, a lower number prevailing, and each exception names the law that makes it.
+
+  takes t: text, f: fabula
+  gives g: fabula
+
+  give construe t as rank with f                   -- the ranks, each law's rank, the unless links
+end
+
+program close-the-laws
+  why: every party that acts names the law that holds when no other law speaks, and what the canon leaves unsaid
+       becomes a gap.
+  decided 2026-12-16: rule finds them and a model words them; a residual law the canon does not give is a gap.
+
+  takes t: text, f: fabula
+  gives g: fabula
+
+  give construe t as closure with f                -- residual laws, and gaps from every pending field and act
+end
+
+program collide-the-laws
+  why: two laws that share what they are about, read or write may collide; rule proposes the pairs and a model
+       judges each.
+
+  takes t: text, f: fabula
+  gives g: fabula
+
+  give construe t as collide with f                -- conflicts, each settled or asked
+end
+
+program supply-the-defaults
+  why: a world that has to run needs every gap closed, so a default is supplied for each open gap, marked.
+  must: run only when the person asks for supply: defaults; every supplied law is assumed and names its gap.
+  decided 2026-12-16: a fabulaw may hold supplied laws, marked, and only when the person asks for them.
+
+  takes t: text, f: fabula
+  gives g: fabula
+
+  give construe t as supply with f                 -- one supplied law for each open gap
+end
+
+program raise-the-questions
+  why: every open gap and every conflict nothing settles becomes a question for the owner of the continuity.
+  decided 2026-12-16: the answers come back in a session, settle; nothing waits inside a run.
+
+  takes f: fabula
+  gives g: fabula
+  keeps fabula-checks
+
+  let asked = question f
+  give gather asked with f
+end

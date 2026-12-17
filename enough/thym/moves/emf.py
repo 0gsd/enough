@@ -162,7 +162,10 @@ def _with_covers(cat: dict, story: Value) -> dict:
 def derive(ctx: Any, story: Value, **mods: Any) -> Request:
     """A text decompiled into its fabula (THYM.md 6.3), by Canon's derivation over the coprocessor. A text read `as
     code` and a folder folded are the fabulac's (`code.py`, THYM 20.6)."""
-    branch = _code.derive_branch(ctx, story, mods)
+    from enough.thym.moves import law as _law                # derive t as law with f: the fabulaw's (0.9.4)
+    branch = _law.derive_branch(ctx, story, mods)
+    if branch is None:
+        branch = _code.derive_branch(ctx, story, mods)
     if branch is None:
         branch = _verse.derive_branch(ctx, story, mods)     # derive poem as verse with f (THYM 20.9)
     if branch is not None:

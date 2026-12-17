@@ -558,6 +558,9 @@ def construe(ctx: Any, poem: Value, **mods: Any) -> Request | Value:
     if axis in ("comments", "fit", "yield", "stages"):          # a proof's axes, of a fabulam (Thym 20.13)
         from enough.thym.moves import proof
         return proof.construe(ctx, poem, **mods)
+    if axis in ("cast", "rank", "closure", "collide", "supply"):  # a fabulaw's stages (0.9.4)
+        from enough.thym.moves import law
+        return law.construe(ctx, poem, **mods)
     if isinstance(axis, list) or axis is None:
         raise MoveError("construe names one axis: construe poem as figure with f")
     if axis not in CONSTRUE_AS:

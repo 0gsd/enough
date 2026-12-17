@@ -1147,6 +1147,51 @@ Your readvisor offers the three, and you choose.
 
 **Limits, in this edition.** Lean 4 only. The Lean is read by rule, as text: names are matched by their spelling, so now and then a link between two declarations may be missing, or point at the wrong one of two that share a name, and the fabulam says it was read that way. Where a file in a folder leans on a declaration in another of its files, the fabulam also says how the name was **linked**: *full*, when the file writes the whole name; *last*, when it writes only the end and a `namespace` or an `open` supplies the rest; or *several*, when the name could be more than one declaration. Nothing is built or run. Up to sixty files and twelve thousand lines under one head fabulam; past that the build is refused before it starts, with a sentence.
 
+### 12.12 A canon's fabulaw, and its rulebook
+
+A **fabulaw** is the fabula of a continuity's laws: a bounded world, such as a fictional setting, a game, a ruleset or an institution, taken apart into every law that can bear on someone in it. It's the fifth flavour of a fabula, beside the fabulan, the fabulap, the fabulac and the fabulam. The texts it's taken from are its **canon**. From a fabulaw enough compiles a **rulebook** by rule: the law for reading top to bottom, whole or for one party.
+
+What it's for: asking what binds a character, a player or a member in a situation, and getting a whole answer, with each law's exceptions, what follows a breach, and the lines of the canon it came from. A fabulaw can also be the contract a game or a simulation is built to, and taking a canon apart as law shows where it is silent and where it contradicts itself.
+
+**A reading, never legal advice.** A fabulaw and its rulebook are a reading of a canon. They have no legal force and give no legal advice, and every rulebook says so in its first line.
+
+**What it holds.** Nine kinds of item, each with its lines in the canon:
+
+- **law** — one law, with its **force**: *must* or *must-not* (a duty), *should* or *should-not* (manners: nothing follows a breach but its own cost), *may* (a liberty), *can* (a power to change something), *cannot*, *counts-as* (a definition) or *holds* (how the world is; every equation is a law that holds). A law also says whom it binds, where and when it applies, what it reads and writes, its exceptions, and what follows a breach.
+- **rank** — a level of authority. A law of a lower-numbered rank prevails.
+- **party** — who can act or be bound: a person, a machine, a body, or a part that someone plays.
+- **reach** — where or when a law applies: a place, a time, a phase, a state or a company. A law of a city holds in its alleys.
+- **quantity** — a number the continuity keeps, with where it starts.
+- **act** — something a party can do.
+- **procedure** — an ordered run of steps, each step with who takes it.
+- **gap** — what the canon leaves unsaid.
+- **conflict** — where two laws, or two passages that state one law, collide.
+
+**Closure.** Every party that acts names its **residual law**: the law that holds for it when no other law speaks. That's what makes the answer to "what bears on this party, here?" whole. When the canon gives no residual law for a party, the fabulaw shows that as a gap.
+
+**Gaps, and supplied laws.** A fabulaw never fills a silence quietly. Where the canon doesn't say something, the field says so and a gap is written, with the laws near it and the residual law it falls to meanwhile. A world that has to run needs its gaps closed, so when you ask for it, and only then, enough writes a **supplied law** for each open gap: a default, marked *assumed*, that names the gap it closes. The rulebook prints **SUPPLIED** on every one.
+
+**Rulings.** The owner of a continuity answers its questions in a **session**, and each answer is written in as a law that stands as the canon does; the rulebook prints **RULED** on it and lists the session's answers. A ruling can open a gap of its own, and that's said too.
+
+**The staged derive.** A fabulaw is taken from one canon text in stages, as a fabulam is from a proof (section 12.11). Each stage is a program of the shipped Thym file `decompile-fabulaw` (section 13.4), and after each one the fabulaw so far is written beside the text, as `<name>.fabulaw.cosm`:
+
+1. **survey**, by rules: the text's sections and their lines. A heading is a line in capitals, or a markdown heading, standing alone; a long section is cut at its blank lines.
+2. **cast**, which asks the model, one section at a time: the continuity's own words, its parties, reaches, things and quantities.
+3. **laws**, which asks the model, one section at a time: the acts, the procedures and their steps, and the laws.
+4. **rank**, which asks the model once: the ranks, each law's rank, and which law makes an exception to which.
+5. **closure**: rules find every party that acts with no residual law, every field the canon left unsaid and every act no law names, and the model words each residual law, or says the canon gives none, and words each gap.
+6. **collide**: rules propose the pairs of laws that share what they're about, read or write, and the model judges each pair. A conflict nothing in the canon settles stays unsettled.
+7. **supply**, which asks the model one gap at a time, and runs only when you ask for defaults.
+8. **ask**, by rules: a question for every open gap and every unsettled conflict, for the continuity's owner to answer in a session (section 13.7).
+
+**Nothing invented.** Everything the model gives cites lines of the section it was shown, and an answer that cites lines it wasn't shown is refused and asked again. A name the build doesn't hold is dropped, never guessed. The model never settles a conflict by ruling: only the owner rules.
+
+**Running it.** In this edition the derive runs from the command line, in the folder that holds the canon: `python -m enough.fabulaw_job rules.txt`. `--rules` runs the survey alone, with no model; `--supply defaults` asks for the supplied laws; `--bounds` takes one sentence saying what's inside the continuity. A build that stops takes up again after the last stage that landed, and a canon that has changed since its survey is built again from the survey. The result lists what the fabulaw's own checks find, so you see where the canon is silent.
+
+**The rulebook and bearing.** `python -m enough.fabulaw rulebook <name>.fabulaw.cosm` compiles the rulebook, and `--for` a party gives that party's. `bearing` lists the laws that bear on a party, ranked, with its residual law last. With the macrocosm-oes skill on (section 20.5), your readvisor's `fabulaw` tool does the same, and checks a fabulaw.
+
+**Limits, in this edition.** One canon text a build. A canon of several texts, or one far longer than a few thousand lines, would want a head fabulaw with parts, which isn't made yet. Worked cases aren't derived yet; a fabulaw's cases are written by hand.
+
 ---
 
 ## 13. MacroCOSM OES

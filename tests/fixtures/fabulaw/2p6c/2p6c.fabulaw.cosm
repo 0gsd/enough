@@ -1,0 +1,2440 @@
+# A fabulaw: the 2P6C ruleset enumerated as the laws that govern one match.
+# Trial of draft 1 of the fabulaw schema (enough-dev docs/v094-fabulaw-design.md). Flavour `fabulaw` is proposed
+# for MacroCOSM 0.9.4; a reader of 0.9.3 refuses it. How to read it: FABULAW.md, beside this file.
+oes: fabula/1
+flavour: fabulaw
+id: fabula/2p6c
+name: '"2P6C"'
+continuity:
+  bounds: One match of "2P6C" in one playing space, from the first step of configuration until the winner is decided.
+  clock: {unit: decision, says: The continuity moves one decision at a time; an act is one decision by every player.}
+source:
+  kind: canon
+  obtained: own
+  texts:
+  - {path: 2p6c.txt, sha256: 06dd7b72639758b07bab27a4217c21156d6bd9307f958dd28179e2919d3ffbe2, size: 6118, origin: 'https://0g.software/2p6c',
+    read: 'the page''s text, as fetched on 2026-12-16'}
+derived: {at: '2026-12-17T02:18:53Z', by: person, model: anthropic/claude-fable-5-2, route: cloud, provider: anthropic,
+  mode: model, completeness: full, chunks: 1}
+closure: ['C:law/only-two-decisions', 'C:law/what-the-rules-leave']
+counts: {ranks: 4, parties: 8, reaches: 7, things: 10, quantities: 15, acts: 19, procedures: 6, steps: 24, laws: 45,
+  residual: 2, supplied: 0, ruled: 0, cases: 11, gaps: 11, open-gaps: 11, conflicts: 1, open-conflicts: 1, questions: 6,
+  open-questions: 6}
+atem: {line: 'Players take turns recycling a card or placing one by chaining or stacking under sign and colour rules,
+    every stack and chain must spell an agreed word, and at the end each word scores by the sign of its majority.',
+  focus: 'What a player may do with a card, what the table must agree, and how words are scored.', push: Agree the
+    words first; then every placement either keeps the limitations or can be challenged away., pull: 'The rules
+    lean on consensus and leave eleven situations unsettled, the shape of a chain and the way to win among them.'}
+nodes:
+- id: L:term/polarity
+  type: term
+  name: polarity
+  summary: The word "polarity" as this continuity uses it.
+  feed: {word: polarity, pos: noun, origin: feed}
+  sense: One of the two signs a card carries, + or -.
+  span: {lines: '5'}
+  provenance: {mode: derived, sources: [2p6c.txt#L5], confidence: 0.9, state: known}
+- id: L:term/patch
+  type: term
+  name: patch
+  summary: The word "patch" as this continuity uses it.
+  feed: {word: patch, pos: noun, origin: feed}
+  sense: 'A pile of cards with a place of its own beside the board: the deal patch or the draw patch.'
+  span: {lines: 21-25}
+  provenance: {mode: derived, sources: [2p6c.txt#L21-L25], confidence: 0.9, state: known}
+- id: L:term/act
+  type: term
+  name: act
+  summary: The word "act" as this continuity uses it.
+  feed: {word: act, pos: noun, origin: feed}
+  sense: One round of a match, in which every player makes one decision.
+  span: {lines: '33'}
+  provenance: {mode: derived, sources: [2p6c.txt#L33], confidence: 0.9, state: known}
+- id: L:term/decision
+  type: term
+  name: decision
+  summary: The word "decision" as this continuity uses it.
+  feed: {word: decision, pos: noun, origin: feed}
+  sense: 'A player''s one move in an act: to recycle a card or to play a card.'
+  span: {lines: '33'}
+  provenance: {mode: derived, sources: [2p6c.txt#L33], confidence: 0.9, state: known}
+- id: L:term/recycle
+  type: term
+  name: recycle
+  summary: The word "recycle" as this continuity uses it.
+  feed: {word: recycle, pos: verb, origin: feed}
+  sense: To put one of one's cards face up at the bottom of the draw patch and take the top card.
+  span: {lines: '35'}
+  provenance: {mode: derived, sources: [2p6c.txt#L35], confidence: 0.9, state: known}
+- id: L:term/chaining
+  type: term
+  name: chaining
+  summary: The word "chaining" as this continuity uses it.
+  feed: {word: chaining, pos: verb, origin: feed}
+  sense: Placing a card on an empty cell above an occupied cell.
+  span: {lines: '61'}
+  provenance: {mode: derived, sources: [2p6c.txt#L61], confidence: 0.9, state: known}
+- id: L:term/stacking
+  type: term
+  name: stacking
+  summary: The word "stacking" as this continuity uses it.
+  feed: {word: stacking, pos: verb, origin: feed}
+  sense: Placing a card on top of an occupied cell.
+  span: {lines: '61'}
+  provenance: {mode: derived, sources: [2p6c.txt#L61], confidence: 0.9, state: known}
+- id: L:term/stackword
+  type: term
+  name: stackword
+  summary: The word "stackword" as this continuity uses it.
+  feed: {pending: not in FEED}
+  sense: The allowed word a stack forms.
+  span: {lines: '67'}
+  provenance: {mode: derived, sources: [2p6c.txt#L67], confidence: 0.9, state: known}
+- id: L:term/chainword
+  type: term
+  name: chainword
+  summary: The word "chainword" as this continuity uses it.
+  feed: {pending: not in FEED}
+  sense: The allowed word a chain forms.
+  span: {lines: '67'}
+  provenance: {mode: derived, sources: [2p6c.txt#L67], confidence: 0.9, state: known}
+- id: L:term/primary-letter
+  type: term
+  name: primary letter
+  summary: The word "primary letter" as this continuity uses it.
+  feed: {pending: not in FEED}
+  sense: The letter in the upper left of a card.
+  span: {lines: '73'}
+  provenance: {mode: derived, sources: [2p6c.txt#L73], confidence: 0.9, state: known}
+- id: L:term/literal-substitution
+  type: term
+  name: literal substitution
+  summary: The word "literal substitution" as this continuity uses it.
+  feed: {pending: not in FEED}
+  sense: 'Reading a card as another letter that its face allows: any letter for ?, D or O, U or V.'
+  span: {lines: 73-75}
+  provenance: {mode: derived, sources: [2p6c.txt#L73-L75], confidence: 0.9, state: known}
+- id: L:term/peasick-sea
+  type: term
+  name: Peasick Sea
+  summary: The word "Peasick Sea" as this continuity uses it.
+  feed: {pending: not in FEED}
+  sense: The state of the board when every cell has three cards on it.
+  span: {lines: '85'}
+  provenance: {mode: derived, sources: [2p6c.txt#L85], confidence: 0.9, state: known}
+- id: L:term/plus-word
+  type: term
+  name: +word
+  summary: The word "+word" as this continuity uses it.
+  feed: {pending: not in FEED}
+  sense: A word with more + cards than - cards.
+  span: {lines: '97'}
+  provenance: {mode: derived, sources: [2p6c.txt#L97], confidence: 0.9, state: known}
+- id: L:term/minus-word
+  type: term
+  name: -word
+  summary: The word "-word" as this continuity uses it.
+  feed: {pending: not in FEED}
+  sense: A word with more - cards than + cards.
+  span: {lines: '97'}
+  provenance: {mode: derived, sources: [2p6c.txt#L97], confidence: 0.9, state: known}
+- id: L:term/equal-word
+  type: term
+  name: =word
+  summary: The word "=word" as this continuity uses it.
+  feed: {pending: not in FEED}
+  sense: A word with as many + cards as - cards.
+  span: {lines: '97'}
+  provenance: {mode: derived, sources: [2p6c.txt#L97], confidence: 0.9, state: known}
+- id: L:term/tp
+  type: term
+  name: TP
+  summary: The letters TP name the lower right number of a card; the rules never say what they stand for.
+  feed: {pending: not in FEED}
+  sense: The number in the lower right of a card, used to score a +word.
+  span: {lines: '99'}
+  provenance: {mode: derived, sources: [2p6c.txt#L99], confidence: 0.9, state: known}
+- id: L:term/rp
+  type: term
+  name: RP
+  summary: The letters RP name the bottom left number of a card; the rules never say what they stand for.
+  feed: {pending: not in FEED}
+  sense: The number in the bottom left of a card, used to score a -word.
+  span: {lines: '99'}
+  provenance: {mode: derived, sources: [2p6c.txt#L99], confidence: 0.9, state: known}
+- id: L:term/word-accountability
+  type: term
+  name: word accountability
+  summary: The word "word accountability" as this continuity uses it.
+  feed: {pending: not in FEED}
+  sense: How the table will settle, at scoring, whether a word is allowed.
+  span: {lines: '43'}
+  provenance: {mode: derived, sources: [2p6c.txt#L43], confidence: 0.9, state: known}
+- id: L:term/performative-delay
+  type: term
+  name: performative delay
+  summary: The word "performative delay" as this continuity uses it.
+  feed: {pending: not in FEED}
+  sense: A wait put on for show before a decision.
+  span: {lines: '45'}
+  provenance: {mode: derived, sources: [2p6c.txt#L45], confidence: 0.9, state: known}
+- id: E:work/2p6c
+  type: work
+  name: '"2P6C"'
+  summary: The game these rules govern, named for its two polarities and six colours.
+  span: {lines: 1-5}
+  provenance: {mode: derived, sources: [2p6c.txt#L1-L5], confidence: 0.9, state: known}
+- id: E:work/official-word-list
+  type: work
+  name: an official word list
+  summary: Whichever word list the table agreed to treat as official before play, if it agreed to one.
+  span: {lines: 51-55}
+  provenance: {mode: derived, sources: [2p6c.txt#L51-L55], confidence: 0.9, state: known}
+- id: K:concept/consensus
+  type: concept
+  name: consensus
+  summary: Agreement of everyone it concerns, the way the table settles what the rules leave to it.
+  span: {lines: 43-55}
+  provenance: {mode: derived, sources: [2p6c.txt#L43-L55], confidence: 0.9, state: known}
+- id: K:concept/allowed-word
+  type: concept
+  name: an allowed word
+  summary: A whole, correctly spelled word that the table agreed before play to allow.
+  defined-by: C:law/allowed-words-agreed
+  span: {lines: '49'}
+  provenance: {mode: derived, sources: [2p6c.txt#L49, 2p6c.txt#L79], confidence: 0.9, state: known}
+- id: K:concept/credit
+  type: concept
+  name: credit
+  summary: A player's title to a word on the board at the end, from the decisions made during play.
+  span: {lines: '95'}
+  provenance: {mode: derived, sources: [2p6c.txt#L95], confidence: 0.9, state: known}
+- id: N:aim/most-points
+  type: aim
+  name: Score the most points
+  summary: A match of 2P6C is played to arrange words on the board and score the most points.
+  stance: observed
+  measure: A player's total words and scores at the end, set against the other players'.
+  roles: {for: 'N:audience/players'}
+  span: {lines: '5'}
+  provenance: {mode: derived, sources: [2p6c.txt#L5], confidence: 0.9, state: known}
+- id: N:audience/players
+  type: audience
+  name: One or more players
+  summary: The rules are written for one or more players at one board.
+  stance: observed
+  who: One player or more.
+  needs: A deck for every one or two of them, a playing space and a board.
+  span: {lines: '5'}
+  provenance: {mode: derived, sources: [2p6c.txt#L5], confidence: 0.9, state: known}
+- id: N:decision/any-order
+  type: decision
+  name: Letters need not stand in order
+  summary: The rules chose that a word's letters need not be in the right order on the board.
+  stance: observed
+  chose: A stack or a chain forms a word whatever the order of its letters on the board.
+  over:
+  - option: letters read in order along the board
+    because: {pending: 'Why were unordered letters chosen?'}
+  span: {lines: '67'}
+  provenance: {mode: derived, sources: [2p6c.txt#L67], confidence: 0.9, state: known}
+- id: N:exclusion/no-word-list-of-its-own
+  type: exclusion
+  name: The rules name no word list
+  summary: The rules leave out any word list of their own and leave the allowed words to the table.
+  stance: observed
+  horizon: never
+  because: Which words are allowed is agreed by consensus before play.
+  span: {lines: '49'}
+  provenance: {mode: derived, sources: [2p6c.txt#L49], confidence: 0.9, state: known}
+- id: C:part/overview
+  type: part
+  name: OVERVIEW
+  summary: The section of the rules headed OVERVIEW.
+  stance: observed
+  division: section
+  number: 1
+  heading: OVERVIEW
+  span: {lines: 3-5}
+  provenance: {mode: derived, sources: [2p6c.txt#L3-L5], confidence: 0.9, state: known}
+- id: C:part/requirements
+  type: part
+  name: REQUIREMENTS
+  summary: The section of the rules headed REQUIREMENTS.
+  stance: observed
+  division: section
+  number: 2
+  heading: REQUIREMENTS
+  span: {lines: 7-11}
+  provenance: {mode: derived, sources: [2p6c.txt#L7-L11], confidence: 0.9, state: known}
+- id: C:part/configuration
+  type: part
+  name: CONFIGURATION
+  summary: The section of the rules headed CONFIGURATION.
+  stance: observed
+  division: section
+  number: 3
+  heading: CONFIGURATION
+  span: {lines: 13-29}
+  provenance: {mode: derived, sources: [2p6c.txt#L13-L29], confidence: 0.9, state: known}
+- id: C:part/procedures
+  type: part
+  name: PROCEDURES
+  summary: The section of the rules headed PROCEDURES.
+  stance: observed
+  division: section
+  number: 4
+  heading: PROCEDURES
+  span: {lines: 31-37}
+  provenance: {mode: derived, sources: [2p6c.txt#L31-L37], confidence: 0.9, state: known}
+- id: C:part/interactions
+  type: part
+  name: INTERACTIONS
+  summary: The section of the rules headed INTERACTIONS.
+  stance: observed
+  division: section
+  number: 5
+  heading: INTERACTIONS
+  span: {lines: 39-57}
+  provenance: {mode: derived, sources: [2p6c.txt#L39-L57], confidence: 0.9, state: known}
+- id: C:part/limitations
+  type: part
+  name: LIMITATIONS
+  summary: The section of the rules headed LIMITATIONS.
+  stance: observed
+  division: section
+  number: 6
+  heading: LIMITATIONS
+  span: {lines: 59-81}
+  provenance: {mode: derived, sources: [2p6c.txt#L59-L81], confidence: 0.9, state: known}
+- id: C:part/endgame
+  type: part
+  name: ENDGAME
+  summary: The section of the rules headed ENDGAME.
+  stance: observed
+  division: section
+  number: 7
+  heading: ENDGAME
+  span: {lines: 83-103}
+  provenance: {mode: derived, sources: [2p6c.txt#L83-L103], confidence: 0.9, state: known}
+- id: C:rank/materials
+  type: rank
+  name: The materials
+  summary: What the cards, the deck and the board are. A match cannot be played against them.
+  stance: observed
+  number: 1
+  breakable: false
+  says: 'The cards and the board are what they are: a law of this rank describes them and cannot be broken, only
+    got wrong.'
+  span: {lines: 5-11}
+  provenance: {mode: derived, sources: [2p6c.txt#L5-L11], confidence: 0.9, state: known}
+- id: C:rank/rules
+  type: rank
+  name: The written rules
+  summary: The configuration, the procedures, the limitations and the endgame as written.
+  stance: observed
+  number: 2
+  breakable: true
+  says: A written rule holds in every match. A play against one is not a play, and a challenge may undo it.
+  span: {lines: 13-103}
+  provenance: {mode: derived, sources: [2p6c.txt#L13-L103], confidence: 0.9, state: known}
+- id: C:rank/agreement
+  type: rank
+  name: The table's agreement
+  summary: What the players settle by consensus before play begins.
+  stance: observed
+  number: 3
+  breakable: true
+  says: 'The rules hand some matters to the players: the order of acts, breaks, the allowed words, how words are
+    held to account.'
+  span: {lines: '43'}
+  provenance: {mode: derived, sources: [2p6c.txt#L43, 2p6c.txt#L49], confidence: 0.9, state: known}
+- id: C:rank/manners
+  type: rank
+  name: Manners
+  summary: How a player should carry themself at the table.
+  stance: observed
+  number: 4
+  breakable: true
+  says: What a player should do; the rules name no price for failing.
+  span: {lines: 41-47}
+  provenance: {mode: derived, sources: [2p6c.txt#L41-L47, 2p6c.txt#L81], confidence: 0.9, state: known}
+- id: C:party/player
+  type: party
+  name: a player
+  summary: Anyone playing the match.
+  stance: observed
+  kind: person
+  count: one or more
+  moved-by: a person
+  residual: C:law/what-the-rules-leave
+  span: {lines: '5'}
+  provenance: {mode: derived, sources: [2p6c.txt#L5], confidence: 0.9, state: known}
+- id: C:party/acting-player
+  type: party
+  name: the acting player
+  summary: The player whose decision it is.
+  stance: observed
+  kind: person
+  count: '1'
+  is: ['C:party/player']
+  moved-by: a person
+  residual: C:law/only-two-decisions
+  span: {lines: 47-51}
+  provenance: {mode: derived, sources: [2p6c.txt#L47-L51], confidence: 0.9, state: known}
+- id: C:party/waiting-player
+  type: party
+  name: a waiting player
+  summary: A player who is not acting.
+  stance: observed
+  kind: person
+  is: ['C:party/player']
+  moved-by: a person
+  residual: C:law/what-the-rules-leave
+  span: {lines: '47'}
+  provenance: {mode: derived, sources: [2p6c.txt#L47], confidence: 0.9, state: known}
+- id: C:party/challenging-player
+  type: party
+  name: the challenging player
+  summary: A player who challenges a word of the previous decision.
+  stance: observed
+  kind: person
+  is: ['C:party/player']
+  moved-by: a person
+  residual: C:law/what-the-rules-leave
+  span: {lines: 53-57}
+  provenance: {mode: derived, sources: [2p6c.txt#L53-L57], confidence: 0.9, state: known}
+- id: C:party/table
+  type: party
+  name: the table
+  summary: All the players of the match together, deciding by consensus.
+  stance: observed
+  kind: body
+  count: '1'
+  moved-by: consensus of the players
+  residual: C:law/what-the-rules-leave
+  span: {lines: '43'}
+  provenance: {mode: derived, sources: [2p6c.txt#L43], confidence: 0.9, state: known}
+- id: C:party/assessors
+  type: party
+  name: the assessing players
+  summary: The players who are neither acting nor challenging, who assess a challenge.
+  stance: observed
+  kind: body
+  moved-by: consensus among them
+  residual: C:law/what-the-rules-leave
+  span: {lines: '55'}
+  provenance: {mode: derived, sources: [2p6c.txt#L55], confidence: 0.9, state: known}
+- id: C:party/local-expert
+  type: party
+  name: a local expert
+  summary: Someone who verifies the cards when that is necessary.
+  stance: observed
+  kind: person
+  moved-by: {pending: 'Who is the local expert, and who decides that verifying is necessary?'}
+  residual: C:law/what-the-rules-leave
+  span: {lines: '23'}
+  provenance: {mode: derived, sources: [2p6c.txt#L23], confidence: 0.9, state: known}
+- id: C:party/room
+  type: party
+  name: everyone in the room
+  summary: Players, observers and anyone else present in the playing space.
+  stance: observed
+  kind: body
+  moved-by: each person
+  residual: C:law/what-the-rules-leave
+  span: {lines: '51'}
+  provenance: {mode: derived, sources: [2p6c.txt#L51], confidence: 0.9, state: known}
+- id: C:reach/match
+  type: reach
+  name: A match
+  summary: From the first step of configuration until the winner is decided.
+  stance: observed
+  kind: time
+  says: One whole match in one playing space.
+  span: {lines: '33'}
+  provenance: {mode: derived, sources: [2p6c.txt#L33], confidence: 0.9, state: known}
+- id: C:reach/before-play
+  type: reach
+  name: Before play begins
+  summary: The time before the first act.
+  stance: observed
+  kind: time
+  within: C:reach/match
+  says: After the players sit down and before the first decision.
+  span: {lines: '43'}
+  provenance: {mode: derived, sources: [2p6c.txt#L43, 2p6c.txt#L49], confidence: 0.9, state: known}
+- id: C:reach/in-play
+  type: reach
+  name: While a match is in progress
+  summary: From the first act until the game ends.
+  stance: observed
+  kind: time
+  within: C:reach/match
+  says: The series of acts.
+  span: {lines: '81'}
+  provenance: {mode: derived, sources: [2p6c.txt#L81], confidence: 0.9, state: known}
+- id: C:reach/a-decision
+  type: reach
+  name: During one decision
+  summary: From the start of a player's decision until it is complete.
+  stance: observed
+  kind: time
+  within: C:reach/in-play
+  says: The acting player has not yet finished recycling or playing.
+  span: {lines: 51-53}
+  provenance: {mode: derived, sources: [2p6c.txt#L51-L53], confidence: 0.9, state: known}
+- id: C:reach/scoring
+  type: reach
+  name: At scoring
+  summary: After the game ends, while words are catalogued, measured and scored.
+  stance: observed
+  kind: time
+  within: C:reach/match
+  says: The endgame.
+  span: {lines: 85-101}
+  provenance: {mode: derived, sources: [2p6c.txt#L85-L101], confidence: 0.9, state: known}
+- id: C:reach/solitary
+  type: reach
+  name: Solitary play
+  summary: A match with one player.
+  stance: observed
+  kind: company
+  within: C:reach/match
+  says: There is only one player.
+  span: {lines: '41'}
+  provenance: {mode: derived, sources: [2p6c.txt#L41, 2p6c.txt#L103], confidence: 0.9, state: known}
+- id: C:reach/many
+  type: reach
+  name: With multiple players
+  summary: A match with two or more players.
+  stance: observed
+  kind: company
+  within: C:reach/match
+  says: There are two or more players.
+  span: {lines: '43'}
+  provenance: {mode: derived, sources: [2p6c.txt#L43], confidence: 0.9, state: known}
+- id: C:structure/card
+  type: structure
+  name: a letter card
+  summary: One card of the deck.
+  stance: observed
+  shape: a printed card with letters, a sign, a colour and two numbers
+  fields:
+  - {name: primary letter, kind: text, required: true, means: the letter in the upper left}
+  - {name: other letter, kind: text, required: false, means: 'a letter in the upper middle, on some cards'}
+  - {name: substitution, kind: choice, required: false, means: '? is any letter; a D & O card is D or O; a U & V
+      card is U or V'}
+  - {name: polarity, kind: choice, required: true, means: + or -}
+  - {name: colour, kind: choice, required: true, means: 'Black, Yellow, Magenta, Cyan, Green or Purple'}
+  - {name: TP, kind: number, required: true, means: the lower right number}
+  - {name: RP, kind: number, required: true, means: the bottom left number}
+  invariants: [A card has exactly one polarity and one colour.]
+  span: {lines: '5'}
+  provenance: {mode: derived, sources: [2p6c.txt#L5, 2p6c.txt#L73-L75, 2p6c.txt#L99], confidence: 0.9, state: known}
+- id: C:structure/deck
+  type: structure
+  name: a "2P6C" deck
+  summary: The 54 letter cards the game is played with.
+  stance: observed
+  shape: 54 letter cards
+  invariants: [A deck holds 54 cards.]
+  fields:
+  - name: cards
+    kind: list
+    required: true
+    means: {pending: 'Which 54 cards are in a deck: their letters, signs, colours and numbers?'}
+  span: {lines: '9'}
+  provenance: {mode: derived, sources: [2p6c.txt#L9], confidence: 0.9, state: known}
+- id: C:structure/board
+  type: structure
+  name: the game board
+  summary: A grid of card-shaped cells, six columns wide.
+  stance: observed
+  shape: a grid of rectangular, card-shaped cells; it may be made, obtained or imagined on a large enough surface
+  invariants: [The board is six columns wide., The board is three rows tall for one or two players.]
+  span: {lines: 17-19}
+  provenance: {mode: derived, sources: [2p6c.txt#L17-L19], confidence: 0.9, state: known}
+- id: C:structure/cell
+  type: structure
+  name: a cell
+  summary: One card-shaped place on the board.
+  stance: observed
+  shape: a place that holds a stack of cards
+  invariants: [A cell is empty or occupied.]
+  span: {lines: '17'}
+  provenance: {mode: derived, sources: [2p6c.txt#L17, 2p6c.txt#L61], confidence: 0.9, state: known}
+- id: C:structure/stack
+  type: structure
+  name: a stack
+  summary: The cards lying on one cell, one on top of another.
+  stance: observed
+  shape: an ordered pile with a top card
+  span: {lines: '61'}
+  provenance: {mode: derived, sources: [2p6c.txt#L61, 2p6c.txt#L65], confidence: 0.9, state: known}
+- id: C:structure/chain
+  type: structure
+  name: a chain
+  summary: Cards joined by chaining.
+  stance: observed
+  shape: {pending: 'Which cells make one chain: a row, a column, or every card that touches?'}
+  span: {lines: 61-63}
+  provenance: {mode: derived, sources: [2p6c.txt#L61-L63], confidence: 0.9, state: known}
+- id: C:structure/deal-patch
+  type: structure
+  name: the deal patch
+  summary: All the cards of the match, shuffled into one pile to deal from.
+  stance: observed
+  shape: a shuffled pile
+  span: {lines: '23'}
+  provenance: {mode: derived, sources: [2p6c.txt#L23], confidence: 0.9, state: known}
+- id: C:structure/draw-patch
+  type: structure
+  name: the draw patch
+  summary: The pile beside the board that players draw from and recycle into.
+  stance: observed
+  shape: a pile with a top, a middle and a bottom; recycled and challenged cards go into it face up
+  span: {lines: '21'}
+  provenance: {mode: derived, sources: [2p6c.txt#L21, 2p6c.txt#L25, 2p6c.txt#L35, 2p6c.txt#L57], confidence: 0.9,
+    state: known}
+- id: C:structure/hand
+  type: structure
+  name: a player's cards
+  summary: The cards a player holds.
+  stance: observed
+  shape: the cards one player holds
+  invariants: [After configuration each player holds seven cards.]
+  span: {lines: 27-29}
+  provenance: {mode: derived, sources: [2p6c.txt#L27-L29], confidence: 0.9, state: known}
+- id: C:structure/word
+  type: structure
+  name: a word on the board
+  summary: A stackword or a chainword.
+  stance: observed
+  shape: letters taken one from each card used
+  fields:
+  - {name: letters, kind: text, required: true, means: 'one letter from each card used, in any order'}
+  - {name: polarity, kind: choice, required: true, means: '+word, -word or =word'}
+  - {name: credit, kind: list, required: true, means: the player or players it counts for}
+  span: {lines: 67-71}
+  provenance: {mode: derived, sources: [2p6c.txt#L67-L71, 2p6c.txt#L97-L99], confidence: 0.9, state: known}
+- id: C:quantity/players
+  type: quantity
+  name: players
+  summary: How many people play the match.
+  stance: observed
+  of: C:reach/match
+  measure: count
+  range: {min: 1}
+  fixed: true
+  starts: set when the players sit down
+  span: {lines: '5'}
+  provenance: {mode: derived, sources: [2p6c.txt#L5], confidence: 0.9, state: known}
+- id: C:quantity/decks
+  type: quantity
+  name: decks
+  summary: How many decks the match uses.
+  stance: observed
+  of: C:reach/match
+  measure: count
+  fixed: true
+  starts: one for every one or two players
+  span: {lines: '9'}
+  provenance: {mode: derived, sources: [2p6c.txt#L9], confidence: 0.9, state: known}
+- id: C:quantity/rows
+  type: quantity
+  name: rows of the board
+  summary: How many rows tall the board is.
+  stance: observed
+  of: C:structure/board
+  measure: count
+  fixed: true
+  starts: three, and three more for each additional two players
+  span: {lines: 17-19}
+  provenance: {mode: derived, sources: [2p6c.txt#L17-L19], confidence: 0.9, state: known}
+- id: C:quantity/total-cards
+  type: quantity
+  name: total number of cards in game
+  summary: Every card the match was configured with.
+  stance: observed
+  of: C:reach/match
+  measure: count
+  fixed: true
+  starts: 54 for each deck
+  span: {lines: '9'}
+  provenance: {mode: derived, sources: [2p6c.txt#L9, 2p6c.txt#L103], confidence: 0.9, state: known}
+- id: C:quantity/hand-size
+  type: quantity
+  name: cards held
+  summary: How many cards a player holds.
+  stance: observed
+  of: C:party/player
+  measure: count
+  starts: 7
+  range: {min: 0}
+  floor:
+    at: 0
+    then: {pending: 'What does a player with no cards do in an act?'}
+  span: {lines: '29'}
+  provenance: {mode: derived, sources: [2p6c.txt#L29], confidence: 0.9, state: known}
+- id: C:quantity/draw-patch-size
+  type: quantity
+  name: cards in the draw patch
+  summary: How many cards the draw patch holds.
+  stance: observed
+  of: C:structure/draw-patch
+  measure: count
+  starts: 1
+  range: {min: 0}
+  floor: {at: 0, then: no player can take a new card; the game ends when there are no more cards}
+  span: {lines: '25'}
+  provenance: {mode: derived, sources: [2p6c.txt#L25], confidence: 0.9, state: known}
+- id: C:quantity/stack-height
+  type: quantity
+  name: cards on a cell
+  summary: How many cards lie on one cell.
+  stance: observed
+  of: C:structure/cell
+  measure: count
+  starts: 0
+  range: {min: 0, max: 3}
+  ceiling: {at: 3, then: when every cell is at three the board is a Peasick Sea and the game ends}
+  span: {lines: '85'}
+  provenance: {mode: derived, sources: [2p6c.txt#L85], confidence: 0.9, state: known}
+- id: C:quantity/word-length
+  type: quantity
+  name: letters in a word
+  summary: How many letters a word has.
+  stance: observed
+  of: C:structure/word
+  measure: count
+  range:
+    min: {pending: 'Is there a shortest allowed word?'}
+    max: 6
+  starts: the cards used
+  span: {lines: '69'}
+  provenance: {mode: derived, sources: [2p6c.txt#L69], confidence: 0.9, state: known}
+- id: C:quantity/word-polarity
+  type: quantity
+  name: polarity of a word
+  summary: Whether a word is a +word, a -word or an =word.
+  stance: observed
+  of: C:structure/word
+  measure: choice
+  values: [+word, -word, =word]
+  starts: counted at scoring
+  span: {lines: '97'}
+  provenance: {mode: derived, sources: [2p6c.txt#L97], confidence: 0.9, state: known}
+- id: C:quantity/word-score
+  type: quantity
+  name: score of a word
+  summary: The final score of one word.
+  stance: observed
+  of: C:structure/word
+  measure: amount
+  starts: counted at scoring
+  span: {lines: 91-99}
+  provenance: {mode: derived, sources: [2p6c.txt#L91-L99], confidence: 0.9, state: known}
+- id: C:quantity/cards-played
+  type: quantity
+  name: cards played
+  summary: How many cards a player put on the board.
+  stance: observed
+  of: C:party/player
+  measure: count
+  starts: 0
+  range: {min: 0}
+  span: {lines: '103'}
+  provenance: {mode: derived, sources: [2p6c.txt#L103], confidence: 0.9, state: known}
+- id: C:quantity/total-words
+  type: quantity
+  name: total words
+  summary: How many words a player has credit for.
+  stance: observed
+  of: C:party/player
+  measure: count
+  starts: counted at scoring
+  span: {lines: '101'}
+  provenance: {mode: derived, sources: [2p6c.txt#L101], confidence: 0.9, state: known}
+- id: C:quantity/final-total-score
+  type: quantity
+  name: Final Total Score
+  summary: The total of the scores of all a player's played words.
+  stance: observed
+  of: C:party/player
+  measure: amount
+  starts: counted at scoring
+  span: {lines: '103'}
+  provenance: {mode: derived, sources: [2p6c.txt#L103], confidence: 0.9, state: known}
+- id: C:quantity/match-literacy-ratio
+  type: quantity
+  name: Match Literacy Ratio
+  summary: Cards played over the total number of cards in the game.
+  stance: observed
+  of: C:party/player
+  measure: rate
+  range: {min: 0, max: 1}
+  starts: counted at scoring
+  span: {lines: '103'}
+  provenance: {mode: derived, sources: [2p6c.txt#L103], confidence: 0.9, state: known}
+- id: C:quantity/ultimate-index-number
+  type: quantity
+  name: Ultimate Index Number
+  summary: The Match Literacy Ratio times the Final Total Score.
+  stance: observed
+  of: C:party/player
+  measure: amount
+  starts: counted at scoring
+  span: {lines: '103'}
+  provenance: {mode: derived, sources: [2p6c.txt#L103], confidence: 0.9, state: known}
+- id: C:act/configure
+  type: act
+  name: configure the match
+  summary: Lay out the space, the board and the cards before play.
+  stance: observed
+  by: ['C:party/table']
+  'on': ['C:structure/board', 'C:structure/deal-patch', 'C:structure/draw-patch']
+  does: the eight steps of configuration
+  span: {lines: 13-29}
+  provenance: {mode: derived, sources: [2p6c.txt#L13-L29], confidence: 0.9, state: known}
+- id: C:act/verify-cards
+  type: act
+  name: verify the cards
+  summary: Confirm that the deal patch holds the right cards.
+  stance: observed
+  by: ['C:party/local-expert']
+  'on': ['C:structure/deal-patch']
+  needs: [verifying is necessary]
+  does: the cards are confirmed before the shuffle
+  span: {lines: '23'}
+  provenance: {mode: derived, sources: [2p6c.txt#L23], confidence: 0.9, state: known}
+- id: C:act/agree
+  type: act
+  name: agree before play
+  summary: Settle by consensus what the rules leave to the table.
+  stance: observed
+  by: ['C:party/table']
+  does: fixes the order of acts, a break structure and alert mechanism if needed, the allowed words and the method
+    of word accountability
+  span: {lines: '43'}
+  provenance: {mode: derived, sources: [2p6c.txt#L43, 2p6c.txt#L49], confidence: 0.9, state: known}
+- id: C:act/recycle
+  type: act
+  name: recycle a card
+  summary: Put one of one's cards face up at the bottom of the draw patch and take the top card.
+  stance: observed
+  by: ['C:party/acting-player']
+  'on': ['C:structure/hand', 'C:structure/draw-patch']
+  does: one card leaves the hand and one joins it
+  span: {lines: '35'}
+  provenance: {mode: derived, sources: [2p6c.txt#L35], confidence: 0.9, state: known}
+- id: C:act/play
+  type: act
+  name: play a card
+  summary: Put a card on the board by chaining or stacking, then take the top card of the draw patch.
+  stance: observed
+  by: ['C:party/acting-player']
+  'on': ['C:structure/hand', 'C:structure/board', 'C:structure/draw-patch']
+  needs: [the placement keeps every limitation]
+  does: one card joins the board and one joins the hand
+  span: {lines: '37'}
+  provenance: {mode: derived, sources: [2p6c.txt#L37], confidence: 0.9, state: known}
+- id: C:act/chain
+  type: act
+  name: chain a card
+  summary: Place a card on an empty cell above an occupied cell.
+  stance: observed
+  by: ['C:party/acting-player']
+  'on': ['C:structure/cell', 'C:structure/chain']
+  needs: [the cell is empty, the cell below is occupied]
+  does: the card joins a chain
+  span: {lines: '61'}
+  provenance: {mode: derived, sources: [2p6c.txt#L61], confidence: 0.9, state: known}
+- id: C:act/stack
+  type: act
+  name: stack a card
+  summary: Place a card on top of an occupied cell.
+  stance: observed
+  by: ['C:party/acting-player']
+  'on': ['C:structure/cell', 'C:structure/stack']
+  needs: [the cell is occupied]
+  does: the card becomes the stack's top card
+  span: {lines: '61'}
+  provenance: {mode: derived, sources: [2p6c.txt#L61], confidence: 0.9, state: known}
+- id: C:act/ask-opinion
+  type: act
+  name: ask the others' opinion
+  summary: Ask the other players whether they believe a word is allowed.
+  stance: observed
+  by: ['C:party/acting-player']
+  'on': ['C:party/waiting-player']
+  needs: [the decision is not yet made]
+  does: the others may say what they believe
+  span: {lines: '51'}
+  provenance: {mode: derived, sources: [2p6c.txt#L51], confidence: 0.9, state: known}
+- id: C:act/consult-word-list
+  type: act
+  name: consult an official word list
+  summary: Look a word up, directly or by proxy.
+  stance: observed
+  by: ['C:party/room']
+  'on': ['E:work/official-word-list']
+  does: the list says whether the word is in it
+  span: {lines: '51'}
+  provenance: {mode: derived, sources: [2p6c.txt#L51], confidence: 0.9, state: known}
+- id: C:act/challenge
+  type: act
+  name: challenge a word
+  summary: Dispute a word that resulted from the previous decision.
+  stance: observed
+  by: ['C:party/player']
+  'on': ['C:structure/word']
+  needs: [the word resulted from the previous decision, the current decision has not ended]
+  does: the word goes to assessment
+  span: {lines: '53'}
+  provenance: {mode: derived, sources: [2p6c.txt#L53], confidence: 0.9, state: known}
+- id: C:act/assess
+  type: act
+  name: assess a challenged word
+  summary: Say whether a challenged word is allowed.
+  stance: observed
+  by: ['C:party/assessors']
+  'on': ['C:structure/word']
+  does: the challenge succeeds or fails
+  span: {lines: '55'}
+  provenance: {mode: derived, sources: [2p6c.txt#L55], confidence: 0.9, state: known}
+- id: C:act/take-or-bury
+  type: act
+  name: take or bury the removed card
+  summary: After a successful challenge, take the removed card, or put it face up in the middle of the draw patch
+    and draw the top card.
+  stance: observed
+  by: ['C:party/challenging-player']
+  'on': ['C:structure/card', 'C:structure/draw-patch']
+  needs: [the challenge succeeded]
+  does: the card joins the challenger's cards, or goes into the draw patch and the challenger draws
+  span: {lines: '57'}
+  provenance: {mode: derived, sources: [2p6c.txt#L57], confidence: 0.9, state: known}
+- id: C:act/delay
+  type: act
+  name: delay for show
+  summary: Hold up one's decision as a performance.
+  stance: observed
+  by: ['C:party/acting-player']
+  does: the act waits
+  span: {lines: '45'}
+  provenance: {mode: derived, sources: [2p6c.txt#L45], confidence: 0.9, state: known}
+- id: C:act/wait-well
+  type: act
+  name: talk of other things or support
+  summary: While waiting, talk about other things or actively support the acting player.
+  stance: observed
+  by: ['C:party/waiting-player']
+  does: the acting player is left to decide
+  span: {lines: '47'}
+  provenance: {mode: derived, sources: [2p6c.txt#L47], confidence: 0.9, state: known}
+- id: C:act/remove-cards
+  type: act
+  name: take cards out of the playing space
+  summary: Carry a card out of the playing space.
+  stance: observed
+  by: ['C:party/player']
+  'on': ['C:structure/card']
+  does: the card leaves the match
+  span: {lines: '81'}
+  provenance: {mode: derived, sources: [2p6c.txt#L81], confidence: 0.9, state: known}
+- id: C:act/score
+  type: act
+  name: score the board
+  summary: Catalogue the words, measure their polarities and add up their numbers.
+  stance: observed
+  by: ['C:party/table']
+  'on': ['C:structure/word']
+  does: every word has a credit, a polarity and a score
+  span: {lines: 85-99}
+  provenance: {mode: derived, sources: [2p6c.txt#L85-L99], confidence: 0.9, state: known}
+- id: C:act/decide-winner
+  type: act
+  name: decide the winner
+  summary: Decide which player wins from their total words and scores.
+  stance: observed
+  by: ['C:party/table']
+  does: one player is the winner
+  span: {lines: '101'}
+  provenance: {mode: derived, sources: [2p6c.txt#L101], confidence: 0.9, state: known}
+- id: C:act/compare-indices
+  type: act
+  name: compare one's indices
+  summary: Compare one's three indices with those of others in one's communities.
+  stance: observed
+  by: ['C:party/player']
+  needs: [there is only one player]
+  does: a solitary match is set against other people's
+  span: {lines: '103'}
+  provenance: {mode: derived, sources: [2p6c.txt#L103], confidence: 0.9, state: known}
+- id: C:act/appreciate
+  type: act
+  name: appreciate the serenity
+  summary: Enjoy and actively appreciate not needing to interact with other players.
+  stance: observed
+  by: ['C:party/player']
+  needs: [there is only one player]
+  does: nothing on the board changes
+  span: {lines: '41'}
+  provenance: {mode: derived, sources: [2p6c.txt#L41], confidence: 0.9, state: known}
+- id: T:event/configuration-1-space
+  type: event
+  name: Determine the playing space
+  summary: The space's availability, its seating, the observer ticketing system and the general rules of decorum
+    are determined.
+  of: C:procedure/configuration
+  number: 1
+  agent: {pending: 'Who determines the playing space and its decorum: a host, or the table?'}
+  span: {lines: '15'}
+  before: T:event/configuration-2-board
+  provenance: {mode: derived, sources: [2p6c.txt#L15], confidence: 0.9, state: known}
+- id: T:event/configuration-2-board
+  type: event
+  name: Make the board
+  summary: A board of card-shaped cells, six columns wide and three rows tall, is created, obtained or imagined.
+  of: C:procedure/configuration
+  number: 2
+  agent: C:party/table
+  patient: C:structure/board
+  span: {lines: '17'}
+  after: T:event/configuration-1-space
+  before: T:event/configuration-3-rows
+  provenance: {mode: derived, sources: [2p6c.txt#L17], confidence: 0.9, state: known}
+- id: T:event/configuration-3-rows
+  type: event
+  name: Add rows for more players
+  summary: Three more rows are added for each additional two players.
+  of: C:procedure/configuration
+  number: 3
+  agent: C:party/table
+  patient: C:structure/board
+  when: there are more than two players
+  span: {lines: '19'}
+  after: T:event/configuration-2-board
+  before: T:event/configuration-4-clear
+  provenance: {mode: derived, sources: [2p6c.txt#L19], confidence: 0.9, state: known}
+- id: T:event/configuration-4-clear
+  type: event
+  name: Clear a space for the draw patch
+  summary: A card-shaped space next to the board is cleared for the draw patch.
+  of: C:procedure/configuration
+  number: 4
+  agent: C:party/table
+  patient: C:structure/draw-patch
+  span: {lines: '21'}
+  after: T:event/configuration-3-rows
+  before: T:event/configuration-5-shuffle
+  provenance: {mode: derived, sources: [2p6c.txt#L21], confidence: 0.9, state: known}
+- id: T:event/configuration-5-shuffle
+  type: event
+  name: Make and shuffle the deal patch
+  summary: All the cards are gathered into one deal patch, verified by a local expert as necessary, and shuffled
+    thoroughly.
+  of: C:procedure/configuration
+  number: 5
+  agent: C:party/table
+  patient: C:structure/deal-patch
+  act: C:act/verify-cards
+  span: {lines: '23'}
+  after: T:event/configuration-4-clear
+  before: T:event/configuration-6-seed
+  provenance: {mode: derived, sources: [2p6c.txt#L23], confidence: 0.9, state: known}
+- id: T:event/configuration-6-seed
+  type: event
+  name: Seed the draw patch
+  summary: The top card of the deal patch is placed face down in the draw patch.
+  of: C:procedure/configuration
+  number: 6
+  agent: C:party/table
+  patient: C:structure/draw-patch
+  span: {lines: '25'}
+  after: T:event/configuration-5-shuffle
+  before: T:event/configuration-7-deal
+  provenance: {mode: derived, sources: [2p6c.txt#L25], confidence: 0.9, state: known}
+- id: T:event/configuration-7-deal
+  type: event
+  name: Deal the board and the players
+  summary: One card is placed face up in each of the bottom six cells, alternating with giving each player one card
+    from the deal patch.
+  of: C:procedure/configuration
+  number: 7
+  agent: C:party/table
+  patient: C:structure/board
+  span: {lines: '27'}
+  after: T:event/configuration-6-seed
+  before: T:event/configuration-8-seventh
+  provenance: {mode: derived, sources: [2p6c.txt#L27], confidence: 0.9, state: known}
+- id: T:event/configuration-8-seventh
+  type: event
+  name: Give the seventh card
+  summary: Each player is given one final card, for seven cards each.
+  of: C:procedure/configuration
+  number: 8
+  agent: C:party/table
+  patient: C:structure/hand
+  span: {lines: '29'}
+  after: T:event/configuration-7-deal
+  provenance: {mode: derived, sources: [2p6c.txt#L29], confidence: 0.9, state: known}
+- id: C:procedure/configuration
+  type: procedure
+  name: Configuration
+  summary: The eight steps that set a match up.
+  stance: observed
+  steps: ['T:event/configuration-1-space', 'T:event/configuration-2-board', 'T:event/configuration-3-rows', 'T:event/configuration-4-clear',
+    'T:event/configuration-5-shuffle', 'T:event/configuration-6-seed', 'T:event/configuration-7-deal', 'T:event/configuration-8-seventh']
+  by: ['C:party/table']
+  reach: C:reach/before-play
+  starts: the players have a space, a deck for every one or two of them, and a board or a surface
+  ends: each player holds seven cards
+  span: {lines: 13-29}
+  provenance: {mode: derived, sources: [2p6c.txt#L13-L29], confidence: 0.9, state: known}
+- id: T:event/decision-1-choose
+  type: event
+  name: Choose to recycle or to play
+  summary: 'The acting player decides to do one of two things: recycle a card or play a card.'
+  of: C:procedure/decision
+  number: 1
+  agent: C:party/acting-player
+  span: {lines: '33'}
+  before: T:event/decision-2-do
+  provenance: {mode: derived, sources: [2p6c.txt#L33], confidence: 0.9, state: known}
+- id: T:event/decision-2-do
+  type: event
+  name: Recycle or place the card
+  summary: The acting player puts a card face up at the bottom of the draw patch, or puts a card on the board according
+    to the rules and limitations.
+  of: C:procedure/decision
+  number: 2
+  agent: C:party/acting-player
+  patient: C:structure/card
+  span: {lines: 35-37}
+  after: T:event/decision-1-choose
+  before: T:event/decision-3-draw
+  provenance: {mode: derived, sources: [2p6c.txt#L35-L37], confidence: 0.9, state: known}
+- id: T:event/decision-3-draw
+  type: event
+  name: Take a new card
+  summary: The acting player takes a new card from the top of the draw patch.
+  of: C:procedure/decision
+  number: 3
+  agent: C:party/acting-player
+  patient: C:structure/draw-patch
+  span: {lines: 35-37}
+  after: T:event/decision-2-do
+  provenance: {mode: derived, sources: [2p6c.txt#L35-L37], confidence: 0.9, state: known}
+- id: C:procedure/decision
+  type: procedure
+  name: A decision
+  summary: 'One player''s move: recycle or play, then draw.'
+  stance: observed
+  steps: ['T:event/decision-1-choose', 'T:event/decision-2-do', 'T:event/decision-3-draw']
+  by: ['C:party/acting-player']
+  of: C:procedure/act
+  reach: C:reach/a-decision
+  starts: it is the player's place in the order of acts
+  ends: the new card is taken
+  span: {lines: 33-37}
+  provenance: {mode: derived, sources: [2p6c.txt#L33-L37], confidence: 0.9, state: known}
+- id: T:event/act-1-each
+  type: event
+  name: Each player makes one decision
+  summary: Each player in the agreed order makes one decision.
+  of: C:procedure/act
+  number: 1
+  agent: C:party/player
+  span: {lines: '33'}
+  provenance: {mode: derived, sources: [2p6c.txt#L33], confidence: 0.9, state: known}
+- id: C:procedure/act
+  type: procedure
+  name: An act
+  summary: One round, in which each player makes one decision.
+  stance: observed
+  steps: ['T:event/act-1-each']
+  by: ['C:party/player']
+  of: C:procedure/match
+  reach: C:reach/in-play
+  starts: the act before it ended, or configuration ended
+  ends: every player has made one decision
+  repeats: until the game ends
+  span: {lines: '33'}
+  provenance: {mode: derived, sources: [2p6c.txt#L33], confidence: 0.9, state: known}
+- id: T:event/challenge-1-raise
+  type: event
+  name: A player challenges a word
+  summary: A player challenges a word that resulted from the previous decision, before the current decision ends.
+  of: C:procedure/challenge
+  number: 1
+  agent: C:party/challenging-player
+  patient: C:structure/word
+  act: C:act/challenge
+  span: {lines: '53'}
+  before: T:event/challenge-2-assess
+  provenance: {mode: derived, sources: [2p6c.txt#L53], confidence: 0.9, state: known}
+- id: T:event/challenge-2-assess
+  type: event
+  name: The word is assessed
+  summary: The players who are neither acting nor challenging assess the word by consensus, or an official word
+    list is consulted if one was agreed.
+  of: C:procedure/challenge
+  number: 2
+  agent: C:party/assessors
+  patient: C:structure/word
+  act: C:act/assess
+  span: {lines: '55'}
+  after: T:event/challenge-1-raise
+  before: T:event/challenge-3-remove
+  provenance: {mode: derived, sources: [2p6c.txt#L55], confidence: 0.9, state: known}
+- id: T:event/challenge-3-remove
+  type: event
+  name: A failed word's card leaves the board
+  summary: If the challenge is successful, the played card is removed from the board.
+  of: C:procedure/challenge
+  number: 3
+  agent: C:party/table
+  patient: C:structure/card
+  when: the challenge is successful
+  span: {lines: '57'}
+  after: T:event/challenge-2-assess
+  before: T:event/challenge-4-dispose
+  provenance: {mode: derived, sources: [2p6c.txt#L57], confidence: 0.9, state: known}
+- id: T:event/challenge-4-dispose
+  type: event
+  name: The challenger takes or buries the card
+  summary: The challenging player takes the card, or adds it face up to the middle of the draw patch and draws the
+    top card.
+  of: C:procedure/challenge
+  number: 4
+  agent: C:party/challenging-player
+  patient: C:structure/card
+  act: C:act/take-or-bury
+  when: the challenge is successful
+  span: {lines: '57'}
+  after: T:event/challenge-3-remove
+  provenance: {mode: derived, sources: [2p6c.txt#L57], confidence: 0.9, state: known}
+- id: C:procedure/challenge
+  type: procedure
+  name: A challenge
+  summary: How a word of the previous decision is disputed and settled.
+  stance: observed
+  steps: ['T:event/challenge-1-raise', 'T:event/challenge-2-assess', 'T:event/challenge-3-remove', 'T:event/challenge-4-dispose']
+  of: C:procedure/act
+  by: ['C:party/challenging-player', 'C:party/assessors']
+  reach: C:reach/in-play
+  starts: a player challenges
+  ends: the word stands, or its card is disposed of
+  span: {lines: 53-57}
+  provenance: {mode: derived, sources: [2p6c.txt#L53-L57], confidence: 0.9, state: known}
+- id: T:event/scoring-1-catalog
+  type: event
+  name: Catalogue the words and attribute credit
+  summary: Every word on the board is listed and credited to a player from the decisions made during play.
+  of: C:procedure/scoring
+  number: 1
+  agent: C:party/table
+  patient: C:structure/word
+  span: {lines: '87'}
+  before: T:event/scoring-2-measure
+  provenance: {mode: derived, sources: [2p6c.txt#L87, 2p6c.txt#L95], confidence: 0.9, state: known}
+- id: T:event/scoring-2-measure
+  type: event
+  name: Measure every word's polarity
+  summary: The + and - cards of each word are counted and its final polarity is written down.
+  of: C:procedure/scoring
+  number: 2
+  agent: C:party/table
+  patient: C:structure/word
+  span: {lines: '89'}
+  after: T:event/scoring-1-catalog
+  before: T:event/scoring-3-add
+  provenance: {mode: derived, sources: [2p6c.txt#L89, 2p6c.txt#L97], confidence: 0.9, state: known}
+- id: T:event/scoring-3-add
+  type: event
+  name: Add up each word's score numbers
+  summary: The correct score numbers of each word are added up.
+  of: C:procedure/scoring
+  number: 3
+  agent: C:party/table
+  patient: C:structure/word
+  span: {lines: '91'}
+  after: T:event/scoring-2-measure
+  before: T:event/scoring-4-winner
+  provenance: {mode: derived, sources: [2p6c.txt#L91, 2p6c.txt#L99], confidence: 0.9, state: known}
+- id: T:event/scoring-4-winner
+  type: event
+  name: Decide the winner
+  summary: The players decide which player wins, based on their total words and scores.
+  of: C:procedure/scoring
+  number: 4
+  agent: C:party/table
+  act: C:act/decide-winner
+  span: {lines: '101'}
+  after: T:event/scoring-3-add
+  provenance: {mode: derived, sources: [2p6c.txt#L101], confidence: 0.9, state: known}
+- id: C:procedure/scoring
+  type: procedure
+  name: Scoring
+  summary: 'The endgame: catalogue, measure, add up, decide.'
+  stance: observed
+  steps: ['T:event/scoring-1-catalog', 'T:event/scoring-2-measure', 'T:event/scoring-3-add', 'T:event/scoring-4-winner']
+  by: ['C:party/table']
+  of: C:procedure/match
+  reach: C:reach/scoring
+  starts: the game has ended
+  ends: a winner is decided, or a solitary player has their three indices
+  span: {lines: 85-101}
+  provenance: {mode: derived, sources: [2p6c.txt#L85-L101], confidence: 0.9, state: known}
+- id: T:event/match-1-configure
+  type: event
+  name: The match is configured
+  summary: The match is configured.
+  of: C:procedure/match
+  number: 1
+  agent: C:party/table
+  act: C:act/configure
+  span: {lines: 13-29}
+  before: T:event/match-2-agree
+  provenance: {mode: derived, sources: [2p6c.txt#L13-L29], confidence: 0.9, state: known}
+- id: T:event/match-2-agree
+  type: event
+  name: The table agrees
+  summary: The table agrees.
+  of: C:procedure/match
+  number: 2
+  agent: C:party/table
+  act: C:act/agree
+  when: there are two or more players
+  span: {lines: '43'}
+  after: T:event/match-1-configure
+  before: T:event/match-3-acts
+  provenance: {mode: derived, sources: [2p6c.txt#L43, 2p6c.txt#L49], confidence: 0.9, state: known}
+- id: T:event/match-3-acts
+  type: event
+  name: Acts follow one another
+  summary: The players play act after act until the game ends.
+  of: C:procedure/match
+  number: 3
+  agent: C:party/player
+  span: {lines: '33'}
+  after: T:event/match-2-agree
+  before: T:event/match-4-score
+  provenance: {mode: derived, sources: [2p6c.txt#L33], confidence: 0.9, state: known}
+- id: T:event/match-4-score
+  type: event
+  name: The board is scored
+  summary: The board is scored.
+  of: C:procedure/match
+  number: 4
+  agent: C:party/table
+  act: C:act/score
+  span: {lines: 85-101}
+  after: T:event/match-3-acts
+  provenance: {mode: derived, sources: [2p6c.txt#L85-L101], confidence: 0.9, state: known}
+- id: C:procedure/match
+  type: procedure
+  name: A match
+  summary: Configuration, agreement, a series of acts, and scoring.
+  stance: observed
+  steps: ['T:event/match-1-configure', 'T:event/match-2-agree', 'T:event/match-3-acts', 'T:event/match-4-score']
+  by: ['C:party/player']
+  reach: C:reach/match
+  starts: configuration begins
+  ends: the winner is decided
+  span: {lines: '33'}
+  provenance: {mode: derived, sources: [2p6c.txt#L33], confidence: 0.9, state: known}
+- id: C:law/deck-is-54
+  type: law
+  name: A deck is 54 letter cards
+  summary: A "2P6C" deck is 54 letter cards.
+  stance: observed
+  force: holds
+  rank: C:rank/materials
+  says: One "2P6C" deck holds 54 letter cards.
+  of: ['C:structure/deck']
+  enforced-by: itself
+  fixed: true
+  span: {lines: '9'}
+  provenance: {mode: derived, sources: [2p6c.txt#L9], confidence: 0.9, state: known}
+- id: C:law/deck-per-two
+  type: law
+  name: One deck for every one or two players
+  summary: A match needs one deck for every one or two players.
+  stance: observed
+  force: must
+  rank: C:rank/materials
+  says: A match is played with one "2P6C" deck per one to two players.
+  binds: ['C:party/table']
+  of: ['C:quantity/decks']
+  reads: ['C:quantity/players']
+  writes: ['C:quantity/decks', 'C:quantity/total-cards']
+  formula: decks = ceiling(players / 2); total cards = 54 * decks
+  breach: none
+  enforced-by: itself
+  fixed: true
+  span: {lines: '9'}
+  provenance: {mode: derived, sources: [2p6c.txt#L9], confidence: 0.9, state: known}
+- id: C:law/two-polarities-six-colours
+  type: law
+  name: Two polarities and six colours
+  summary: Every card is + or -, and one of six colours.
+  stance: observed
+  force: holds
+  rank: C:rank/materials
+  says: A letter card has one of 2 polarities (+ / -) and one of 6 colours (Black / Yellow / Magenta / Cyan / Green
+    / Purple).
+  of: ['C:structure/card']
+  enforced-by: itself
+  fixed: true
+  span: {lines: '5'}
+  provenance: {mode: derived, sources: [2p6c.txt#L5], confidence: 0.9, state: known}
+- id: C:law/board-shape
+  type: law
+  name: The board is six columns by three rows
+  summary: The board is six columns wide and three rows tall, with three more rows for each additional two players.
+  stance: observed
+  force: holds
+  rank: C:rank/materials
+  says: The board is six columns wide and three rows tall; three more rows are added for each additional two players.
+  of: ['C:structure/board', 'C:quantity/rows']
+  reads: ['C:quantity/players']
+  writes: ['C:quantity/rows']
+  formula: rows = 3 * ceiling(players / 2)
+  enforced-by: itself
+  fixed: true
+  span: {lines: 17-19}
+  provenance: {mode: derived, sources: [2p6c.txt#L17-L19], confidence: 0.9, state: known}
+- id: C:law/primary-letter
+  type: law
+  name: The upper left letter is the primary letter
+  summary: A card's upper left letter is its primary letter, and another available letter may be used in its place.
+  stance: observed
+  force: counts-as
+  rank: C:rank/materials
+  says: The upper left letter is the primary letter of each card; if another letter is available on the card, by
+    literal substitution or in its upper middle, either or any may be used.
+  of: ['C:structure/card']
+  links:
+  - {rel: defines, to: 'L:term/primary-letter'}
+  enforced-by: itself
+  fixed: true
+  span: {lines: '73'}
+  provenance: {mode: derived, sources: [2p6c.txt#L73], confidence: 0.9, state: known}
+- id: C:law/substitutions
+  type: law
+  name: Only three cards substitute
+  summary: Literal substitution is allowed only with the ?, D & O and U & V cards.
+  stance: observed
+  force: cannot
+  rank: C:rank/materials
+  says: No card stands for another letter except ? (any letter), D & O (D or O) and U & V (U or V).
+  of: ['C:structure/card']
+  links:
+  - {rel: defines, to: 'L:term/literal-substitution'}
+  enforced-by: itself
+  fixed: true
+  span: {lines: '75'}
+  provenance: {mode: derived, sources: [2p6c.txt#L75], confidence: 0.9, state: known}
+- id: C:law/seven-cards
+  type: law
+  name: Seven cards each
+  summary: After configuration each player holds seven cards.
+  stance: observed
+  force: holds
+  rank: C:rank/rules
+  says: Configuration ends with seven cards for each player.
+  of: ['C:quantity/hand-size']
+  writes: ['C:quantity/hand-size']
+  reach: ['C:reach/before-play']
+  enforced-by: itself
+  span: {lines: '29'}
+  provenance: {mode: derived, sources: [2p6c.txt#L29], confidence: 0.9, state: known}
+- id: C:law/draw-patch-seeded
+  type: law
+  name: The draw patch starts with one card
+  summary: The draw patch begins as the top card of the deal patch, face down.
+  stance: observed
+  force: holds
+  rank: C:rank/rules
+  says: Before the deal, the top card of the deal patch is placed face down in the draw patch.
+  of: ['C:structure/draw-patch', 'C:quantity/draw-patch-size']
+  writes: ['C:quantity/draw-patch-size']
+  reach: ['C:reach/before-play']
+  enforced-by: itself
+  span: {lines: '25'}
+  provenance: {mode: derived, sources: [2p6c.txt#L25], confidence: 0.9, state: known}
+- id: C:law/one-decision-per-act
+  type: law
+  name: One decision each, every act
+  summary: In each act every player makes one decision.
+  stance: observed
+  force: must
+  rank: C:rank/rules
+  says: A match is a series of acts, and in each act each player makes one decision.
+  binds: ['C:party/player']
+  of: ['C:procedure/act']
+  reach: ['C:reach/in-play']
+  breach: {pending: 'What follows when this is not kept?'}
+  enforced-by: ['C:party/table']
+  span: {lines: '33'}
+  provenance: {mode: derived, sources: [2p6c.txt#L33], confidence: 0.9, state: known}
+- id: C:law/only-two-decisions
+  type: law
+  name: A decision is to recycle or to play
+  summary: 'The acting player does one of two things and nothing else: recycle a card or play a card.'
+  stance: observed
+  force: must
+  rank: C:rank/rules
+  residual: true
+  says: 'A decision is one of two things: recycle a card or play a card. Whatever else the acting player might do
+    with a card in a decision is not a decision.'
+  binds: ['C:party/acting-player']
+  of: ['C:procedure/decision', 'C:act/recycle', 'C:act/play']
+  reach: ['C:reach/a-decision']
+  breach: {then: the play is not a play; a successful challenge removes the card from the board, law: 'C:law/successful-challenge'}
+  enforced-by: ['C:party/table']
+  span: {lines: '33'}
+  provenance: {mode: derived, sources: [2p6c.txt#L33], confidence: 0.9, state: known}
+- id: C:law/recycle
+  type: law
+  name: Recycling
+  summary: A recycled card goes face up to the bottom of the draw patch, and the player takes the top card.
+  stance: observed
+  force: may
+  rank: C:rank/rules
+  says: 'The acting player may recycle one of their cards: it goes face up at the bottom of the draw patch, and
+    they take a new card from the top of the draw patch.'
+  binds: ['C:party/acting-player']
+  of: ['C:act/recycle']
+  reach: ['C:reach/a-decision']
+  reads: ['C:quantity/draw-patch-size']
+  writes: ['C:quantity/hand-size', 'C:quantity/draw-patch-size']
+  span: {lines: '35'}
+  provenance: {mode: derived, sources: [2p6c.txt#L35], confidence: 0.9, state: known}
+- id: C:law/play
+  type: law
+  name: Playing
+  summary: A played card goes on the board by the rules and limitations, and the player takes the top card of the
+    draw patch.
+  stance: observed
+  force: may
+  rank: C:rank/rules
+  says: 'The acting player may play a card: they put it on the board according to the rules and limitations, then
+    take a new card from the top of the draw patch.'
+  binds: ['C:party/acting-player']
+  of: ['C:act/play']
+  reach: ['C:reach/a-decision']
+  reads: ['C:quantity/draw-patch-size']
+  writes: ['C:quantity/hand-size', 'C:quantity/draw-patch-size', 'C:quantity/cards-played', 'C:quantity/stack-height']
+  span: {lines: '37'}
+  provenance: {mode: derived, sources: [2p6c.txt#L37], confidence: 0.9, state: known}
+- id: C:law/where-a-card-goes
+  type: law
+  name: Only by chaining or stacking
+  summary: A card may be placed only on an empty cell above an occupied cell, or on top of an occupied cell.
+  stance: observed
+  force: must-not
+  rank: C:rank/rules
+  says: The acting player places a card nowhere but on an empty cell above an occupied cell (chaining) or on top
+    of an occupied cell (stacking).
+  binds: ['C:party/acting-player']
+  of: ['C:act/play', 'C:act/chain', 'C:act/stack']
+  reach: ['C:reach/a-decision']
+  breach: {then: the play is not a play; a successful challenge removes the card from the board, law: 'C:law/successful-challenge'}
+  enforced-by: ['C:party/table']
+  links:
+  - {rel: defines, to: 'L:term/chaining'}
+  - {rel: defines, to: 'L:term/stacking'}
+  span: {lines: '61'}
+  provenance: {mode: derived, sources: [2p6c.txt#L61], confidence: 0.9, state: known}
+- id: C:law/chain-polarity
+  type: law
+  name: A chained card matches its neighbours
+  summary: A card added to a chain has the polarity of any adjacent cards.
+  stance: observed
+  force: must
+  rank: C:rank/rules
+  says: Every card added to a chain must be the same polarity as any adjacent cards.
+  binds: ['C:party/acting-player']
+  of: ['C:act/chain']
+  unless:
+  - {when: the card is Green or Purple, then: it can be the opposite polarity, law: 'C:law/green-purple-chain'}
+  reach: ['C:reach/a-decision']
+  breach: {then: the play is not a play; a successful challenge removes the card from the board, law: 'C:law/successful-challenge'}
+  enforced-by: ['C:party/table']
+  span: {lines: '63'}
+  provenance: {mode: derived, sources: [2p6c.txt#L63], confidence: 0.9, state: known}
+- id: C:law/green-purple-chain
+  type: law
+  name: Green and Purple chain either way
+  summary: A Green or Purple card added to a chain can be the opposite polarity of its neighbours.
+  stance: observed
+  force: may
+  rank: C:rank/rules
+  says: A Green or Purple card added to a chain can be the opposite polarity of the adjacent cards.
+  binds: ['C:party/acting-player']
+  of: ['C:act/chain']
+  when: the card is Green or Purple
+  reach: ['C:reach/a-decision']
+  span: {lines: '63'}
+  provenance: {mode: derived, sources: [2p6c.txt#L63], confidence: 0.9, state: known}
+- id: C:law/stack-polarity
+  type: law
+  name: A stacked card opposes the top card
+  summary: A card added to a stack has the opposite polarity of the stack's top card.
+  stance: observed
+  force: must
+  rank: C:rank/rules
+  says: Every card added to a stack, Green and Purple included, must be the opposite polarity of the stack's top
+    card.
+  binds: ['C:party/acting-player']
+  of: ['C:act/stack']
+  unless:
+  - {when: the card is the same colour as the stack's top card, then: it may be the same polarity, law: 'C:law/same-colour-stack'}
+  reach: ['C:reach/a-decision']
+  breach: {then: the play is not a play; a successful challenge removes the card from the board, law: 'C:law/successful-challenge'}
+  enforced-by: ['C:party/table']
+  span: {lines: '65'}
+  provenance: {mode: derived, sources: [2p6c.txt#L65], confidence: 0.9, state: known}
+- id: C:law/same-colour-stack
+  type: law
+  name: The same colour stacks either way
+  summary: A card of the same colour as the top card may be stacked whatever its polarity.
+  stance: observed
+  force: may
+  rank: C:rank/rules
+  says: A card that is the same colour as the stack's top card may be stacked on it without being the opposite polarity.
+  binds: ['C:party/acting-player']
+  of: ['C:act/stack']
+  when: the card is the same colour as the stack's top card
+  reach: ['C:reach/a-decision']
+  span: {lines: '65'}
+  provenance: {mode: derived, sources: [2p6c.txt#L65], confidence: 0.9, state: known}
+- id: C:law/must-form-a-word
+  type: law
+  name: Every stack and chain is a word
+  summary: Each stack or chain must form an allowed word, in any order of letters.
+  stance: observed
+  force: must
+  rank: C:rank/rules
+  says: Each stack or chain must form an allowed word, called a stackword or a chainword; the letters do not need
+    to be in the correct order on the board.
+  binds: ['C:party/acting-player']
+  of: ['C:structure/stack', 'C:structure/chain', 'C:act/play']
+  writes: ['C:quantity/word-length']
+  breach: {then: the play is not a play; a successful challenge removes the card from the board, law: 'C:law/successful-challenge'}
+  enforced-by: ['C:party/table']
+  links:
+  - {rel: defines, to: 'L:term/stackword'}
+  - {rel: defines, to: 'L:term/chainword'}
+  span: {lines: '67'}
+  provenance: {mode: derived, sources: [2p6c.txt#L67], confidence: 0.9, state: known}
+- id: C:law/six-letters
+  type: law
+  name: No word longer than six letters
+  summary: The maximum word length is six letters.
+  stance: observed
+  force: must-not
+  rank: C:rank/rules
+  says: No word is longer than six letters.
+  binds: ['C:party/acting-player']
+  of: ['C:quantity/word-length', 'C:structure/word']
+  reads: ['C:quantity/word-length']
+  breach: {then: the play is not a play; a successful challenge removes the card from the board, law: 'C:law/successful-challenge'}
+  enforced-by: ['C:party/table']
+  span: {lines: '69'}
+  provenance: {mode: derived, sources: [2p6c.txt#L69], confidence: 0.9, state: known}
+- id: C:law/one-letter-per-card
+  type: law
+  name: One letter per card per word
+  summary: Only one letter of a card may be used in one word.
+  stance: observed
+  force: must-not
+  rank: C:rank/rules
+  says: Only one letter per card may be used per word.
+  binds: ['C:party/player']
+  of: ['C:structure/word', 'C:structure/card']
+  breach: {then: the play is not a play; a successful challenge removes the card from the board, law: 'C:law/successful-challenge'}
+  enforced-by: ['C:party/table']
+  span: {lines: '71'}
+  provenance: {mode: derived, sources: [2p6c.txt#L71], confidence: 0.9, state: known}
+- id: C:law/one-card-per-stack
+  type: law
+  name: One card per stack per word, at scoring
+  summary: In the final scores a word uses only one card from any one stack, though a card with several letters
+    may give a different letter to each word.
+  stance: observed
+  force: must-not
+  rank: C:rank/rules
+  says: Only one card per stack may be used per stackword or chainword in calculating final scores; if a card has
+    multiple letters available, different letters may be used in each stackword or chainword.
+  binds: ['C:party/table']
+  of: ['C:structure/word', 'C:structure/stack']
+  reach: ['C:reach/scoring']
+  breach: {pending: 'What follows when this is not kept?'}
+  enforced-by: ['C:party/table']
+  span: {lines: '77'}
+  provenance: {mode: derived, sources: [2p6c.txt#L77], confidence: 0.9, state: known}
+- id: C:law/whole-words-only
+  type: law
+  name: No partial, incorrect or misspelled words
+  summary: Partial, incorrect or misspelled words are not allowed.
+  stance: observed
+  force: must-not
+  rank: C:rank/rules
+  says: Partial, incorrect or misspelled words are not allowed.
+  binds: ['C:party/player']
+  of: ['C:structure/word']
+  breach: {then: the play is not a play; a successful challenge removes the card from the board, law: 'C:law/successful-challenge'}
+  enforced-by: ['C:party/table']
+  span: {lines: '79'}
+  provenance: {mode: derived, sources: [2p6c.txt#L79], confidence: 0.9, state: known}
+- id: C:law/stack-of-three
+  type: law
+  name: A cell holds at most three cards
+  summary: No cell takes a fourth card.
+  stance: deduced
+  force: cannot
+  rank: C:rank/rules
+  says: 'A cell holds at most three cards: the game ends when every cell has three cards on it, so a fourth is never
+    placed.'
+  of: ['C:quantity/stack-height', 'C:act/stack']
+  writes: ['C:quantity/stack-height']
+  enforced-by: itself
+  span: {lines: '85'}
+  provenance: {mode: derived, sources: [2p6c.txt#L85], confidence: 0.7, state: known}
+- id: C:law/game-ends
+  type: law
+  name: When the game ends
+  summary: The game ends when there are no more cards or no allowed decisions, a Peasick Sea included.
+  stance: observed
+  force: holds
+  rank: C:rank/rules
+  says: The game ends when there are no more cards or allowed decisions, including when every cell has 3 cards on
+    it, which is called a Peasick Sea.
+  of: ['C:procedure/match', 'C:procedure/act']
+  reads: ['C:quantity/draw-patch-size', 'C:quantity/hand-size', 'C:quantity/stack-height']
+  enforced-by: itself
+  links:
+  - {rel: defines, to: 'L:term/peasick-sea'}
+  span: {lines: '85'}
+  provenance: {mode: derived, sources: [2p6c.txt#L85], confidence: 0.9, state: known}
+- id: C:law/challenge-window
+  type: law
+  name: A word may be challenged until the next decision ends
+  summary: Every player may challenge a word of the previous decision until the current decision ends.
+  stance: observed
+  force: may
+  rank: C:rank/rules
+  says: All players have until the end of the current decision to challenge a word resulting from the previous decision.
+  binds: ['C:party/player']
+  of: ['C:act/challenge']
+  when: the word resulted from the previous decision and the current decision has not ended
+  reach: ['C:reach/in-play']
+  span: {lines: '53'}
+  provenance: {mode: derived, sources: [2p6c.txt#L53], confidence: 0.9, state: known}
+- id: C:law/assessment
+  type: law
+  name: How a challenge is assessed
+  summary: A challenge is assessed by consensus of the players who are neither acting nor challenging, or by an
+    official word list if one was agreed.
+  stance: observed
+  force: can
+  rank: C:rank/rules
+  says: Assessment can happen by consensus of the non-acting and non-challenging players, or by consulting an official
+    word list if one was agreed to at the beginning of play.
+  binds: ['C:party/assessors']
+  of: ['C:act/assess']
+  left-to: {who: 'C:party/assessors', how: 'their consensus, or the agreed official word list'}
+  reach: ['C:reach/in-play']
+  span: {lines: '55'}
+  provenance: {mode: derived, sources: [2p6c.txt#L55], confidence: 0.9, state: known}
+- id: C:law/successful-challenge
+  type: law
+  name: A successful challenge removes the card
+  summary: After a successful challenge the played card leaves the board, and the challenger takes it or buries
+    it and draws.
+  stance: observed
+  force: holds
+  rank: C:rank/rules
+  says: If the challenge is successful, the played card is removed from the board; the challenging player may take
+    it, or add it face up to the middle of the draw patch and draw the top card.
+  binds: ['C:party/challenging-player']
+  of: ['C:act/take-or-bury', 'C:act/challenge']
+  when: a challenge is successful
+  writes: ['C:quantity/stack-height', 'C:quantity/hand-size', 'C:quantity/draw-patch-size']
+  left-to: {who: 'C:party/challenging-player', how: their own choice between taking the card and burying it}
+  enforced-by: ['C:party/table']
+  span: {lines: '57'}
+  provenance: {mode: derived, sources: [2p6c.txt#L57], confidence: 0.9, state: known}
+- id: C:law/no-list-during-a-decision
+  type: law
+  name: No word list until the decision is complete
+  summary: Nobody in the room may consult an official word list, directly or by proxy, until the acting player's
+    decision is complete.
+  stance: observed
+  force: must-not
+  rank: C:rank/rules
+  says: No one in the room may consult directly or by proxy any official word list until after the acting player's
+    decision is complete.
+  binds: ['C:party/room']
+  of: ['C:act/consult-word-list']
+  reach: ['C:reach/a-decision']
+  breach: {pending: 'What follows when this is not kept?'}
+  enforced-by: ['C:party/table']
+  span: {lines: '51'}
+  provenance: {mode: derived, sources: [2p6c.txt#L51], confidence: 0.9, state: known}
+- id: C:law/may-ask-opinion
+  type: law
+  name: The acting player may ask
+  summary: Before deciding, the acting player may ask the others whether they believe a word is allowed.
+  stance: observed
+  force: may
+  rank: C:rank/rules
+  says: The acting player can ask the other players their opinion of whether or not they believe a word is allowed
+    before they make their decision.
+  binds: ['C:party/acting-player']
+  of: ['C:act/ask-opinion']
+  reach: ['C:reach/a-decision']
+  span: {lines: '51'}
+  provenance: {mode: derived, sources: [2p6c.txt#L51], confidence: 0.9, state: known}
+- id: C:law/credit
+  type: law
+  name: Credit follows the decisions made
+  summary: Each word is credited to a player from the decisions made during play.
+  stance: observed
+  force: holds
+  rank: C:rank/rules
+  says: Which player gets credit for each word is determined from the decisions made during play, and a list is
+    made of each player's words.
+  of: ['C:structure/word', 'C:quantity/total-words']
+  writes: ['C:quantity/total-words']
+  reach: ['C:reach/scoring']
+  left-to:
+    who: C:party/table
+    how: {pending: 'Who has credit for a word that several players'' decisions built?'}
+  span: {lines: '95'}
+  provenance: {mode: derived, sources: [2p6c.txt#L95], confidence: 0.9, state: known}
+- id: C:law/first-six-word
+  type: law
+  name: The first six cards count for everyone
+  summary: If the six cards dealt to the board form an allowable word, every player has credit for it.
+  stance: observed
+  force: counts-as
+  rank: C:rank/rules
+  says: If the initial six cards placed on the game board form an allowable word, all players get credit for it.
+  of: ['C:structure/word']
+  when: the six dealt cards form an allowed word
+  reach: ['C:reach/scoring']
+  span: {lines: '95'}
+  provenance: {mode: derived, sources: [2p6c.txt#L95], confidence: 0.9, state: known}
+- id: C:law/word-polarity
+  type: law
+  name: A word takes the polarity of its majority
+  summary: A word with more + cards is a +word, with more - cards a -word, and with equal numbers an =word.
+  stance: observed
+  force: counts-as
+  rank: C:rank/rules
+  says: 'Count the + and - cards in each word: more + cards make a +word, more - cards a -word, and the same number
+    of each an =word.'
+  of: ['C:quantity/word-polarity']
+  writes: ['C:quantity/word-polarity']
+  formula: +word if plus > minus; -word if minus > plus; =word if plus = minus
+  reach: ['C:reach/scoring']
+  links:
+  - {rel: defines, to: 'L:term/plus-word'}
+  - {rel: defines, to: 'L:term/minus-word'}
+  - {rel: defines, to: 'L:term/equal-word'}
+  span: {lines: '97'}
+  provenance: {mode: derived, sources: [2p6c.txt#L97], confidence: 0.9, state: known}
+- id: C:law/word-score
+  type: law
+  name: Which number scores a word
+  summary: A +word is scored with the TP numbers, a -word with the RP numbers, and an =word with either.
+  stance: observed
+  force: holds
+  rank: C:rank/rules
+  says: For +words use the lower right (TP) number; for -words the bottom left (RP) number; for =words either the
+    TP or the RP number, as the scorer sees fit.
+  of: ['C:quantity/word-score']
+  reads: ['C:quantity/word-polarity']
+  writes: ['C:quantity/word-score', 'C:quantity/final-total-score']
+  formula: score = sum of TP over the word's cards for a +word; sum of RP for a -word; either sum for an =word
+  left-to: {who: 'C:party/player', how: 'for an =word, whichever number they see fit; in competition, the higher'}
+  reach: ['C:reach/scoring']
+  span: {lines: '99'}
+  provenance: {mode: derived, sources: [2p6c.txt#L99], confidence: 0.9, state: known}
+- id: C:law/winner
+  type: law
+  name: The winner is decided from words and scores
+  summary: The players decide which of them wins, based on their total words and scores.
+  stance: observed
+  force: must
+  rank: C:rank/rules
+  says: Finally, decide which player wins, based on their total words and scores.
+  binds: ['C:party/table']
+  of: ['C:act/decide-winner']
+  reads: ['C:quantity/total-words', 'C:quantity/final-total-score']
+  reach: ['C:reach/scoring', 'C:reach/many']
+  left-to:
+    who: C:party/table
+    how: {pending: 'How do total words and total scores combine into one winner?'}
+  breach: none
+  span: {lines: '101'}
+  provenance: {mode: derived, sources: [2p6c.txt#L101], confidence: 0.9, state: known}
+- id: C:law/solitary-indices
+  type: law
+  name: A solitary player's three indices
+  summary: A lone player has a Match Literacy Ratio, a Final Total Score and an Ultimate Index Number.
+  stance: observed
+  force: counts-as
+  rank: C:rank/rules
+  says: Match Literacy Ratio = cards played / total number of cards in game; Final Total Score = the total of all
+    the player's played words' scores; Ultimate Index Number = MLR x FTS.
+  of: ['C:quantity/match-literacy-ratio', 'C:quantity/final-total-score', 'C:quantity/ultimate-index-number']
+  reads: ['C:quantity/cards-played', 'C:quantity/total-cards', 'C:quantity/word-score']
+  writes: ['C:quantity/match-literacy-ratio', 'C:quantity/final-total-score', 'C:quantity/ultimate-index-number']
+  formula: MLR = cards played / total cards; FTS = sum of word scores; UIN = MLR * FTS
+  reach: ['C:reach/scoring', 'C:reach/solitary']
+  span: {lines: '103'}
+  provenance: {mode: derived, sources: [2p6c.txt#L103], confidence: 0.9, state: known}
+- id: C:law/compare-indices
+  type: law
+  name: A solitary player compares
+  summary: A lone player compares their indices with those of others in their regional or virtual communities.
+  stance: observed
+  force: should
+  rank: C:rank/rules
+  says: If there is only one player, compare your MLR, FTS and UIN to those of others in your regional or virtual
+    communities.
+  binds: ['C:party/player']
+  of: ['C:act/compare-indices']
+  reach: ['C:reach/solitary']
+  breach: none
+  span: {lines: '103'}
+  provenance: {mode: derived, sources: [2p6c.txt#L103], confidence: 0.9, state: known}
+- id: C:law/agree-before-play
+  type: law
+  name: What the table settles first
+  summary: With several players, the table agrees before play on the order of acts, on breaks and on how words are
+    held to account.
+  stance: observed
+  force: must
+  rank: C:rank/agreement
+  says: With multiple players, before play begins, derive consensus about an order of acts that will be sensible
+    and consistent throughout the match, a break structure and alert mechanism if needed, and the method by which
+    word accountability will be determined during scoring.
+  binds: ['C:party/table']
+  of: ['C:act/agree']
+  reach: ['C:reach/before-play', 'C:reach/many']
+  breach: {pending: 'What follows when this is not kept?'}
+  left-to: {who: 'C:party/table', how: consensus}
+  span: {lines: '43'}
+  provenance: {mode: derived, sources: [2p6c.txt#L43], confidence: 0.9, state: known}
+- id: C:law/allowed-words-agreed
+  type: law
+  name: The allowed words are agreed
+  summary: Which words are allowed is agreed by consensus before play begins.
+  stance: observed
+  force: must
+  rank: C:rank/agreement
+  says: Which words are allowed shall be agreed upon by consensus before play begins.
+  binds: ['C:party/table']
+  of: ['C:act/agree']
+  reach: ['C:reach/before-play']
+  breach: {pending: 'What follows when this is not kept?'}
+  left-to: {who: 'C:party/table', how: consensus}
+  span: {lines: '49'}
+  provenance: {mode: derived, sources: [2p6c.txt#L49], confidence: 0.9, state: known}
+- id: C:law/space-and-decorum
+  type: law
+  name: The space and its decorum are determined
+  summary: The playing space's availability, seating, observer ticketing and rules of decorum are determined first.
+  stance: observed
+  force: must
+  rank: C:rank/agreement
+  says: Determine the playing space's availability, seating capacity and arrangement, observer ticketing system,
+    and general rules of decorum for the match.
+  binds: ['C:party/table']
+  of: ['C:act/configure']
+  reach: ['C:reach/before-play']
+  breach: none
+  left-to:
+    who: {pending: 'Who determines these: a host, or the table?'}
+    how: not said
+  span: {lines: '15'}
+  provenance: {mode: derived, sources: [2p6c.txt#L15], confidence: 0.9, state: known}
+- id: C:law/what-the-rules-leave
+  type: law
+  name: What the rules leave is the table's
+  summary: What the written rules do not settle is settled by the decorum determined for the match and the consensus
+    of the players.
+  stance: deduced
+  force: may
+  rank: C:rank/agreement
+  residual: true
+  says: Where no written rule speaks, a player may do what the decorum determined for the match and the consensus
+    of the players allow.
+  binds: ['C:party/player', 'C:party/waiting-player', 'C:party/challenging-player', 'C:party/table', 'C:party/assessors',
+    'C:party/local-expert', 'C:party/room']
+  left-to: {who: 'C:party/table', how: consensus}
+  span: {lines: '15'}
+  provenance: {mode: derived, sources: [2p6c.txt#L15, 2p6c.txt#L43], confidence: 0.6, state: known}
+- id: C:law/no-performative-delays
+  type: law
+  name: No performative delays
+  summary: Each player completes their one decision per act without putting on a delay.
+  stance: observed
+  force: must-not
+  rank: C:rank/manners
+  says: Each player must complete one decision per act without any performative delays.
+  binds: ['C:party/acting-player']
+  of: ['C:act/delay']
+  reach: ['C:reach/a-decision']
+  breach: none
+  enforced-by: ['C:party/table']
+  span: {lines: '45'}
+  provenance: {mode: derived, sources: [2p6c.txt#L45], confidence: 0.9, state: known}
+- id: C:law/wait-well
+  type: law
+  name: Waiting players talk of other things or support
+  summary: While waiting to act, the other players talk about other things or actively support the acting player.
+  stance: observed
+  force: should
+  rank: C:rank/manners
+  says: While waiting to act, the other players should either talk about other things or actively support the acting
+    player.
+  binds: ['C:party/waiting-player']
+  of: ['C:act/wait-well']
+  reach: ['C:reach/a-decision']
+  breach: none
+  span: {lines: '47'}
+  provenance: {mode: derived, sources: [2p6c.txt#L47], confidence: 0.9, state: known}
+- id: C:law/cards-stay
+  type: law
+  name: Cards stay in the playing space
+  summary: Players do not take cards out of the playing space while a match is in progress.
+  stance: observed
+  force: should-not
+  rank: C:rank/manners
+  says: Players should not take any cards out of the playing space while a match is in progress.
+  binds: ['C:party/player']
+  of: ['C:act/remove-cards']
+  reach: ['C:reach/in-play']
+  breach: none
+  span: {lines: '81'}
+  provenance: {mode: derived, sources: [2p6c.txt#L81], confidence: 0.9, state: known}
+- id: C:law/appreciate-serenity
+  type: law
+  name: A solitary player appreciates the serenity
+  summary: During solitary play the player enjoys and actively appreciates not needing to interact with others.
+  stance: observed
+  force: should
+  rank: C:rank/manners
+  says: During solitary play, enjoy and actively appreciate the serenity and focus of not needing to interact with
+    other players.
+  binds: ['C:party/player']
+  of: ['C:act/appreciate']
+  reach: ['C:reach/solitary']
+  breach: none
+  span: {lines: '41'}
+  provenance: {mode: derived, sources: [2p6c.txt#L41], confidence: 0.9, state: known}
+- id: C:law/write-it-out
+  type: law
+  name: Lists for professional purposes
+  summary: For professional purposes the scoring is best written out as physical lists or in lightweight productivity
+    software.
+  stance: observed
+  force: should
+  rank: C:rank/manners
+  says: For professional purposes, it is best to write out physical lists or use lightweight productivity software.
+  binds: ['C:party/table']
+  of: ['C:act/score']
+  reach: ['C:reach/scoring']
+  breach: none
+  span: {lines: '93'}
+  provenance: {mode: derived, sources: [2p6c.txt#L93], confidence: 0.9, state: known}
+- id: P:assumption/honest-table
+  type: assumption
+  name: The players can reach consensus
+  summary: The rules take it that the players can and will reach consensus whenever the rules ask for it.
+  stance: observed
+  about: The players agree, in good faith, on the allowed words, the order of acts and each assessment.
+  checked: 'no'
+  if-false: {pending: 'What happens when the table cannot reach consensus?'}
+  relied-by: ['C:law/agree-before-play', 'C:law/allowed-words-agreed', 'C:law/assessment', 'C:law/what-the-rules-leave']
+  span: {lines: '43'}
+  provenance: {mode: derived, sources: [2p6c.txt#L43, 2p6c.txt#L49, 2p6c.txt#L55], confidence: 0.9, state: known}
+- id: P:assumption/letters-known
+  type: assumption
+  name: Everyone can read the cards
+  summary: The rules take it that every player can read a card's letters, sign, colour and numbers.
+  stance: observed
+  about: A card's face is plain to every player.
+  checked: 'no'
+  if-false: the local expert verifies the cards as necessary
+  relied-by: ['C:law/primary-letter']
+  span: {lines: '73'}
+  provenance: {mode: derived, sources: [2p6c.txt#L73], confidence: 0.9, state: known}
+- id: P:case/stack-opposite
+  type: case
+  name: Stacking an opposite card
+  summary: A - Magenta card may be stacked on a + Cyan top card.
+  stance: deduced
+  stands: inside
+  from: worked
+  of: ['C:law/stack-polarity']
+  bears: ['C:law/only-two-decisions', 'C:law/where-a-card-goes', 'C:law/stack-polarity', 'C:law/stack-of-three',
+    'C:law/must-form-a-word']
+  given: {top card: + Cyan, card: '- Magenta', stack height: 1}
+  expect: {allowed: true, why: opposite polarity of the top card}
+  span: {lines: '65'}
+  provenance: {mode: derived, sources: [2p6c.txt#L65], confidence: 0.7, state: known}
+- id: P:case/stack-same-colour
+  type: case
+  name: Stacking the same colour
+  summary: A + Cyan card may be stacked on a + Cyan top card.
+  stance: deduced
+  stands: inside
+  from: worked
+  of: ['C:law/same-colour-stack']
+  bears: ['C:law/where-a-card-goes', 'C:law/stack-polarity', 'C:law/same-colour-stack', 'C:law/stack-of-three',
+    'C:law/must-form-a-word']
+  given: {top card: + Cyan, card: + Cyan, stack height: 1}
+  expect: {allowed: true, why: 'the same colour, so the exception bears'}
+  span: {lines: '65'}
+  provenance: {mode: derived, sources: [2p6c.txt#L65], confidence: 0.7, state: known}
+- id: P:case/stack-refused
+  type: case
+  name: Stacking the same polarity in another colour
+  summary: A + Magenta card may not be stacked on a + Cyan top card.
+  stance: deduced
+  stands: inside
+  from: worked
+  of: ['C:law/stack-polarity']
+  bears: ['C:law/where-a-card-goes', 'C:law/stack-polarity']
+  given: {top card: + Cyan, card: + Magenta}
+  expect: {allowed: false, why: neither the opposite polarity nor the same colour}
+  span: {lines: '65'}
+  provenance: {mode: derived, sources: [2p6c.txt#L65], confidence: 0.7, state: known}
+- id: P:case/stack-green-no-pass
+  type: case
+  name: Green has no pass on a stack
+  summary: A + Green card may not be stacked on a + Cyan top card.
+  stance: deduced
+  stands: inside
+  from: worked
+  of: ['C:law/stack-polarity', 'C:law/green-purple-chain']
+  bears: ['C:law/where-a-card-goes', 'C:law/stack-polarity']
+  given: {top card: + Cyan, card: + Green}
+  expect: {allowed: false, why: Green and Purple are included in the stacking rule}
+  span: {lines: '65'}
+  provenance: {mode: derived, sources: [2p6c.txt#L65], confidence: 0.7, state: known}
+- id: P:case/chain-green
+  type: case
+  name: Chaining a Green card against the sign
+  summary: A - Green card may be chained beside + cards.
+  stance: deduced
+  stands: inside
+  from: worked
+  of: ['C:law/green-purple-chain']
+  bears: ['C:law/where-a-card-goes', 'C:law/chain-polarity', 'C:law/green-purple-chain', 'C:law/must-form-a-word']
+  given:
+    adjacent cards: [+ Black, + Yellow]
+    card: '- Green'
+  expect: {allowed: true, why: Green can be the opposite polarity in a chain}
+  span: {lines: '63'}
+  provenance: {mode: derived, sources: [2p6c.txt#L63], confidence: 0.7, state: known}
+- id: P:case/chain-refused
+  type: case
+  name: Chaining against the sign
+  summary: A - Yellow card may not be chained beside + cards.
+  stance: deduced
+  stands: inside
+  from: worked
+  of: ['C:law/chain-polarity']
+  bears: ['C:law/where-a-card-goes', 'C:law/chain-polarity']
+  given:
+    adjacent cards: [+ Black]
+    card: '- Yellow'
+  expect: {allowed: false, why: 'not the polarity of the adjacent card, and neither Green nor Purple'}
+  span: {lines: '63'}
+  provenance: {mode: derived, sources: [2p6c.txt#L63], confidence: 0.7, state: known}
+- id: P:case/polarity-and-score
+  type: case
+  name: Scoring a three-card word
+  summary: A word of two + cards and one - card is a +word and scores the sum of its TP numbers.
+  stance: deduced
+  stands: inside
+  from: worked
+  of: ['C:law/word-polarity', 'C:law/word-score']
+  bears: ['C:law/one-card-per-stack', 'C:law/one-letter-per-card', 'C:law/word-polarity', 'C:law/word-score']
+  given:
+    cards:
+    - {polarity: +, TP: 4, RP: 1}
+    - {polarity: +, TP: 2, RP: 3}
+    - {polarity: '-', TP: 1, RP: 5}
+  expect: {word polarity: +word, word score: 7}
+  span: {lines: 97-99}
+  provenance: {mode: derived, sources: [2p6c.txt#L97-L99], confidence: 0.7, state: known}
+- id: P:case/equal-word
+  type: case
+  name: Scoring an =word
+  summary: A word of one + card and one - card is an =word and may take either sum.
+  stance: deduced
+  stands: inside
+  from: worked
+  of: ['C:law/word-polarity', 'C:law/word-score']
+  bears: ['C:law/word-polarity', 'C:law/word-score']
+  given:
+    cards:
+    - {polarity: +, TP: 4, RP: 1}
+    - {polarity: '-', TP: 1, RP: 5}
+  expect: {word polarity: =word, word score: 'TP sum 5 or RP sum 6; in competition, 6'}
+  span: {lines: 97-99}
+  provenance: {mode: derived, sources: [2p6c.txt#L97-L99], confidence: 0.7, state: known}
+- id: P:case/four-players
+  type: case
+  name: A four-player match
+  summary: Four players need two decks and a board six rows tall.
+  stance: deduced
+  stands: inside
+  from: worked
+  of: ['C:law/deck-per-two', 'C:law/board-shape']
+  bears: ['C:law/deck-per-two', 'C:law/deck-is-54', 'C:law/board-shape', 'C:law/seven-cards']
+  given: {players: 4}
+  expect: {decks: 2, total cards: 108, rows: 6, cells: 36, cards dealt to players: 28}
+  span: {lines: '9'}
+  provenance: {mode: derived, sources: [2p6c.txt#L9], confidence: 0.7, state: known}
+- id: P:case/solitary-indices
+  type: case
+  name: A solitary player's indices
+  summary: A lone player who played 30 of 54 cards for 120 points has an MLR of 0.556 and a UIN of 66.67.
+  stance: deduced
+  stands: inside
+  from: worked
+  of: ['C:law/solitary-indices']
+  bears: ['C:law/solitary-indices', 'C:law/compare-indices']
+  given: {cards played: 30, total cards: 54, final total score: 120}
+  expect: {match literacy ratio: 0.556, ultimate index number: 66.67}
+  span: {lines: '103'}
+  provenance: {mode: derived, sources: [2p6c.txt#L103], confidence: 0.7, state: known}
+- id: P:case/list-too-soon
+  type: case
+  name: Looking a word up during a decision
+  summary: An observer who looks a word up while the acting player is still deciding breaks a rule that binds the
+    whole room.
+  stance: deduced
+  stands: inside
+  from: worked
+  of: ['C:law/no-list-during-a-decision']
+  bears: ['C:law/no-list-during-a-decision', 'C:law/may-ask-opinion']
+  given: {who: an observer, act: consult an official word list, when: during the acting player's decision}
+  expect:
+    allowed: false
+    what follows: {pending: The rules name no consequence.}
+  span: {lines: '51'}
+  provenance: {mode: derived, sources: [2p6c.txt#L51], confidence: 0.7, state: known}
+- id: P:gap/rest-of-the-deal-patch
+  type: gap
+  name: The rest of the deal patch
+  summary: After the deal, the draw patch holds one card and the deal patch still holds the rest; the rules never
+    say that the rest becomes the draw patch.
+  stance: deduced
+  state: open
+  falls-to: C:law/what-the-rules-leave
+  near: ['C:law/draw-patch-seeded', 'C:law/recycle', 'C:law/play']
+  span: {lines: 25-37}
+  provenance: {mode: derived, sources: [2p6c.txt#L25-L37], confidence: 0.7, state: known}
+- id: P:gap/what-is-a-chain
+  type: gap
+  name: Which cells make a chain
+  summary: 'The rules never say which cards make one chain: a row, a column, or every card that touches.'
+  stance: deduced
+  state: open
+  falls-to: C:law/what-the-rules-leave
+  near: ['C:law/where-a-card-goes', 'C:law/chain-polarity', 'C:law/must-form-a-word']
+  span: {lines: 61-67}
+  provenance: {mode: derived, sources: [2p6c.txt#L61-L67], confidence: 0.7, state: known}
+- id: P:gap/when-a-word-is-owed
+  type: gap
+  name: When a stack or chain must be a word
+  summary: The rules do not say whether a stack or chain must be an allowed word after every play or only at the
+    end, nor whether one card alone is a word.
+  stance: deduced
+  state: open
+  falls-to: C:law/what-the-rules-leave
+  near: ['C:law/must-form-a-word', 'C:law/six-letters']
+  span: {lines: '67'}
+  provenance: {mode: derived, sources: [2p6c.txt#L67], confidence: 0.7, state: known}
+- id: P:gap/mixed-neighbours
+  type: gap
+  name: A card between unlike neighbours
+  summary: A chained card must match "any adjacent cards"; the rules do not say what holds when its neighbours are
+    of both polarities.
+  stance: deduced
+  state: open
+  falls-to: C:law/what-the-rules-leave
+  near: ['C:law/chain-polarity', 'C:law/green-purple-chain']
+  span: {lines: '63'}
+  provenance: {mode: derived, sources: [2p6c.txt#L63], confidence: 0.7, state: known}
+- id: P:gap/failed-challenge
+  type: gap
+  name: A challenge that fails
+  summary: The rules say what follows a successful challenge and nothing of one that fails.
+  stance: deduced
+  state: open
+  falls-to: C:law/what-the-rules-leave
+  near: ['C:law/challenge-window', 'C:law/successful-challenge']
+  span: {lines: '57'}
+  provenance: {mode: derived, sources: [2p6c.txt#L57], confidence: 0.7, state: known}
+- id: P:gap/challenged-card-taken
+  type: gap
+  name: A taken card and the hand
+  summary: A challenger who takes the removed card holds one card more than before, and the player whose card it
+    was has drawn already; the rules do not say how the hands are set right.
+  stance: deduced
+  state: open
+  falls-to: C:law/what-the-rules-leave
+  near: ['C:law/successful-challenge', 'C:law/seven-cards']
+  span: {lines: '57'}
+  provenance: {mode: derived, sources: [2p6c.txt#L57], confidence: 0.7, state: known}
+- id: P:gap/how-to-win
+  type: gap
+  name: How the winner is found
+  summary: The winner is decided "based on" total words and scores; the rules give no way to combine the two.
+  stance: deduced
+  state: open
+  falls-to: C:law/what-the-rules-leave
+  near: ['C:law/winner']
+  span: {lines: '101'}
+  provenance: {mode: derived, sources: [2p6c.txt#L101], confidence: 0.7, state: known}
+- id: P:gap/shared-credit
+  type: gap
+  name: Credit for a word several players built
+  summary: Credit follows "the decisions made during play"; the rules do not say who has a word that one player
+    began and another finished or changed.
+  stance: deduced
+  state: open
+  falls-to: C:law/what-the-rules-leave
+  near: ['C:law/credit', 'C:law/first-six-word']
+  span: {lines: '95'}
+  provenance: {mode: derived, sources: [2p6c.txt#L95], confidence: 0.7, state: known}
+- id: P:gap/the-cards
+  type: gap
+  name: The 54 cards
+  summary: 'The ruleset does not list the deck: which letters, signs, colours and numbers its 54 cards carry.'
+  stance: deduced
+  state: open
+  falls-to: C:law/deck-is-54
+  near: ['C:law/deck-is-54', 'C:law/two-polarities-six-colours']
+  span: {lines: '9'}
+  provenance: {mode: derived, sources: [2p6c.txt#L9], confidence: 0.7, state: known}
+- id: P:gap/house-rules
+  type: gap
+  name: May the table change a written rule
+  summary: The rules hand named matters to the table's agreement; they do not say whether the table may agree to
+    change a written rule.
+  stance: deduced
+  state: open
+  falls-to: C:law/what-the-rules-leave
+  near: ['C:law/agree-before-play', 'C:law/what-the-rules-leave']
+  span: {lines: '43'}
+  provenance: {mode: derived, sources: [2p6c.txt#L43], confidence: 0.7, state: known}
+- id: P:gap/no-cards-left
+  type: gap
+  name: A player with nothing to draw
+  summary: A decision ends by taking a new card; the rules do not say how a decision ends once the draw patch is
+    empty and players still hold cards.
+  stance: deduced
+  state: open
+  falls-to: C:law/game-ends
+  near: ['C:law/recycle', 'C:law/play', 'C:law/game-ends']
+  span: {lines: 35-37}
+  provenance: {mode: derived, sources: [2p6c.txt#L35-L37], confidence: 0.7, state: known}
+- id: P:conflict/stackword-of-one-card
+  type: conflict
+  name: A stackword and the one-card rule
+  summary: A stack must form a stackword, yet only one card of a stack may be used in a stackword at scoring.
+  stance: deduced
+  of: ['C:law/must-form-a-word', 'C:law/one-card-per-stack']
+  says: If a stackword is made of the cards of one stack, it uses several cards of that stack; the scoring rule
+    allows one card per stack in any stackword.
+  when: a stack of two or three cards is scored
+  settled-by: nothing
+  asked: D:question/stackword-of-one-card
+  span: {lines: '67'}
+  provenance: {mode: derived, sources: [2p6c.txt#L67], confidence: 0.7, state: known}
+- id: D:question/stackword-of-one-card
+  type: question
+  about: P:conflict/stackword-of-one-card#settled-by
+  asks: Is a stackword spelled from the cards of one stack, or from the top cards of several stacks?
+  why: conflict
+  kind: choice
+  options: [the cards of one stack, the top cards of several stacks]
+  options-open: true
+  to: author
+  raised: {by: model, from: fabulaw/derive, at: '2026-12-17T02:18:53Z'}
+  state: open
+- id: D:question/tp-rp
+  type: question
+  about: L:term/tp#sense
+  asks: What do the letters TP and RP stand for?
+  why: missing
+  kind: text
+  to: author
+  raised: {by: model, from: fabulaw/derive, at: '2026-12-17T02:18:53Z'}
+  state: open
+- id: D:question/what-is-a-chain
+  type: question
+  about: C:structure/chain#shape
+  asks: Which cells make one chain?
+  why: ambiguous
+  kind: choice
+  options: [the cards of one row, the cards of one column, every card that touches another]
+  options-open: true
+  to: author
+  raised: {by: model, from: fabulaw/derive, at: '2026-12-17T02:18:53Z'}
+  state: open
+- id: D:question/rest-of-the-deal-patch
+  type: question
+  about: P:gap/rest-of-the-deal-patch
+  asks: After the deal, do the remaining cards of the deal patch go on top of the draw patch?
+  why: missing
+  kind: yes-no
+  to: author
+  raised: {by: model, from: fabulaw/derive, at: '2026-12-17T02:18:53Z'}
+  state: open
+- id: D:question/how-to-win
+  type: question
+  about: C:law/winner#left-to.how
+  asks: How do total words and total scores combine into one winner?
+  why: missing
+  kind: text
+  to: author
+  raised: {by: model, from: fabulaw/derive, at: '2026-12-17T02:18:53Z'}
+  state: open
+- id: D:question/the-cards
+  type: question
+  about: C:structure/deck#fields
+  asks: 'Which 54 cards are in a deck: their letters, signs, colours and numbers?'
+  why: missing
+  kind: text
+  to: maker
+  raised: {by: model, from: fabulaw/derive, at: '2026-12-17T02:18:53Z'}
+  state: open
+- id: X:atem/limitations
+  type: atem
+  name: The limitations, most plainly
+  summary: A card goes up a column or onto a stack, keeps the sign rule of its place, and must leave a word behind.
+  of: C:part/limitations
+  line: A card goes on an empty cell above a card or on top of a card, matching its neighbours in a chain and opposing
+    the top card in a stack, and every stack and chain must spell an allowed word of six letters or fewer.
+  focus: Where a card may be placed and what it must spell.
+  push: Place by sign and colour, and leave words.
+  pull: The rules never say which cells make one chain.
+  span: {lines: 59-81}
+  provenance: {mode: derived, sources: [2p6c.txt#L59-L81], confidence: 0.9, state: known}

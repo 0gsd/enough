@@ -409,6 +409,9 @@ def _component(o: _Outline, mod: str, path: str, file_id: str, doc: str | None, 
 def survey(ctx: Any, repo: Value, **_: Any) -> Value:
     """A folder of Python read by its syntax into a fabulac outline (THYM 6.3, 20.6), nothing run or imported. A
     Lean file, or a folder of Lean, is the fabulam's (`proof.py`, Thym 20.13)."""
+    from enough.thym.moves import law as _law                # a canon surveyed as law: the fabulaw's (0.9.4)
+    branch = _law.survey_branch(ctx, repo, _)
+    if branch is not None: return branch  # noqa: E701
     branch = _pf().survey_branch(ctx, repo, _)
     if branch is not None: return branch  # noqa: E701
     branch = _wb().survey_branch(ctx, repo, _)          # a web app: pages, scripts and sheets (`web.py`, 0.9.3)
