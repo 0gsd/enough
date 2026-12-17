@@ -45,7 +45,7 @@ NATIVE_PARAMS: dict[str, str] = {
 #: The tools' own guide, for the prompt block lane PM writes (this lane does not edit `enough/prompt.py`). Every
 #: example is one call the parser reads, with only the tool's own parameters. Its words wait for the owner's ruling.
 GUIDE = """\
-Solution To Problem tools (a `.stp.cosm` problem beside its `.girraph` map; the `.SIPmath` library is made from the \
+Solution To Problem tools (a `.stp.cosm` problem beside its `.girraph` map; the library beside it is made from the \
 estimates). Never write either file whole. The person gives the numbers; a figure you propose is stance assumed.
 - read_stp: the problem short, one stage (map, options, estimates, run, decision, solved), or one item whole.
 <tool name="read_stp"><path>plans/bakery.stp.cosm</path><stage>run</stage></tool>
@@ -74,7 +74,7 @@ worth asking next.
 for them.
 <tool name="record_decision"><path>plans/bakery.stp.cosm</path><chose>second-batch</chose>\
 <because>It pays for itself 66% of the time and can stop after a month.</because></tool>
-- settle_decision: only on the person's own yes; its choice becomes the solution.
+- settle_decision: only on the person's own yes; the option it chose becomes the solution.
 <tool name="settle_decision"><path>plans/bakery.stp.cosm</path><confirmed>yes</confirmed></tool>
 - remove_stp_item: only on the person's own yes; ids and streams are never reused.
 <tool name="remove_stp_item"><path>plans/bakery.stp.cosm</path><id>E:link/oven-price-and-power</id>\

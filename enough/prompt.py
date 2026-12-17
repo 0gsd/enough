@@ -907,13 +907,9 @@ STP_SKILL = "girraph-merirmaid"
 #: The face block that carries the mode's part of a text.
 STP_FACE = f"{STP_SKILL} + readvisor: {STP_READVISOR}"
 
-#: The STP tools, lane ST's (enough/stp_tools.py). Import it from
-#: `enough/stp_tools.py` (`STP_TOOL_NAMES`) when the lanes meet.
-STP_TOOL_NAMES: tuple[str, ...] = (
-    "read_stp", "add_option", "update_option", "set_quantity", "set_estimate",
-    "link_quantities", "set_passmark", "run_stp", "record_decision",
-    "settle_decision", "remove_stp_item",
-)
+#: The STP tools: their names and their guide are enough/stp_tools.py's, one list for the prompt, the
+#: dispatcher and the mode's gate.
+from .stp_tools import GUIDE as STP_TOOLS_GUIDE, STP_TOOL_NAMES  # noqa: E402
 
 STP_TOOL_INSTRUCTIONS = """\
 ## Solution To Problem
@@ -926,38 +922,7 @@ Part 3 of the girraph-merirmaid skill says how each step goes. Change the
 file only through these tools, never with `write_file`; every tool takes the
 `.stp.cosm` `<path>` and answers with what the file's checks say.
 
-<tool name="read_stp">
-<path>plans/bakery.stp.cosm</path>
-</tool>
-
-<tool name="set_estimate">
-<path>plans/bakery.stp.cosm</path>
-<of>E:quantity/loaves-sold</of>
-<low>120</low>
-<mid>160</mid>
-<high>210</high>
-<stance>given</stance>
-</tool>
-
-- `read_stp`: the step it is on, its options, quantities, estimates (which
-  are assumed), passmarks, the last run, the decision, what is worth asking.
-- `add_option`, `update_option` (`<name>`, `<takes>` positions of the map,
-  `<leaves>`): "change nothing" is always one and cannot go.
-- `set_quantity` (`<name>`, `<symbol>`, `<unit>`, a `<value>` or a
-  `<formula>`).
-- `set_estimate` (`<of>`, `<low>` `<mid>` `<high>`, `<floor>` `<ceiling>`,
-  `<under>` an option, `<stance>` given or assumed; an assumed one says
-  what it rests on in `<says>`).
-- `link_quantities` (`<between>` two estimates, `<strength>` weak, medium
-  or strong, `<moves>` together or apart).
-- `set_passmark` (`<name>`, `<of>`, `<test>`, e.g. `leavers <= 30`).
-- `run_stp`: every option on the same trials; chances and ranges come back.
-- `record_decision` (`<chose>`, `<over>`, `<because>` in the person's own
-  words, `<run>`); `settle_decision` (`<id>`) only after the person
-  confirms it this turn: that writes the solution.
-- `remove_stp_item` (`<id>`, the person's own `<confirmed>yes</confirmed>`
-  this turn).
-
+""" + STP_TOOLS_GUIDE + """
 The person gives the numbers and makes the decision. Write a figure you
 proposed as `assumed`, never as `given`, until the person accepts it; never
 say a chance without the passmark it is a chance of.

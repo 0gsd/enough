@@ -265,3 +265,17 @@ def test_the_probability_manager_passes_the_shape_and_keeps_the_rulings():
     assert agent.count("SIP") == 1 and "metalog" in agent and "SIP" not in motiv
     for old in ("target", "choice"):
         assert old not in agent.lower() and old not in motiv.lower(), old
+
+
+def test_the_dispatcher_refuses_a_stp_tool_out_of_the_mode_and_runs_it_in_it(project: Path):
+    """The lanes met (0.9.4): `tools.execute` asks `stp_tool_refusal` before it looks a runner up, so a tool the
+    prompt does not offer is not run either; in the mode the same call reaches lane ST's runner."""
+    from enough import tools
+    call = tools.ToolCall(name="read_stp", path="plans/none.stp.cosm", content=None, command=None, url=None,
+                          extra={}, raw="", span=(0, 0))
+    _set(project, skill=True, readvisor=False)
+    off = tools.execute(project, call)
+    assert not off.ok and "Solution To Problem mode" in off.body and "probability-manager" in off.body
+    _set(project, skill=True, readvisor=True)
+    on = tools.execute(project, call)
+    assert "Solution To Problem mode" not in on.body

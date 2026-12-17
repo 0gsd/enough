@@ -92,7 +92,7 @@ PAL_BUDGET = 1_200
 #: mode does not fit an 8,192 window with the reserve (nor does any readvisor
 #: on top of the lean prompt); it fits 16,384, the next shipped size, and the
 #: 12B's 32,768 (see the fit test).
-STP_BLOCK_MAX = 2_200
+STP_BLOCK_MAX = 3800  # the chat block carries lane ST's guide: one parsed example per tool (eleven)
 STP_LEAN_BLOCK_MAX = 800
 STP_ABSENT_MAX = 300
 STP_MODE_LEAN_BUDGET = 34_500

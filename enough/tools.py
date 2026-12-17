@@ -2334,6 +2334,11 @@ def execute(project_dir: Path, call: ToolCall) -> ToolResult:
     if agent_free.enabled():
         return ToolResult(call.name, call.path or call.command or "", False, "error: " + agent_free.detail(
             "tools run only for a readvisor, and none runs while agent-free is on"))
+    # Solution To Problem mode (0.9.4): a tool the prompt does not offer is not run either.
+    from .prompt import stp_tool_refusal
+    refused = stp_tool_refusal(project_dir, call.name)
+    if refused:
+        return ToolResult(call.name, call.path or "", False, "error: " + refused)
     fn = _DISPATCH.get(call.name)
     if fn is None:
         # a name retired last release still runs its new name's runner for one release (enough/retired_names.py)
