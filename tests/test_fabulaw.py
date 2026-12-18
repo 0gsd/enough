@@ -141,6 +141,24 @@ def test_closure_whole_the_residual_binds_the_party(tmp_path):
     assert any("does not bind it" in p.message for p in _errors(rep, "closure-whole"))
 
 
+def test_closure_whole_an_acting_party_inherits_its_kins_residual_law(tmp_path):
+    """Checkpoint B ruling 16: a party that acts and names no residual law falls to the nearest kin's through `is`
+    (a child, who is a patron, to the patron's); with no kin naming one it is still refused."""
+    def child_borrows(d):
+        next(n for n in d["nodes"] if n.get("type") == "act" and "C:party/patron" in (n.get("by") or []))[
+            "by"].append("C:party/child")
+    rep = _broken(tmp_path, child_borrows)
+    assert not _errors(rep, "closure-whole"), [str(p) for p in rep.errors]
+    assert fw.Law.of_file(_write(tmp_path, (lambda d: (child_borrows(d), d)[1])(_doc()))).residual_of(
+        "C:party/child") == "C:law/patron-residual"
+
+    def no_kin(d):
+        child_borrows(d)
+        _node(d, "C:party/child").pop("is")
+    rep = _broken(tmp_path, no_kin)
+    assert any(p.item == "C:party/child" and "names no residual law" in p.message for p in _errors(rep, "closure-whole"))
+
+
 def test_law_ranked(tmp_path, good):
     assert not _errors(good, "law-ranked")
     rep = _broken(tmp_path, lambda d: _node(d, "C:rank/custom").update(number=2))
