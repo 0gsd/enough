@@ -741,3 +741,87 @@ tapez dans la recherche pour resserrer la liste ; <kbd>↓</kbd> passe de la rec
 - passez à <code>thym 0</code> pour voir ce qu’un programme plus ancien peut appeler.
 - partez du programme livré le plus proche de ce que vous voulez, et modifiez une copie.
 - la section 13.6 du centre d’aide présente les mouvements et les programmes pour commencer.
+
+## stp-mode
+name: le mode Solution To Problem
+path: probability-manager + girraph-merirmaid
+
+### what
+la ligne sous les readvisors et les compétences qui dit où en est Solution To Problem. le mode est activé quand le readvisor <strong>probability-manager</strong> et la compétence <strong>girraph-merirmaid</strong> sont tous deux activés ; votre readvisor reçoit alors les outils qui changent un problème, et le panneau d'une carte gagne la barre <strong>Carte · Options · Chances</strong>.
+
+### how
+activez les deux dans la barre latérale ; avec un seul, la ligne demande l'autre. le mode demande une fenêtre de contexte de 16k tokens ou plus : avec une plus petite, la ligne le dit, et un message que vous envoyez n'est pas passé au modèle.
+
+### ideas
+- mode désactivé, une carte avec un problème à côté montre quand même ses trois étapes, en lecture seule.
+- la section 22.1 du centre d'aide parle des deux interrupteurs et de la fenêtre de 16k.
+
+## stp-steps
+name: Carte · Options · Chances
+path: plan.girraph → plan.stp.cosm
+
+### what
+les trois étapes de Solution To Problem, avec l'<strong>Étape</strong> du problème à côté. <strong>Carte</strong> est l'arbre du girraph, avec une ligne qui dit si vous l'avez confirmé. <strong>Options</strong> met côte à côte les chemins à travers la carte ; la première est toujours <strong>Tel quel</strong>. <strong>Chances</strong> tient ce qui entre (seuils, estimations, liens, chiffres connus) à côté de ce qui sort (l'exécution, la décision, la solution).
+
+### how
+cliquez sur une étape pour y aller. d'abord <strong>Confirmer la carte</strong> : aucune option n'est écrite avant. un <code>.stp.cosm</code> ouvert depuis l'arbre ouvre sa carte à Chances.
+
+### ideas
+- mode désactivé, les étapes sont en lecture seule : tout est là pour être regardé.
+- la section 22.2 du centre d'aide parle des trois étapes.
+
+## stp-estimates
+name: Estimations
+path: plan.stp.cosm
+
+### what
+vos plages, une ligne pour chaque quantité incertaine : <strong>bas · milieu · haut</strong>, lus comme 1 sur 10 en dessous, la moitié, 1 sur 10 au-dessus. la marque d'une ligne est <strong>donnée</strong>, un chiffre qui est le vôtre, ou <strong>supposée</strong>, un chiffre que votre readvisor a proposé. une estimation ajustée sur des données montre le bas, le milieu et le haut que l'exécution utilise, et sur combien de valeurs elle est ajustée ; une estimation observée dit d'où viennent ses données à la place d'une marque.
+
+### how
+<strong>Donner</strong> écrit une plage, <strong>Changer</strong> en change une, et <strong>Accepter</strong> fait d'un chiffre supposé le vôtre. une plage enregistrée à la place de données les remplace, et le panneau demande d'abord.
+
+### ideas
+- une estimation peut ne valoir que sous une option : elle dit laquelle.
+- la section 22.3 du centre d'aide parle des seuils, des estimations, des liens et des chiffres connus.
+
+## stp-run
+name: Exécuter
+path: plan.stp.cosm
+
+### what
+<strong>Exécuter</strong> fait passer chaque option par les mêmes essais, et dit ce que c'était : les essais, la date, combien d'estimations étaient supposées. la grille met les options face aux seuils, chaque case étant la <strong>chance</strong> de passer le seuil. une option ouverte montre sa plage et, sous <strong>ce qui le fait le plus bouger</strong>, ce qui la fait le plus varier ; <strong>à demander ensuite</strong> nomme les estimations dont les réponses changeraient le plus souvent l'option en tête.
+
+### how
+appuyez sur <strong>Exécuter</strong>, ou sur <strong>Relancer</strong> quand le panneau dit que l'exécution n'est plus à jour. une option ajoutée après une exécution dit <strong>Pas encore exécutée</strong> jusqu'à ce qu'elle passe.
+
+### ideas
+- le même fichier, exécuté de nouveau, donne les mêmes chiffres.
+- la section 22.4 du centre d'aide parle de l'exécution.
+
+## stp-decision
+name: Décision · Solution
+path: plan.stp.cosm
+
+### what
+la décision vous appartient : le panneau ne choisit jamais. une décision consignée dit ce que vous avez choisi, face à quelles options, pourquoi, et ce qui la changerait. <strong>Arrêter</strong> fait de son option la <strong>Solution</strong> du problème.
+
+### how
+<strong>Consigner une décision</strong> ouvre son formulaire ; un nombre écrit en chiffres sous <strong>Parce que</strong> doit être l'un de ceux que l'exécution montre. <strong>Arrêter</strong> demande encore une fois, et une décision arrêtée ne l'est jamais une seconde fois.
+
+### ideas
+- écrivez ce qui la changerait : c'est ce qu'il faut surveiller.
+- la section 22.5 du centre d'aide parle de la décision et de l'arrêt.
+
+## fabulaw
+name: un fabulaw
+path: *.fabulaw.cosm
+
+### what
+le haut qu'un fabulaw reçoit dans la visionneuse cosm, dessiné par règle, sans modèle : les limites, l'horloge et les comptes de la continuité ; ses lacunes, les ouvertes d'abord ; ses conflits, les non réglés d'abord ; ce qui s'applique à une partie, par rang, avec sa loi résiduelle en dernier ; et les rangs dans l'ordre. <strong>afficher le livre de règles</strong> montre le livre de règles tel qu'enough le compile à partir du fichier, en lecture seule.
+
+### how
+choisissez une partie, et cochez les lieux et les moments auxquels la restreindre, pour voir chaque loi qui s'applique à elle. le livre de règles est celui de cette partie quand une est choisie, et le livre entier quand aucune ne l'est. tout ce qui est nommé mène à sa carte.
+
+### ideas
+- un livre de règles est une lecture de la loi, pas un conseil juridique, et le dit dans sa première ligne.
+- la section 12.12 du centre d'aide parle du fabulaw et de son livre de règles.

@@ -740,3 +740,87 @@ type in the search to narrow the list; <kbd>↓</kbd> moves from the search to t
 - switch to <code>thym 0</code> to see what an older program may call.
 - start from the shipped program closest to what you want, and change a copy.
 - section 13.6 of the help center has the moves and the programs to start from.
+
+## stp-mode
+name: Solution To Problem mode
+path: probability-manager + girraph-merirmaid
+
+### what
+the line under the readvisors and the skills that says where Solution To Problem stands. the mode is on when the <strong>probability-manager</strong> readvisor and the <strong>girraph-merirmaid</strong> skill are both on; then your readvisor gets the tools that change a problem, and a map's panel grows the strip <strong>Map · Options · Chances</strong>.
+
+### how
+turn both on in the sidebar; with one on, the line asks for the other. the mode needs a model window of 16k tokens or more: on a smaller one the line says so, and a message you send isn't passed to the model.
+
+### ideas
+- with the mode off, a map with a problem beside it still shows its three steps, read only.
+- section 22.1 of the help center has the two switches and the 16k window.
+
+## stp-steps
+name: Map · Options · Chances
+path: plan.girraph → plan.stp.cosm
+
+### what
+Solution To Problem's three steps, with the problem's <strong>Stage</strong> beside them. <strong>Map</strong> is the girraph's tree, with a line saying whether you've confirmed it. <strong>Options</strong> sets the ways through the map side by side; the first is always <strong>As it is</strong>. <strong>Chances</strong> holds what goes in (passmarks, estimates, links, known figures) beside what comes out (the run, the decision, the solution).
+
+### how
+click a step to go to it. <strong>Confirm the map</strong> first: no option is written before it. a <code>.stp.cosm</code> opened from the tree opens its map at Chances.
+
+### ideas
+- with the mode off the steps are read only: everything is there to look at.
+- section 22.2 of the help center has the three steps.
+
+## stp-estimates
+name: Estimates
+path: plan.stp.cosm
+
+### what
+your ranges, a row for each uncertain quantity: <strong>low · middle · high</strong>, read as 1 in 10 below, half, 1 in 10 above. a row's mark is <strong>given</strong>, a figure that's yours, or <strong>assumed</strong>, one your readvisor proposed. an estimate fitted from data shows the low, middle and high the run uses and how many figures it's fitted from; an observed one says where its data come from in place of a mark.
+
+### how
+<strong>Give</strong> writes a range, <strong>Change</strong> changes one, and <strong>Accept</strong> makes an assumed figure yours. a range saved over data replaces them, and the panel asks first.
+
+### ideas
+- an estimate can hold under one option alone: it says which.
+- section 22.3 of the help center has passmarks, estimates, links and known figures.
+
+## stp-run
+name: Run
+path: plan.stp.cosm
+
+### what
+<strong>Run</strong> runs every option on the same trials, and says what it was: the trials, the date, how many estimates were assumed. the grid sets the options against the passmarks, each cell the <strong>chance</strong> of passing. an opened option shows its range and what <strong>moves it most</strong>; <strong>worth asking next</strong> names the estimates whose answers would most often change which option leads.
+
+### how
+press <strong>Run</strong>, or <strong>Run again</strong> when the panel says the run is out of date. an option added after a run says <strong>Not run yet</strong> until it's run.
+
+### ideas
+- the same file, run again, gives the same figures.
+- section 22.4 of the help center has the run.
+
+## stp-decision
+name: Decision · Solution
+path: plan.stp.cosm
+
+### what
+the decision is yours: the panel never chooses. a recorded decision says what you chose, over which options, why, and what would change it. <strong>Settle</strong> makes its option the problem's <strong>Solution</strong>.
+
+### how
+<strong>Record a decision</strong> opens its form; a figure you write in digits under <strong>Because</strong> has to be one the run shows. <strong>Settle</strong> asks once more, and a settled decision is never settled again.
+
+### ideas
+- write in what would change it: it's what to watch.
+- section 22.5 of the help center has the decision and settling.
+
+## fabulaw
+name: a fabulaw
+path: *.fabulaw.cosm
+
+### what
+the top a fabulaw gets in the cosm viewer, drawn by rule with no model: the continuity's bounds, clock and counts; its gaps, open first; its conflicts, unsettled first; what bears on a party, by rank, with its residual law last; and the ranks in order. <strong>show the rulebook</strong> shows the rulebook as enough compiles it from the file, read only.
+
+### how
+choose a party, and tick the places and times to narrow it to, to see every law that bears on it. the rulebook is that party's when one is chosen, and the whole one when none is. everything named links to its card.
+
+### ideas
+- a rulebook is a reading of the law, not legal advice, and says so in its first line.
+- section 12.12 of the help center has the fabulaw and its rulebook.

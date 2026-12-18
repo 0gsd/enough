@@ -741,3 +741,87 @@ escribe en la búsqueda para acotar la lista; <kbd>↓</kbd> pasa de la búsqued
 - cambia a <code>thym 0</code> para ver qué puede llamar un programa más antiguo.
 - empieza por el programa incluido más cercano a lo que quieres, y cambia una copia.
 - la sección 13.6 del centro de ayuda tiene los movimientos y los programas para empezar.
+
+## stp-mode
+name: el modo Solution To Problem
+path: probability-manager + girraph-merirmaid
+
+### what
+la línea bajo los readvisors y las habilidades que dice cómo está Solution To Problem. el modo está encendido cuando el readvisor <strong>probability-manager</strong> y la habilidad <strong>girraph-merirmaid</strong> lo están los dos; entonces tu readvisor recibe las herramientas que cambian un problema, y el panel de un mapa gana la barra <strong>Mapa · Opciones · Probabilidades</strong>.
+
+### how
+enciende los dos en la barra lateral; con uno solo, la línea pide el otro. el modo necesita una ventana de contexto de 16k tokens o más: con una menor, la línea lo dice, y un mensaje que envías no pasa al modelo.
+
+### ideas
+- con el modo apagado, un mapa con un problema al lado muestra igualmente sus tres pasos, solo lectura.
+- la sección 22.1 del centro de ayuda trata de los dos interruptores y de la ventana de 16k.
+
+## stp-steps
+name: Mapa · Opciones · Probabilidades
+path: plan.girraph → plan.stp.cosm
+
+### what
+los tres pasos de Solution To Problem, con la <strong>Etapa</strong> del problema al lado. <strong>Mapa</strong> es el árbol del girraph, con una línea que dice si lo has confirmado. <strong>Opciones</strong> pone lado a lado los caminos a través del mapa; la primera es siempre <strong>Tal como está</strong>. <strong>Probabilidades</strong> reúne lo que entra (umbrales, estimaciones, vínculos, cifras conocidas) junto a lo que sale (la ejecución, la decisión, la solución).
+
+### how
+haz clic en un paso para ir a él. primero <strong>Confirmar el mapa</strong>: antes no se escribe ninguna opción. un <code>.stp.cosm</code> abierto desde el árbol abre su mapa en Probabilidades.
+
+### ideas
+- con el modo apagado, los pasos son de solo lectura: todo está ahí para mirarlo.
+- la sección 22.2 del centro de ayuda trata de los tres pasos.
+
+## stp-estimates
+name: Estimaciones
+path: plan.stp.cosm
+
+### what
+tus rangos, una fila por cada cantidad incierta: <strong>bajo · medio · alto</strong>, leídos como 1 de cada 10 por debajo, la mitad, 1 de cada 10 por encima. la marca de una fila es <strong>dada</strong>, una cifra que es tuya, o <strong>supuesta</strong>, una que propuso tu readvisor. una estimación ajustada a datos muestra el bajo, el medio y el alto que usa la ejecución, y a cuántas cifras está ajustada; una observada dice de dónde vienen sus datos en lugar de una marca.
+
+### how
+<strong>Dar</strong> escribe un rango, <strong>Cambiar</strong> cambia uno, y <strong>Aceptar</strong> hace tuya una cifra supuesta. un rango guardado en lugar de datos los sustituye, y el panel pregunta antes.
+
+### ideas
+- una estimación puede valer solo bajo una opción: dice bajo cuál.
+- la sección 22.3 del centro de ayuda trata de los umbrales, las estimaciones, los vínculos y las cifras conocidas.
+
+## stp-run
+name: Ejecutar
+path: plan.stp.cosm
+
+### what
+<strong>Ejecutar</strong> pasa cada opción por los mismos ensayos, y dice qué fue: los ensayos, la fecha, cuántas estimaciones eran supuestas. la cuadrícula enfrenta las opciones a los umbrales, y cada celda es la <strong>probabilidad</strong> de pasar el umbral. una opción abierta muestra su rango y, bajo <strong>lo que más lo mueve</strong>, lo que más la hace variar; <strong>conviene preguntar después</strong> nombra las estimaciones cuyas respuestas cambiarían más a menudo qué opción va en cabeza.
+
+### how
+pulsa <strong>Ejecutar</strong>, o <strong>Ejecutar de nuevo</strong> cuando el panel dice que la ejecución está desactualizada. una opción añadida después de una ejecución dice <strong>Aún no ejecutada</strong> hasta que se ejecute.
+
+### ideas
+- el mismo archivo, ejecutado de nuevo, da las mismas cifras.
+- la sección 22.4 del centro de ayuda trata de la ejecución.
+
+## stp-decision
+name: Decisión · Solución
+path: plan.stp.cosm
+
+### what
+la decisión es tuya: el panel nunca elige. una decisión registrada dice qué elegiste, frente a qué opciones, por qué y qué la cambiaría. <strong>Cerrar</strong> hace de su opción la <strong>Solución</strong> del problema.
+
+### how
+<strong>Registrar una decisión</strong> abre su formulario; una cifra que escribas en dígitos bajo <strong>Porque</strong> tiene que ser una que muestre la ejecución. <strong>Cerrar</strong> pregunta una vez más, y una decisión cerrada nunca se cierra de nuevo.
+
+### ideas
+- escribe qué la cambiaría: es lo que hay que vigilar.
+- la sección 22.5 del centro de ayuda trata de la decisión y de cerrarla.
+
+## fabulaw
+name: un fabulaw
+path: *.fabulaw.cosm
+
+### what
+la parte de arriba que un fabulaw recibe en el visor cosm, dibujada por reglas, sin modelo: los límites, el reloj y los recuentos de la continuidad; sus vacíos, los abiertos primero; sus conflictos, los no resueltos primero; lo que se aplica a una parte, por rango, con su ley residual al final; y los rangos en orden. <strong>mostrar el libro de reglas</strong> muestra el libro de reglas tal como enough lo compila a partir del archivo, solo lectura.
+
+### how
+elige una parte, y marca los lugares y momentos a los que acotarla, para ver cada ley que se le aplica. el libro de reglas es el de esa parte cuando hay una elegida, y el completo cuando no hay ninguna. todo lo nombrado lleva a su tarjeta.
+
+### ideas
+- un libro de reglas es una lectura de la ley, no un consejo legal, y lo dice en su primera línea.
+- la sección 12.12 del centro de ayuda trata del fabulaw y de su libro de reglas.
