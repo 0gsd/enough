@@ -777,6 +777,15 @@ only on request; never answer a question for the person; an authored
 fabulac runs only in the sandbox.
 """
 
+#: ...and, in the lean profile, for a project that holds a fabulaw: the owner's line, quoted whole (checkpoint B
+#: ruling 19; `fabulaw.OPENING`). Gated on the file so that a fresh project's lean prompt still fits an 8k window
+#: with the face skills on (`test_the_lean_prompt_fits_the_smallest_window_with_the_face_skills_on`); the chat
+#: profile carries the skill's body, which quotes it too.
+FABULAW_LEAN_LINE = """\
+Of a rulebook, say its first line whole:
+"Compiled by rule from the fabulaw. A reading of the law, not legal advice, and it settles nothing."
+"""
+
 #: With the skill off: the three names, and where they come from (as the wiki tools are named without an archive).
 FABULA_ABSENT_INSTRUCTIONS = """\
 `dialectic`, `fabulac`, `fabulap`, `fabulam` and `fabulaw` come with the macrocosm-oes skill.
@@ -1087,8 +1096,10 @@ def _wiki_installed() -> bool:
 _GIRRAPH_SKIP = {"rness", ".git", "node_modules", ".venv", "__pycache__"}
 
 
-#: The files a project-holds scan looks for: a girraph map and an STP problem.
-_PROJECT_KINDS = (".girraph", ".stp.cosm")
+#: The files a project-holds scan looks for: a girraph map, an STP problem (which points at a map) and a fabulaw.
+_PROJECT_KINDS = (".girraph", ".stp.cosm", ".fabulaw.cosm")
+#: The kinds that mean the project has a girraph map (`_girraph_present`).
+_MAP_KINDS = frozenset({".girraph", ".stp.cosm"})
 
 
 def _project_holds(project_dir: Path, max_depth: int = 3) -> set[str]:
@@ -1123,7 +1134,7 @@ def _girraph_present(project_dir: Path, max_depth: int = 3) -> bool:
     girraph summary only then (or with the `girraph-merirmaid` skill on): a
     map the user made in the UI is the one thing a gate on the skill alone
     would miss."""
-    return bool(_project_holds(project_dir, max_depth))
+    return bool(_project_holds(project_dir, max_depth) & _MAP_KINDS)
 
 
 def _stp_present(project_dir: Path, max_depth: int = 3) -> bool:
@@ -1273,7 +1284,7 @@ def tool_instructions(project_dir: Path, *, pal: bool = False, lean: bool = Fals
     holds: set[str] | None = None
     if not lean:
         parts.append(GIRRAPH_TOOL_INSTRUCTIONS)
-    elif _skill_enabled(rness, "girraph-merirmaid") or (holds := _project_holds(project_dir)):
+    elif _skill_enabled(rness, "girraph-merirmaid") or ((holds := _project_holds(project_dir)) & _MAP_KINDS):
         parts.append(GIRRAPH_LEAN_INSTRUCTIONS)
     else:
         parts.append(GIRRAPH_ABSENT_LEAN_INSTRUCTIONS)
@@ -1309,6 +1320,8 @@ def tool_instructions(project_dir: Path, *, pal: bool = False, lean: bool = Fals
         elif lean:
             # The skill's body, one read_file away, says what each tool does.
             parts += [CANON_TOOL_INSTRUCTIONS.split(CANON_PROSE_LEAD, 1)[0], FABULA_LEAN_INSTRUCTIONS]
+            if ".fabulaw.cosm" in (holds if holds is not None else _project_holds(project_dir)):
+                parts.append(FABULAW_LEAN_LINE)
         else:
             parts += [CANON_TOOL_INSTRUCTIONS, FABULA_TOOL_INSTRUCTIONS]
     if pal:

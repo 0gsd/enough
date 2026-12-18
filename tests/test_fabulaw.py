@@ -541,12 +541,47 @@ def test_the_tool(project, monkeypatch):
         assert want in json.dumps(r.__dict__ if hasattr(r, "__dict__") else r, default=str), r
     bad = call(do="bearing")
     assert "needs a <party>" in json.dumps(bad.__dict__ if hasattr(bad, "__dict__") else bad, default=str)
+    # Checkpoint B ruling 19: the rulebook's answer quotes the owner's line whole, the paraphrase gone.
+    wrote = call(do="rulebook")
+    assert wrote.ok and wrote.body.endswith(". " + fw.OPENING)
+    assert "A rulebook is a reading of the law" not in wrote.body
+
+
+#: The owner's line, ruled verbatim (checkpoint B ruling 19).
+OWNERS_LINE = "Compiled by rule from the fabulaw. A reading of the law, not legal advice, and it settles nothing."
 
 
 def test_the_prompt_names_the_tool():
-    from enough import prompt
+    from enough import fabula_tools, prompt
     assert "`fabulaw`" in prompt.FABULA_ABSENT_INSTRUCTIONS
-    assert "## Fabulaws" in (REPO / "defaults" / "skills" / "macrocosm-oes" / "SKILL.md").read_text(encoding="utf-8")
+    skill = (REPO / "defaults" / "skills" / "macrocosm-oes" / "SKILL.md").read_text(encoding="utf-8")
+    assert "## Fabulaws" in skill
+    # Ruling 19: the tool's description, the skill and the lean prompt quote the owner's line whole, on one line.
+    assert fw.OPENING == OWNERS_LINE
+    for where, text in (("skill", skill), ("lean prompt", prompt.FABULAW_LEAN_LINE)):
+        assert f'"{OWNERS_LINE}"' in text.splitlines()[next(i for i, x in enumerate(text.splitlines())
+                                                             if OWNERS_LINE in x)], where
+        assert "not legal\n" not in text and "reading of the law, not legal advice." not in text, where
+    assert OWNERS_LINE in " ".join((fabula_tools.__doc__ or "").split())
+
+
+def test_the_lean_prompt_quotes_the_owners_line_where_a_fabulaw_is(tmp_path: Path):
+    """Ruling 19 in the lean profile: with the macrocosm-oes skill on, a project that holds a fabulaw carries the
+    owner's line whole; a fresh project does not pay for it (and its map gates are not moved by a fabulaw)."""
+    from enough import prompt, skeleton
+    proj = tmp_path / "project"
+    proj.mkdir()
+    skeleton.ensure_skeleton(proj)
+    prompt.set_skill_enabled(proj / "rness", "macrocosm-oes", True)
+    assert OWNERS_LINE not in prompt.tool_instructions(proj, lean=True)
+    (proj / "law").mkdir()
+    shutil.copy(GOOD, proj / "law" / "lending.fabulaw.cosm")
+    lean = prompt.tool_instructions(proj, lean=True)
+    assert prompt.FABULAW_LEAN_LINE in lean and f'"{OWNERS_LINE}"' in lean
+    assert OWNERS_LINE not in prompt.tool_instructions(proj)                # chat: the skill's body says it
+    assert prompt.GIRRAPH_LEAN_INSTRUCTIONS not in lean and not prompt._girraph_present(proj)
+    prompt.set_skill_enabled(proj / "rness", "macrocosm-oes", False)
+    assert OWNERS_LINE not in prompt.tool_instructions(proj, lean=True)
 
 
 def test_copy_is_unchanged_by_a_broken_copy():

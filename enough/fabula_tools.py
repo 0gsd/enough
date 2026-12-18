@@ -31,7 +31,9 @@ Nothing of Lean is run, and no answer says more about checking than the fabulam'
 `<do>check</do>` (the default: the lint, counts and measure), `bearing` (`<party>`, and `<reaches>`, ids or slugs
 separated by commas or spaces: the laws that bear on the party there, its residual law last) and `rulebook`
 (optional `<party>`): the rulebook written beside the fabulaw and recorded in its `shorts`
-(`routes/fabulaw.py`'s functions, the same as the routes').
+(`routes/fabulaw.py`'s functions, the same as the routes'). Its answer, like every rulebook's first line, quotes the
+owner's line whole (`fabulaw.OPENING`, checkpoint B ruling 19): "Compiled by rule from the fabulaw. A reading of the
+law, not legal advice, and it settles nothing."
 
 Registered into `tools._DISPATCH` the way `canon_tools` is, documented in `prompt.FABULA_TOOL_INSTRUCTIONS`, beside the
 MacroCOSM block in both profiles while the `macrocosm-oes` skill is on (their guide, as for Thym's tools: with it off a
@@ -604,9 +606,10 @@ def run_fabulaw(project_dir: Path, call: Any) -> Any:
         got = R.entail(project_dir, raw, party)
     except BuildError as e:
         return _err("fabulaw", raw, str(e))
-    return _result("fabulaw", raw, True, f"wrote {got['path']} ({got['lines']} lines), by rule"
+    from .fabulaw import OPENING
+    return _result("fabulaw", raw, True, f"wrote {got['path']} ({got['lines']} lines)"
                    + ("" if got["recorded"] else "; the fabulaw could not record it in its shorts")
-                   + ". A rulebook is a reading of the law, not legal advice.")
+                   + f". {OPENING}")
 
 
 _RUNNERS = {"dialectic": run_dialectic, "fabulac": run_fabulac, "fabulap": run_fabulap, "fabulam": run_fabulam,
