@@ -49,7 +49,7 @@ BAKERY: list[tuple[str, dict[str, str]]] = [
                           formula="sold = min(demand, capacity + extra)")),
     ("set_quantity", dict(symbol="turned_away", name="People turned away without bread in a day", unit="count",
                           outcome="yes", formula="turned_away = demand - sold")),
-    ("set_quantity", dict(symbol="gain", name="Gain over the bakery as it is, in the year", unit="USD", outcome="yes",
+    ("set_quantity", dict(symbol="gain", name="Gain over leaving it as it is, in the year", unit="USD", outcome="yes",
                           says="The bakery opens 360 days a year.",
                           formula="gain = (sold - min(demand, capacity)) * price * margin * 360 - cost")),
     ("update_option", dict(id="as-it-is", sets="extra = 0; cost = 0")),
@@ -413,14 +413,19 @@ def test_only_the_changed_item_is_written_again(tmp_path: Path):
     before = (p / REL).read_text(encoding="utf-8")
     assert tool(p, "set_passmark", id="few-away", test="turned_away <= 25").ok
     after = (p / REL).read_text(encoding="utf-8")
-    assert after.replace("turned_away <= 25", "turned_away <= 20") == before
+    # Every byte but the changed item's stays; the item is written again whole (block style, the canonical form).
+    head, tail = "- {id: E:passmark/few-away,", "- id: R:run/1\n"
+    assert after[:after.index("- id: E:passmark/few-away")] == before[:before.index(head)]
+    assert after[after.index(tail):] == before[before.index(tail):]
+    assert "  test: turned_away <= 25\n" in after
     # A library whose figures did not change is not written again (its date and provenance stay).
     assert (p / "plans/bakery.SIPmath").read_bytes() == (FIX / "bakery.SIPmath").read_bytes()
 
 
 def test_what_the_reader_does_not_understand_is_kept_and_named(tmp_path: Path):
     p = make(tmp_path)
-    text = (p / REL).read_text(encoding="utf-8").replace("  baseline: true\n", "  baseline: true\n  colour: grey\n")
+    text = (p / REL).read_text(encoding="utf-8").replace("   baseline: true,", "   baseline: true, colour: grey,")
+    assert "colour: grey" in text
     (p / REL).write_text(text, encoding="utf-8")
     r = tool(p, "update_option", id="as-it-is", says="It costs nothing to keep.")
     assert r.ok and "O:option/as-it-is has colour, which stp/1 does not read: kept as it is." in r.body
