@@ -328,7 +328,7 @@ a decision while the map is unconfirmed. The readiness check is the door.
   five named options, each a way through the map: which position it
   takes on each issue it answers (one at most per issue: two positions
   on one issue are two options) and which issues it leaves.
-- **"Change nothing" is always an option**, the baseline every chance is
+- **"As it is" is always an option**, the baseline every chance is
   compared with. It cannot be dropped.
 - Never invent a position that is not on the map. If an option needs
   one, add it to the map first (it is the person's map to confirm).

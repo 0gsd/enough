@@ -141,6 +141,24 @@ def test_closure_whole_the_residual_binds_the_party(tmp_path):
     assert any("does not bind it" in p.message for p in _errors(rep, "closure-whole"))
 
 
+def test_closure_whole_an_acting_party_inherits_its_kins_residual_law(tmp_path):
+    """Checkpoint B ruling 16: a party that acts and names no residual law falls to the nearest kin's through `is`
+    (a child, who is a patron, to the patron's); with no kin naming one it is still refused."""
+    def child_borrows(d):
+        next(n for n in d["nodes"] if n.get("type") == "act" and "C:party/patron" in (n.get("by") or []))[
+            "by"].append("C:party/child")
+    rep = _broken(tmp_path, child_borrows)
+    assert not _errors(rep, "closure-whole"), [str(p) for p in rep.errors]
+    assert fw.Law.of_file(_write(tmp_path, (lambda d: (child_borrows(d), d)[1])(_doc()))).residual_of(
+        "C:party/child") == "C:law/patron-residual"
+
+    def no_kin(d):
+        child_borrows(d)
+        _node(d, "C:party/child").pop("is")
+    rep = _broken(tmp_path, no_kin)
+    assert any(p.item == "C:party/child" and "names no residual law" in p.message for p in _errors(rep, "closure-whole"))
+
+
 def test_law_ranked(tmp_path, good):
     assert not _errors(good, "law-ranked")
     rep = _broken(tmp_path, lambda d: _node(d, "C:rank/custom").update(number=2))
@@ -221,6 +239,44 @@ def test_counts_agree(tmp_path, good):
     assert "write laws: 15" in _errors(rep, "counts-agree")[0].message
     rep = _broken(tmp_path, lambda d: d.update(closure=["C:law/patron-residual"]))
     _only(rep, "counts-agree")
+
+
+def test_a_fabulaw_with_no_counts_is_an_error(tmp_path):
+    """Checkpoint B ruling 17, as built."""
+    rep = _broken(tmp_path, lambda d: d.pop("counts"))
+    _only(rep, "counts-agree")
+    assert "a fabulaw's catalog holds counts, by rule: write counts:" in _errors(rep, "counts-agree")[0].message
+
+
+def test_whole_in_measure_is_strict(monkeypatch):
+    """Checkpoint B ruling 18, as built: a case is whole only when every figure it expects was reached and agrees;
+    one that agrees on what it reached and leaves something unreached is in part."""
+    law = fw.Law.of_file(GOOD)
+    real = fw.recompute
+
+    def unreached(lw, c):
+        got = dict(real(lw, c))
+        if got.get("expected") and got.get("matched") and not got.get("mismatched"):
+            got["unreached"] = ["something"]
+        return got
+    before = fw.measure(law)
+    monkeypatch.setattr(fw, "recompute", unreached)
+    after = fw.measure(law)
+    assert before["whole"] > 0 and after["whole"] == 0 and after["part"] == before["part"] + before["whole"]
+
+
+def test_a_partys_rulebook_prints_the_laws_that_bind_no_one_in_full_under_their_ranks():
+    """Checkpoint B ruling 15, as built: a party's rulebook carries every law that binds nobody, whole, under its
+    rank's heading."""
+    text = fw.rulebook(GOOD, "librarian")
+    L = fw.Law.of_file(GOOD)
+    for d in L.laws:
+        if d.get("binds"):
+            continue
+        at = text.index(f"`{d['id']}`")
+        assert d["says"].strip() in text[at:at + 400], d["id"]
+        heads = [m for m in ("## Rank 1", "## Rank 2", "## Rank 3") if m in text[:at]]
+        assert heads, d["id"]
 
 
 def test_counts_of_gives_the_nineteen():
@@ -541,12 +597,47 @@ def test_the_tool(project, monkeypatch):
         assert want in json.dumps(r.__dict__ if hasattr(r, "__dict__") else r, default=str), r
     bad = call(do="bearing")
     assert "needs a <party>" in json.dumps(bad.__dict__ if hasattr(bad, "__dict__") else bad, default=str)
+    # Checkpoint B ruling 19: the rulebook's answer quotes the owner's line whole, the paraphrase gone.
+    wrote = call(do="rulebook")
+    assert wrote.ok and wrote.body.endswith(". " + fw.OPENING)
+    assert "A rulebook is a reading of the law" not in wrote.body
+
+
+#: The owner's line, ruled verbatim (checkpoint B ruling 19).
+OWNERS_LINE = "Compiled by rule from the fabulaw. A reading of the law, not legal advice, and it settles nothing."
 
 
 def test_the_prompt_names_the_tool():
-    from enough import prompt
+    from enough import fabula_tools, prompt
     assert "`fabulaw`" in prompt.FABULA_ABSENT_INSTRUCTIONS
-    assert "## Fabulaws" in (REPO / "defaults" / "skills" / "macrocosm-oes" / "SKILL.md").read_text(encoding="utf-8")
+    skill = (REPO / "defaults" / "skills" / "macrocosm-oes" / "SKILL.md").read_text(encoding="utf-8")
+    assert "## Fabulaws" in skill
+    # Ruling 19: the tool's description, the skill and the lean prompt quote the owner's line whole, on one line.
+    assert fw.OPENING == OWNERS_LINE
+    for where, text in (("skill", skill), ("lean prompt", prompt.FABULAW_LEAN_LINE)):
+        assert f'"{OWNERS_LINE}"' in text.splitlines()[next(i for i, x in enumerate(text.splitlines())
+                                                             if OWNERS_LINE in x)], where
+        assert "not legal\n" not in text and "reading of the law, not legal advice." not in text, where
+    assert OWNERS_LINE in " ".join((fabula_tools.__doc__ or "").split())
+
+
+def test_the_lean_prompt_quotes_the_owners_line_where_a_fabulaw_is(tmp_path: Path):
+    """Ruling 19 in the lean profile: with the macrocosm-oes skill on, a project that holds a fabulaw carries the
+    owner's line whole; a fresh project does not pay for it (and its map gates are not moved by a fabulaw)."""
+    from enough import prompt, skeleton
+    proj = tmp_path / "project"
+    proj.mkdir()
+    skeleton.ensure_skeleton(proj)
+    prompt.set_skill_enabled(proj / "rness", "macrocosm-oes", True)
+    assert OWNERS_LINE not in prompt.tool_instructions(proj, lean=True)
+    (proj / "law").mkdir()
+    shutil.copy(GOOD, proj / "law" / "lending.fabulaw.cosm")
+    lean = prompt.tool_instructions(proj, lean=True)
+    assert prompt.FABULAW_LEAN_LINE in lean and f'"{OWNERS_LINE}"' in lean
+    assert OWNERS_LINE not in prompt.tool_instructions(proj)                # chat: the skill's body says it
+    assert prompt.GIRRAPH_LEAN_INSTRUCTIONS not in lean and not prompt._girraph_present(proj)
+    prompt.set_skill_enabled(proj / "rness", "macrocosm-oes", False)
+    assert OWNERS_LINE not in prompt.tool_instructions(proj, lean=True)
 
 
 def test_copy_is_unchanged_by_a_broken_copy():

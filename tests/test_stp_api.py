@@ -60,7 +60,7 @@ def test_get_the_whole_or_one_stage(client: TestClient, project: Path):
     d = r.json()
     assert d["stage"] == "solved" and d["header"]["solution"] == "O:option/second-batch"
     assert len(d["items"]) == 26 and d["lint"] == {"errors": [], "warnings": [], "not_run": []}
-    assert d["stale"] == {"R:run/1": []} and d["unread"] == []
+    assert d["stale"] == {"R:run/1": []} and d["unread"] == [] and d["not_run_yet"] == []
     assert d["sha256"] == stp_ops.sha((project / REL).read_bytes())
     est = client.get("/api/stp", params={"path": REL, "stage": "estimates"}).json()["items"]
     assert {n["type"] for n in est} == {"quantity", "estimate", "link", "passmark"} and len(est) == 21
@@ -113,7 +113,7 @@ def test_the_bakery_from_a_confirmed_map_to_solved_through_the_routes_alone(tmp_
     project = make(tmp_path / "q", whole=False)
     app = create_app(project, "http://127.0.0.1:1/v1", supervise=False)
     with TestClient(app) as c:
-        r = c.post("/api/stp/option", json={"path": REL, "name": "Change nothing", "summary": "As now.",
+        r = c.post("/api/stp/option", json={"path": REL, "name": "As it is", "summary": "As now.",
                                             "baseline": True})
         assert r.status_code == 400 and "no problem file yet" in r.json()["detail"]
         r = c.post("/api/stp/map", json={"path": REL, "by": "the baker"})
@@ -184,6 +184,36 @@ def test_each_route_changes_one_item_and_refuses_with_the_lints_sentence(client:
     assert client.post("/api/stp/run", content=b"not json", headers={"content-type": "application/json"}
                        ).status_code == 400
     assert not stp.lint(stp.load(project / REL)).errors
+
+
+def test_an_options_short_name_and_an_option_not_run_yet(client: TestClient, project: Path):
+    """Rulings 5 and 7 through the panel's routes: `short` written, changed and cleared; an option added after the
+    run let in, named in `not_run_yet` and as a warning, and a new run refused until its estimates are given."""
+    r = client.post("/api/stp/option", json={"path": REL, "name": "Bake rolls after ten instead of more loaves",
+                                             "short": "Rolls after ten", "summary": "Rolls for the late crowd.",
+                                             "sets": "cost = 0"})
+    assert r.status_code == 200, r.text
+    oid = r.json()["item"]["id"]
+    assert r.json()["item"]["short"] == "Rolls after ten"
+    assert any(w.startswith("Not run yet: Under " + oid) for w in r.json()["warnings"])
+    d = client.get("/api/stp", params={"path": REL}).json()
+    assert d["not_run_yet"] == [oid] and d["lint"]["errors"] == []
+    assert [w["check"] for w in d["lint"]["warnings"] if w["message"].startswith("Not run yet")] == ["one-source"]
+    assert next(n for n in d["items"] if n["id"] == oid)["short"] == "Rolls after ten"
+    r = client.post("/api/stp/run", json={"path": REL})
+    assert r.status_code == 400 and r.json()["detail"].startswith("It cannot be run yet: Under " + oid)
+    r = client.post("/api/stp/option", json={"path": REL, "id": oid, "short": "Rolls"})
+    assert r.status_code == 200 and r.json()["item"]["short"] == "Rolls"
+    r = client.post("/api/stp/option", json={"path": REL, "id": oid, "short": "Bake rolls after ten instead of more "
+                                                                             "loaves, every day"})
+    assert r.status_code == 400 and "short is a shorter name for screens" in r.json()["detail"]
+    r = client.post("/api/stp/option", json={"path": REL, "id": oid, "short": ""})
+    assert r.status_code == 200 and "short" not in r.json()["item"]
+    r = client.post("/api/stp/estimate", json={"path": REL, "of": "extra", "under": oid, "low": 10, "mid": 25,
+                                               "high": 40, "floor": 0})
+    assert r.status_code == 200, r.text
+    assert client.post("/api/stp/run", json={"path": REL}).status_code == 200
+    assert client.get("/api/stp", params={"path": REL}).json()["not_run_yet"] == []
 
 
 def test_delete_removes_one_item_and_the_signal_and_the_journal_follow(client: TestClient, project: Path,

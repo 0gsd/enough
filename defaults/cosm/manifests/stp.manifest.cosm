@@ -131,7 +131,7 @@ closed-lists:
 references:
   forms:
     - {form: bare, example: 'E:quantity/leavers', names: an item of the same volume}
-    - {form: typed-link, example: '{rel: see, to: O:option/change-nothing}', names: its to; rel from links.rels}
+    - {form: typed-link, example: '{rel: see, to: O:option/as-it-is}', names: its to; rel from links.rels}
     - {form: open-question, example: '{pending: "<question>"}', names: an answer still owed}
   unresolved: error
   map: 'map#<node id> in takes, leaves and answers: checked against the map by option-takes, not a reference'
@@ -144,16 +144,17 @@ modules:
     kinds:
       # takes: positions of the map (map#p2), one at most per issue; leaves: the issues it does not answer or the
       # objections it leaves standing; sets: a formula that sets declared quantities under this option; baseline:
-      # true on the one option that changes nothing, which every file with options holds and none may drop.
-      option: {refs: [], checked: [baseline, takes, leaves, sets, stance],
+      # true on "as it is", the one option that keeps things as they are, which every file with options holds and
+      # none may drop. short: a shorter name a screen shows; with none, a screen cuts the name with an ellipsis.
+      option: {refs: [], checked: [short, baseline, takes, leaves, sets, stance],
                required: [id, type, name, summary]}
   E:
     name: Estimates
     subtitle: The quantities, what is known of each, how they move together, and what passing means
     kinds:
       # One of value, formula, from (with read or value) or an estimate gives a quantity its value under each option,
-      # or the option's sets does. unit: count is kept as computed and rounded on screen only. outcome: true asks a
-      # run for its range. answers: the open issue of the map (map#q2) the quantity's estimate answers.
+      # or the option's sets does. unit: count is kept as computed and never rounded, in the file or on screen (a
+      # whole count shows whole). outcome: true asks a run for its range. answers: the open issue of the map (map#q2) the quantity's estimate answers.
       quantity: {refs: [], checked: [symbol, unit, stance, value, formula, from, read, outcome, answers, says],
                  required: [id, type, name, symbol]}
       # A three-figure estimate: low, mid, high at the percentiles given (10, 50, 90 when absent), within floor and
@@ -202,6 +203,9 @@ checks:
                                                           # map or the library at hand; without them they say so
   severity: {map-moved: warning, run-current: warning, decision-current: warning, would-change-moved: warning,
              count-unrounded: warning}
+                                                          # one-source is an error, except for an option the latest
+                                                          # run has not run (added after it): a warning that opens
+                                                          # "Not run yet"; a new run waits for its values
 
 open-questions:
   form: '{pending: "<the question>"}'
@@ -211,7 +215,7 @@ open-questions:
 renderers:
   - id: options
     makes: every option as one row, with the positions it takes
-    lens: {kind: table, columns: [id, name, baseline, takes, leaves]}
+    lens: {kind: table, columns: [id, name, short, baseline, takes, leaves]}
   - id: model
     makes: the quantities, their estimates and links, and the passmarks that read them
     lens: {kind: mermaid, diagram: flowchart, include: [E], edges: [of, under, between], local: false}

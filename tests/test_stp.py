@@ -204,9 +204,9 @@ def test_the_reader_refuses_in_a_sentence(text, said):
 
 def test_the_helpers():
     st = fresh()
-    assert [o["id"] for o in stp.options(st)] == ["O:option/change-nothing", "O:option/second-batch",
+    assert [o["id"] for o in stp.options(st)] == ["O:option/as-it-is", "O:option/second-batch",
                                                   "O:option/bigger-oven"]
-    assert stp.baseline(st)["id"] == "O:option/change-nothing"
+    assert stp.baseline(st)["id"] == "O:option/as-it-is"
     order = stp.order(st, "O:option/bigger-oven")
     assert order.index("E:quantity/sold") > order.index("E:quantity/demand")
     assert order.index("E:quantity/gain") > max(order.index("E:quantity/sold"), order.index("E:quantity/cost"))
@@ -214,7 +214,7 @@ def test_the_helpers():
     assert {q: e["id"] for q, e in stp.estimates_for(st, "O:option/second-batch").items()} == {
         "E:quantity/demand": "E:estimate/demand", "E:quantity/extra": "E:estimate/extra-second",
         "E:quantity/wages": "E:estimate/wages"}
-    assert list(stp.estimates_for(st, "O:option/change-nothing")) == ["E:quantity/demand"]
+    assert list(stp.estimates_for(st, "O:option/as-it-is")) == ["E:quantity/demand"]
     assert stp.streams(st) == {"E:estimate/demand": 1, "E:estimate/extra-second": 2, "E:estimate/extra-oven": 3,
                                "E:estimate/wages": 4, "E:estimate/oven-price": 5, "E:estimate/oven-power": 6}
     assert stp.next_stream(st) == 7
@@ -225,7 +225,14 @@ def test_the_helpers():
     assert stp.pinned(run)["library"]["sha256"] == hashlib.sha256(LIB).hexdigest()
     assert stp.fixed_under_baseline(st) == {"E:passmark/pays"}
     assert stp.sip_name("E:estimate/extra-second") == "extra_second"
-    assert stp.shown(20.5, "count") == "21" and stp.shown(-2.5, "count") == "-3" and stp.shown(0.712, "share") == "71%"
+    assert stp.shown(0.712, "share") == "71%"
+    # A count is shown as given when it is not whole (the mend after checkpoint B: 1.5, 2.2, 3.5 were shown as 2, 2,
+    # 4), by the rule every other figure keeps; a whole count stays whole.
+    assert [stp.shown(v, "count") for v in (1.5, 2.2, 3.5, 20.5, -2.5)] == ["1.5", "2.2", "3.5", "20.5", "-2.5"]
+    assert [stp.shown(v, "count") for v in (200, 200.0, 0, -3.0, 12000)] == ["200", "200", "0", "-3", "12,000"]
+    assert stp.shown(52.6323, "count") == "52.6323" == stp.shown(52.6323, "people")
+    assert stp.shown(1234.5678, "count") == stp.shown(1234.5678, "USD") == "1,234.57"
+    assert stp.shown(2_500_000.5, "count") == "2,500,000" and stp.shown(2_500_000, "count") == "2,500,000"
     assert stp.shown(1234.5678, "USD") == "1,234.57"
 
 
@@ -325,7 +332,7 @@ BROKEN = {
                          _set("E:quantity/price#read", {"value": 4.5, "etag": "0123", "at": "2026-12-17"}),
                          _set("E:quantity/price#value", _DEL)),
     # options and the map
-    "option-baseline": _set("O:option/change-nothing#baseline", _DEL),
+    "option-baseline": _set("O:option/as-it-is#baseline", _DEL),
     "option-takes": _set("O:option/second-batch#takes", ["map#p2", "map#p3"]),
     "map-confirmed": _set("#map.confirmed", _DEL),
     # estimates, streams and links
@@ -431,5 +438,25 @@ def test_one_source_asks_for_a_value_only_where_a_run_reads_it():
     assert "one-source" not in lint(st, beside=False).checks()
     node(st, "E:quantity/gain")["formula"] = "gain = (sold - min(demand, capacity)) * price * margin * 360 - cost - unused"
     found = [f.message for f in lint(st, beside=False).findings if f.check == "one-source"]
-    assert "Under O:option/change-nothing, nothing gives E:quantity/unused a value: give it a value, a formula in " \
+    assert "Under O:option/as-it-is, nothing gives E:quantity/unused a value: give it a value, a formula in " \
            "arithmetic, a cited figure or an estimate." in found
+
+
+# ---------------------------------------------------------------------------------------------------- checkpoint B
+# The owner's rulings of 2026-12-17 that the code already kept (lane RB pins them here).
+
+def test_checkpoint_b_the_module_letter_the_stances_and_digits_only_in_because():
+    st = fresh()
+    # 1. The decision's module is S, "Solution".
+    assert stp.KINDS["S"] == ("decision",) and node(st, "S:decision/1")["type"] == "decision"
+    assert mc.Registry().get("stp").data["modules"]["S"]["name"] == "Solution"
+    # 2. The four stances.
+    assert stp.STANCES == ("observed", "given", "assumed", "derived")
+    # 3. Only figures written in digits are checked against the run: words are prose, and there is no cites list.
+    d = node(st, "S:decision/1")
+    d["because"] = "It pays for itself ninety-nine times in a hundred, says the baker."
+    assert "because-from-run" not in lint(st).checks()
+    d["because"] = "It pays for itself 99% of the time."
+    assert "because-from-run" in lint(st).checks()
+    assert "cites" not in stp.REQUIRED["decision"] and "cites" not in mc.Registry().get("stp").kind("S", "decision")[
+        "checked"]

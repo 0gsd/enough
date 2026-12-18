@@ -36,7 +36,7 @@ from . import formula, sipmath
 __all__ = ["Stp", "StpError", "Finding", "Report", "load", "loads", "dumps", "lint", "options", "baseline",
            "quantities", "items", "item", "order", "estimates_for", "streams", "next_stream", "pinned",
            "model_digest", "stage_held", "fixed_under_baseline", "sip_name", "library_sips", "recompute",
-           "run_stale", "shown", "OWN_CHECKS", "STAGES"]
+           "run_stale", "shown", "short_name", "latest_run", "not_run_yet", "NOT_RUN_YET", "OWN_CHECKS", "STAGES"]
 
 FORMAT = "stp/1"
 STAGES = ("map", "options", "estimates", "run", "decision", "solved")
@@ -995,8 +995,19 @@ def options(st: Stp) -> list[dict]:
     return st.items("option")
 
 
+def short_name(o: dict) -> str:
+    """What a screen calls an option: its `short` when it has one, else its name (a screen cuts that)."""
+    s = o.get("short")
+    return s.strip() if isinstance(s, str) and s.strip() else str(o.get("name") or o.get("id") or "")
+
+
+def _short_fits(short: Any, name: Any) -> bool:
+    return isinstance(short, str) and bool(short.strip()) and "\n" not in short.strip() \
+        and (not isinstance(name, str) or len(short.strip()) < len(name.strip()))
+
+
 def baseline(st: Stp) -> dict | None:
-    """The option that changes nothing (`baseline: true`), or None."""
+    """The baseline, "as it is": the option that keeps things as they are (`baseline: true`), or None."""
     return next((o for o in options(st) if o.get("baseline") is True), None)
 
 
@@ -1053,6 +1064,26 @@ def model_digest(st: Stp) -> str:
                                                                               "link", "passmark")]
     text = json.dumps(model, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+#: What a screen and the checks say of an option the latest run has not run (ruled 2026-12-17).
+NOT_RUN_YET = "Not run yet"
+
+
+def latest_run(st: Stp) -> dict | None:
+    """The run made last: the latest `at`, and of two at the same second the one further down the file."""
+    runs = st.items("run")
+    return max(enumerate(runs), key=lambda x: (str(x[1].get("at")), x[0]))[1] if runs else None
+
+
+def not_run_yet(st: Stp) -> list[str]:
+    """The options added after the latest run, which it has no result for: shown as "Not run yet". Empty when the
+    file holds no run (nothing has been run, so nothing is behind)."""
+    latest = latest_run(st)
+    if latest is None:
+        return []
+    ran = {r.get("option") for r in latest.get("results") or [] if isinstance(r, dict)}
+    return [o["id"] for o in options(st) if isinstance(o.get("id"), str) and o["id"] not in ran]
 
 
 def stage_held(st: Stp) -> str:
@@ -1206,7 +1237,7 @@ def _passmark_symbol(st: Stp, p: dict) -> str | None:
 
 def fixed_under_baseline(st: Stp) -> set[str]:
     """The passmarks the baseline is not scored against: their measure comes out the same under the baseline with every
-    estimate at its low figure as at its high figure (a gain over changing nothing is always nothing for it)."""
+    estimate at its low figure as at its high figure (a gain over "as it is" is always nothing for it)."""
     base = baseline(st)
     if base is None:
         return set()
@@ -1338,12 +1369,14 @@ def run_stale(st: Stp, run: dict, *, map_bytes: bytes | None = None, library_byt
 
 
 def shown(value: Any, unit: Any = None) -> str:
-    """A figure as a screen shows it: a count rounded to a whole number (half away from zero; the file keeps the
-    fraction), a share as a percentage, anything else to at most six significant digits."""
+    """A figure as a screen shows it: a share as a percentage, anything else to at most six significant digits (with
+    thousands commas; from a million on, to the unit). A whole count is shown whole (200, not 200.0); a count that is
+    not whole is shown as given, as any other figure is (1.5 stays 1.5: a count is never rounded, on screen or in the
+    file)."""
     if not _num(value):
         return str(value)
-    if unit == "count":
-        return f"{int(math.copysign(math.floor(abs(value) + 0.5), value)):,}"
+    if unit == "count" and float(value).is_integer():
+        return f"{int(value):,}"
     if unit == "share":
         return f"{value:.0%}"
     return f"{value:,.6g}" if abs(value) < 1e6 else f"{value:,.0f}"
@@ -1640,8 +1673,8 @@ class _Lint:
                     expr = getattr(stmt, "expr", None)
                     if isinstance(expr, formula.Call) and expr.func in ("round", "floor", "ceiling"):
                         self.add("count-unrounded", q["id"], "formula",
-                                 f"{q['id']} counts, and its formula rounds: keep the fraction in the file; counts "
-                                 f"are rounded on screen only.")
+                                 f"{q['id']} counts, and its formula rounds: keep the fraction in the file; a screen "
+                                 f"shows it too.")
         for o in self.opts:
             sets = o.get("sets")
             if sets is None:
@@ -1672,6 +1705,7 @@ class _Lint:
         need = STAGES.index(self.st.header["stage"]) >= STAGES.index("run") \
             if self.st.header.get("stage") in STAGES else bool(self.st.items("run"))
         need = need or bool(self.st.items("run"))
+        behind = set(not_run_yet(self.st))
         for o in self.opts or [None]:
             oid = o["id"] if o else None
             try:
@@ -1699,9 +1733,13 @@ class _Lint:
                                                         f"and {srcs[1]}: keep one.")
                 elif need and o is not None and q.get("symbol") in reach and \
                         (not srcs or (srcs == ["formula"] and not self.runnable.get(q["id"], True))):
-                    self.add("one-source", q["id"], "", f"Under {under}, nothing gives {q['id']} a value: give it a "
-                                                        f"value, a formula in arithmetic, a cited figure or an "
-                                                        f"estimate.")
+                    said = (f"Under {under}, nothing gives {q['id']} a value: give it a value, a formula in "
+                            f"arithmetic, a cited figure or an estimate.")
+                    if oid in behind:       # an option added after the latest run: work under way, not a fault
+                        self.add("one-source", q["id"], "", f"{NOT_RUN_YET}: {said} A new run waits for it.",
+                                 "warning")
+                    else:
+                        self.add("one-source", q["id"], "", said)
             try:
                 stmts = _statements(self.st, o)
             except (formula.FormulaError, StpError):
@@ -1797,11 +1835,15 @@ class _Lint:
     def options_and_map(self) -> None:
         bases = [o["id"] for o in self.opts if o.get("baseline") is True]
         if self.opts and not bases:
-            self.add("option-baseline", "", "nodes", "The options need one that changes nothing, marked baseline: "
-                                                     "true.")
+            self.add("option-baseline", "", "nodes", 'The options need "as it is", the one that keeps things as they '
+                                                     'are, marked baseline: true.')
         for extra in bases[1:]:
             self.add("option-baseline", extra, "baseline", f"Only one option may be the baseline; {bases[0]} and "
                                                            f"{extra} both say so.")
+        for o in self.opts:
+            if "short" in o and not _pending(o["short"]) and not _short_fits(o["short"], o.get("name")):
+                self.add("identity-min", o["id"], "short", f"{o['id']}'s short is a shorter name for screens, on one "
+                                                           f"line and shorter than its name; {o['short']!r} is not.")
         mp = self.st.header.get("map") if isinstance(self.st.header.get("map"), dict) else {}
         if self.opts and not isinstance(mp.get("confirmed"), dict):
             self.add("map-confirmed", "", "map.confirmed", "The file has options, but the map is not confirmed: "

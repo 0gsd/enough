@@ -31,7 +31,7 @@ STP_TOOL_NAMES: tuple[str, ...] = (
 #: Each tool's parameters for the native call form (`tools._NATIVE_PARAMS`); `update_option` is left out.
 NATIVE_PARAMS: dict[str, str] = {
     "read_stp": "path stage item",
-    "add_option": "path id name summary baseline takes leaves sets says map confirmed by",
+    "add_option": "path id name short summary baseline takes leaves sets says map confirmed by",
     "set_quantity": "path id name symbol unit value formula source where outcome answers stance says",
     "set_estimate": "path id of under low mid high percentiles floor ceiling data terms stance by question says",
     "link_quantities": "path id between strength moves says",
@@ -50,10 +50,11 @@ estimates). Never write either file whole. The person gives the numbers; a figur
 - read_stp: the problem short, one stage (map, options, estimates, run, decision, solved), or one item whole.
 <tool name="read_stp"><path>plans/bakery.stp.cosm</path><stage>run</stage></tool>
 - add_option: the first call makes the file, and only once the person has said in their own words that the map is \
-complete (confirmed yes). Start with the option that changes nothing (baseline yes); one position per issue.
-<tool name="add_option"><path>plans/bakery.stp.cosm</path><confirmed>yes</confirmed><name>Change nothing</name>\
+complete (confirmed yes). Start with "as it is", the option that keeps things as they are (baseline yes); one \
+position per issue. A long name may carry a short one for screens (short).
+<tool name="add_option"><path>plans/bakery.stp.cosm</path><confirmed>yes</confirmed><name>As it is</name>\
 <summary>Bake what the oven bakes now.</summary><baseline>yes</baseline><takes>p1</takes></tool>
-- update_option: change an option's name, summary, takes, leaves, sets or says (an empty tag clears it).
+- update_option: change an option's name, short, summary, takes, leaves, sets or says (an empty tag clears it).
 <tool name="update_option"><path>plans/bakery.stp.cosm</path><id>second-batch</id><sets>cost = wages</sets></tool>
 - set_quantity: add or change a quantity: a name and a symbol, and a value, a formula, or none yet.
 <tool name="set_quantity"><path>plans/bakery.stp.cosm</path><symbol>demand</symbol>\
@@ -172,7 +173,8 @@ def _line(st: stp.Stp, n: dict) -> str:
     k, iid = n.get("type"), n.get("id")
     if k == "option":
         bits = [f"takes {', '.join(n['takes'])}" if n.get("takes") else "", f"sets {n['sets']}" if n.get("sets") else ""]
-        return f"{iid}{' [baseline]' if n.get('baseline') is True else ''}  {n.get('name')}" + \
+        short = f" (short: {n['short']})" if n.get("short") else ""
+        return f"{iid}{' [baseline]' if n.get('baseline') is True else ''}  {n.get('name')}{short}" + \
             "".join(f"; {b}" for b in bits if b)
     if k == "quantity":
         src = (f"= {n['value']}" if "value" in n else f"formula {n['formula']}" if "formula" in n
@@ -208,6 +210,8 @@ def _run_lines(st: stp.Stp, r: dict, stale: list[str]) -> list[str]:
             fig = " ".join(f"{k} {stp.shown(rg.get(k), u)}" for k in ("p10", "p50", "p90", "mean"))
             moved = [m.get("quantity", "").split("/", 1)[-1] for m in (res.get("moved-by") or {}).get(qid) or []]
             out.append(f"    {qid.split('/', 1)[-1]}: {fig}" + (f"; moved most by {', '.join(moved)}" if moved else ""))
+    if r is stp.latest_run(st):
+        out += [f"  {oid}: {stp.NOT_RUN_YET}" for oid in stp.not_run_yet(st)]
     wa = r.get("worth-asking") if isinstance(r.get("worth-asking"), dict) else {}
     for pid, rows in (wa.get("passmarks") or {}).items():
         if rows:
@@ -271,7 +275,7 @@ def run_read_stp(project_dir: Path, call: Any) -> Any:
 def run_add_option(project_dir: Path, call: Any) -> Any:
     kw = dict(name=_get(call, "name") or "", summary=_get(call, "summary") or "", id=_get(call, "id") or None,
               baseline=_yes(_get(call, "baseline")), takes=_get(call, "takes"), leaves=_get(call, "leaves"),
-              sets=_get(call, "sets"), says=_get(call, "says"))
+              sets=_get(call, "sets"), says=_get(call, "says"), short=_get(call, "short"))
     confirmed, by, map_name = _yes(_get(call, "confirmed")), _get(call, "by"), _get(call, "map") or None
     try:
         target = _target(project_dir, call.path, for_write=True)
@@ -282,8 +286,8 @@ def run_add_option(project_dir: Path, call: Any) -> Any:
                        f"error: {call.path} does not exist yet. Options open only once the person has confirmed the "
                        f"map: ask them whether the map is complete, and only after they say yes in their own words "
                        f"call add_option with <confirmed>yes</confirmed> (and <map> when the map is not "
-                       f"{stp_ops.Beside(target.name).slug}.girraph beside the file). Start with the option that "
-                       f"changes nothing, <baseline>yes</baseline>.")
+                       f"{stp_ops.Beside(target.name).slug}.girraph beside the file). Start with \"as it is\", the "
+                       f"option that keeps things as they are, <baseline>yes</baseline>.")
 
     def op(st: stp.Stp | None, at: stp_ops.Beside) -> stp_ops.Change:
         first = stp_ops.confirm_map(st, at, by=by) if confirmed else None
@@ -299,7 +303,8 @@ def run_update_option(project_dir: Path, call: Any) -> Any:
     if not iid:
         return _result("update_option", call.path or "", False, "error: missing <id>")
     kw = dict(id=iid, name=_get(call, "name"), summary=_get(call, "summary"), baseline=_flag(_get(call, "baseline")),
-              takes=_get(call, "takes"), leaves=_get(call, "leaves"), sets=_get(call, "sets"), says=_get(call, "says"))
+              takes=_get(call, "takes"), leaves=_get(call, "leaves"), sets=_get(call, "sets"), says=_get(call, "says"),
+              short=_get(call, "short"))
     confirmed, by = _yes(_get(call, "confirmed")), _get(call, "by")
 
     def op(st: stp.Stp | None, at: stp_ops.Beside) -> stp_ops.Change:

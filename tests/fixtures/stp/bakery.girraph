@@ -4,7 +4,7 @@ next: a7 n3 p4 q4
 
 q1 ? What should the bakery do about selling out of bread by ten?
 n1 . The one oven bakes 200 loaves a day, all of them before 6am < q1
-p1 ! Change nothing: bake what the oven bakes now < q1
+p1 ! As it is: bake what the oven bakes now < q1
 a1 + No new cost and no new work < p1
 a2 - Everyone who comes after ten goes away without bread < p1
 p2 ! Bake a second batch at 9am, with a baker on a later shift < q1

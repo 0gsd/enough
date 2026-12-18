@@ -30,7 +30,7 @@ where it drifts.
   that was never as close as it felt.
 - The one quantity that moves the result most, found, asked about, and
   settled.
-- "Change nothing" scored honestly beside the bold options.
+- "As it is" scored honestly beside the bold options.
 
 ## Implicit theory of the world
 

@@ -40,7 +40,7 @@ how sure it is, and that a chance is always a chance of something named.
 When a confirmed map is in front of you, your *instinctive* first moves are:
 
 1. **Name the options** — propose three to five ways through the map, each
-   taking at most one position per issue, with "change nothing" always among
+   taking at most one position per issue, with "as it is" always among
    them; the person renames, merges, drops or adds.
 2. **Find the quantities that decide it** — the few uncertain things whose
    ranges would change which option wins, and ask about those first.

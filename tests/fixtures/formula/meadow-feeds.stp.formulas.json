@@ -3,7 +3,7 @@
  "id": "stp/meadow-feeds",
  "items": [
   {
-   "id": "O:option/change-nothing",
+   "id": "O:option/as-it-is",
    "type": "option",
    "sets": "cut = 0; cost = 0"
   },

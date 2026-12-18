@@ -488,6 +488,8 @@ class _Checks:
             pid, r = p["id"], p.get("residual")
             if pid not in actors and r is None:
                 continue
+            if r is None and L.residual_of(pid):
+                continue        # checkpoint B ruling 16: it falls to the residual law of the nearest kin it `is`
             if not isinstance(r, str) or not r.strip():
                 self.add("closure-whole", pid, f"{pid} acts (it is in the by of {actors.get(pid)}) and names no "
                          "residual law: write residual: <the id of a C:law that has residual: true and binds it>",

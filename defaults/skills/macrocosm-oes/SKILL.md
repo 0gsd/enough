@@ -195,8 +195,8 @@ once, with no model:
   about the city does not bring in the alley's laws.
 - `<do>rulebook</do>`, optionally with `<party>`: writes the rulebook
   beside the fabulaw and records it in its `shorts`. Write it only when
-  asked. Say plainly that a rulebook is a reading of the law, not legal
-  advice, and that it settles nothing.
+  asked. Of any rulebook, say its first line whole:
+  "Compiled by rule from the fabulaw. A reading of the law, not legal advice, and it settles nothing."
 
 ## Thym programs
 

@@ -178,7 +178,7 @@ def test_the_skill_s_text_keeps_its_rules():
     part3 = text.split(f"<!-- face: {prompt.STP_FACE} -->", 1)[1].split("<!-- /face -->", 1)[0]
     for step in ("## Options", "## Estimates", "## Run", "## Decision", "## Solution"):
         assert step in part3, step
-    assert "Change nothing" in part3 and "assumed" in part3 and "passmark" in part3
+    assert "As it is" in part3 and "assumed" in part3 and "passmark" in part3
     assert "target" not in part3.lower() and "choice" not in part3.lower()
 
 
@@ -206,6 +206,7 @@ def test_the_sidebar_says_nothing_for_a_project_that_never_touches_stp(client: T
     assert "mode-note" not in client.get("/api/skills").text
     assert client.get("/api/stp-mode").json() == {
         "on": False, "skill": True, "readvisor": False, "readvisor_present": True, "files": False,
+        "min_window": 16384, "window": None, "window_refusal": None,
         "skill_name": "girraph-merirmaid", "readvisor_name": "probability-manager"}
 
 
@@ -234,6 +235,72 @@ def test_a_stp_file_with_the_readvisor_off_offers_the_readvisor(client: TestClie
         assert "turn on probability-manager to work on it" in html
 
 
+# ---------------------------------------------------------------------------
+# 3a. The window the mode needs (checkpoint B ruling 13)
+# ---------------------------------------------------------------------------
+
+def test_the_mode_needs_a_16k_window_and_says_so_below_it(project: Path):
+    assert prompt.STP_MODE_MIN_WINDOW == 16_384
+    _set(project, skill=True, readvisor=False)
+    assert prompt.stp_window_refusal(project, 8192) is None                  # the mode off: nothing to refuse
+    _set(project, skill=True, readvisor=True)
+    said = prompt.stp_window_refusal(project, 8192)
+    assert said == ("Solution To Problem needs a model window of 16k tokens or more, and this model's is 8,192. "
+                    "Choose a larger window or another model in the model settings, or turn off probability-manager "
+                    "to talk without the mode.")
+    assert prompt.stp_window_refusal(project, 16_383) is not None
+    for fits in (16_384, 32_768, None, 0):                                    # None: unknown (a cloud model)
+        assert prompt.stp_window_refusal(project, fits) is None, fits
+
+
+def test_a_turn_in_the_mode_below_16k_does_not_start(project: Path, monkeypatch: pytest.MonkeyPatch):
+    import asyncio
+    import json
+    from types import SimpleNamespace
+
+    from enough import server
+    from enough.server import Session
+
+    async def never(*_a, **_k):
+        raise AssertionError("the model was asked")
+    monkeypatch.setattr(server, "_drive_message", never)
+    _set(project, skill=True, readvisor=True)
+
+    def turn(ctx: int) -> list[tuple[str, dict]]:
+        s = Session(project_dir=project, llm_url="http://127.0.0.1:1/v1")
+        s.supervisor = SimpleNamespace(current_ctx=ctx)
+
+        async def go() -> list[tuple[str, dict]]:
+            q: asyncio.Queue = asyncio.Queue()
+            s.subscribers.append(q)
+            await server._run_turn(s, "how many loaves?")
+            out = []
+            while not q.empty():
+                e = q.get_nowait()
+                out.append((e["event"], json.loads(e["data"])))
+            return out
+        return asyncio.run(go())
+
+    events = turn(8192)
+    assert [e for e, _ in events] == ["error", "done"]
+    assert events[0][1] == {"message": prompt.stp_window_refusal(project, 8192), "kind": "stp_window"}
+    monkeypatch.setattr(server, "_drive_message", lambda *a, **k: asyncio.sleep(0))
+    assert "stp_window" not in json.dumps(turn(16_384))                       # a 16k window starts the turn
+
+
+def test_the_sidebar_and_the_mode_route_say_the_window_is_too_small(client: TestClient, project: Path):
+    _set(project, skill=True, readvisor=True)
+    client.app.state.session.last_usage = {"ctx": 8192}
+    d = client.get("/api/stp-mode").json()
+    assert d["on"] is True and d["window"] == 8192 and d["min_window"] == 16384
+    assert d["window_refusal"].startswith("Solution To Problem needs a model window of 16k tokens or more")
+    html = client.get("/api/roles").text
+    assert 'data-stp-mode="small-window"' in html and "needs a model window of 16k tokens or more" in html
+    client.app.state.session.last_usage = {"ctx": 32768}
+    assert client.get("/api/stp-mode").json()["window_refusal"] is None
+    assert 'data-stp-mode="on"' in client.get("/api/roles").text
+
+
 def test_a_mode_face_is_not_a_paradigm_s_presumed_face(client: TestClient, project: Path):
     rness = project / "rness"
     _own_paradigm(rness, "\nX\n")
@@ -258,7 +325,7 @@ def test_the_probability_manager_passes_the_shape_and_keeps_the_rulings():
     flat = " ".join(agent.split()).lower()
     for said in ("One quantity a turn", "a low, a middle and a high", "marked assumed",
                  "An assumed figure passing for the person's", "a chance with no passmark",
-                 "never say which one they should pick", '"change nothing"',
+                 "never say which one they should pick", '"as it is"',
                  "confirm it before it becomes the solution"):
         assert said.lower() in flat, said
     # the standard's terms appear once, as the thing not said; the old words not at all
