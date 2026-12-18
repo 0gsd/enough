@@ -994,6 +994,18 @@
       color: var(--fg-faint);
     }
 
+    ul.roles li.mode-note .mode-help-anchor,
+    ul.skills li.mode-note .mode-help-anchor {
+      display: inline-flex;
+      vertical-align: -3px;
+      margin-left: 4px;
+    }
+
+    ul.roles li.mode-note .mode-help-anchor:empty,
+    ul.skills li.mode-note .mode-help-anchor:empty {
+      display: none;
+    }
+
     ul.roles li.mode-note[data-stp-mode="on"],
     ul.skills li.mode-note[data-stp-mode="on"] {
       color: var(--accent-agent);
@@ -5673,7 +5685,7 @@
        decision and the solution), stacked with the outcome first when the panel is narrow. Plain HTML bars, no
        chart library; the theme's own colours. */
     #girraph-mode .gp-steps { display: inline-flex; gap: 2px; flex-shrink: 0; }
-    #girraph-mode .gp-steps[hidden], #girraph-mode .gp-stage[hidden] { display: none; }
+    #girraph-mode .gp-steps[hidden], #girraph-mode .gp-stage[hidden], #girraph-mode #gp-stp-help[hidden] { display: none; }
     #girraph-mode .stp-step {
       background: none; border: 1px solid transparent; color: var(--fg-muted); padding: 3px 10px; border-radius: 4px;
       cursor: pointer; font: inherit; font-size: 12px;
@@ -5706,6 +5718,10 @@
       background: none;
     }
     #girraph-mode .stp-tag.given { color: var(--accent-agent); border-color: var(--accent-agent); background: none; }
+    /* 0.9.4 (lane PN2): an observed estimate says where its data come from in place of a mark; one fitted from data
+       says how many figures it is fitted from under its quantity. */
+    #girraph-mode .stp-cite { font-size: 11px; color: var(--fg-muted); }
+    #girraph-mode .stp-fitted { overflow-wrap: anywhere; }
     #girraph-mode .stp-tag.base { border-style: dotted; background: none; }
     #girraph-mode .stp-tag.notrun { color: var(--warn, var(--accent-tool)); border-color: var(--warn, var(--accent-tool)); background: none; }
     #girraph-mode .stp-note {
@@ -11043,6 +11059,14 @@
     #cosm-body .fw-bearing { margin: 0 0 12px; padding-left: 10px; border-left: 2px solid var(--border, rgba(127, 127, 127, .35)); }
     #cosm-body .fw-rank-laws summary { cursor: pointer; }
     #cosm-body .fw-rank-laws .fw-laws > li { margin: 2px 0; }
+    /* 0.9.4 (lane PN2): the rulebook, shown read only under the head, in a box of its own that scrolls. */
+    #cosm-body .fw-rulebook-btn { margin-left: auto; }
+    #cosm-body .fw-rulebook { margin: 6px 0 12px; }
+    #cosm-body .fw-rulebook-text { max-height: 60vh; overflow: auto; padding: 4px 12px; border: 1px solid var(--border, rgba(127, 127, 127, .35));
+      border-radius: 4px; }
+    #cosm-body .fw-rulebook-text table { border-collapse: collapse; font-size: .92em; }
+    #cosm-body .fw-rulebook-text th, #cosm-body .fw-rulebook-text td { text-align: left; padding: 2px 6px; vertical-align: top;
+      border-bottom: 1px solid var(--border, rgba(127, 127, 127, .25)); }
 
     #cshort-modal .fabv-foot {
       margin: 0;
@@ -19827,6 +19851,8 @@
           <nav class="gp-steps" id="gp-steps" aria-label="Solution To Problem" data-i18n-aria="stp.steps.aria" hidden></nav>
           <nav class="gp-crumbs" id="gp-crumbs" aria-label="girraph navigation" data-i18n-aria="gr.crumbs.aria"></nav>
           <span class="gp-stage" id="gp-stage" hidden></span>
+          <!-- 0.9.4 (lane PN2): the strip's (?), shown with the strip. -->
+          <span class="mode-help-anchor" id="gp-stp-help" data-help="stp-steps" hidden></span>
           <button type="button" class="gp-act" id="gp-refresh" title="re-read the file (pick up your readvisor's edits)" data-i18n-title="gr.refresh.title">↻</button>
           <button type="button" class="gp-act" id="gp-add-root" title="add a top-level node" data-i18n-title="gr.addRoot.title" data-i18n="gr.addRoot.label">+ root node</button>
         </div>
@@ -22210,7 +22236,9 @@
       + ' #ui-modal [data-help], #model-modal [data-help],'
       // 0.5.0: the run / read card, the package / unpack card, and the
       // band a reading wears.
-      + ' #thym-modal [data-help], #thym-pack-modal [data-help], .read-band [data-help]';
+      + ' #thym-modal [data-help], #thym-pack-modal [data-help], .read-band [data-help],'
+      // 0.9.4: Solution To Problem's strip and Chances' headings in the girraph panel.
+      + ' #girraph-mode [data-help]';
 
     function applyHelpBubbles() {
       if (HELP_BUBBLES_ON) {
@@ -28678,10 +28706,15 @@
     }
 
     function stpPaintModeNotes() {
+      let anchored = false;
       document.querySelectorAll('li.mode-note[data-stp-mode]').forEach((n) => {
         const text = stpModeNoteText(n);
-        if (text != null) n.textContent = text;
+        if (text == null) return;
+        // 0.9.4 (lane PN2): the line keeps a (?) slot after its words (painting the words would wipe a bare one).
+        n.innerHTML = stpEsc(text) + '<span class="mode-help-anchor" data-help="stp-mode"></span>';
+        anchored = true;
       });
+      if (anchored) applyHelpBubbles();
     }
     window.stpPaintModeNotes = stpPaintModeNotes;
     document.body.addEventListener('htmx:afterSettle', (e) => {
@@ -31919,6 +31952,7 @@
       stpToolbarSync();
       if (stpShown() && STP.step !== 'map') {
         body.innerHTML = stpBodyHTML(stpIx(STP.data, STP.map), STP);
+        applyHelpBubbles();   // the (?) of Chances' headings
         return true;
       }
       document.getElementById('gp-add-root').style.display =
@@ -32607,15 +32641,42 @@
         + '" placeholder="gain >= 0"></label>' + stpFormEnd() + '</form>';
     }
 
+    // An estimate fitted from data (0.9.4, lane PN2): its figures are the run's, `fitted` (the library's low, middle and
+    // high, read by GET /api/stp), never worked out here; with none written yet, "…".
+    function stpFromData(e) { return !!(e && Array.isArray(e.data)); }
+
+    function stpFigures(e) {
+      if (!stpFromData(e)) return [e.low, e.mid, e.high];
+      const f = e.fitted && typeof e.fitted === 'object' ? e.fitted : {};
+      return [f.low, f.mid, f.high];
+    }
+
+    // Where an estimate's data come from, as its `from` cites them: a published source and where in it, or a company's
+    // figure; data an observed estimate does not cite are said to be uncited.
+    function stpCiteText(e) {
+      const f = e && e.from && typeof e.from === 'object' ? e.from : null;
+      if (f && typeof f.source === 'string' && f.source.trim()) {
+        return stpFill(t('stp.est.fromData', 'from data: {0} ({1})'), f.source.trim(), String(f.where == null ? '' : f.where));
+      }
+      if (f && typeof f.ref === 'string' && f.ref.trim()) {
+        return stpFill(t('stp.est.fromDataCompany', "from data: the company's {0}"), String(f.field || f.ref));
+      }
+      return t('stp.est.fromDataUncited', 'from data, not cited');
+    }
+
     function stpEstimateFormHTML(ix, row) {
       const e = row.e || {};
       const q = ix.by[row.of] || {};
       const num = (k, label) => '<label>' + stpEsc(label) + '<input name="' + k + '" inputmode="decimal" required value="'
         + stpEsc(e[k] == null ? '' : e[k]) + '"></label>';
+      // A range saved over data replaces them: the form says so, and Save asks first (stpSubmit).
+      const replaces = stpFromData(row.e)
+        ? '<div class="stp-note warn stp-replaces">' + stpEsc(stpFill(t('stp.est.replaceNote', 'These figures are fitted from {0} figures of data. A range saved here replaces them: enough drops the data and where they come from.'), e.data.length)) + '</div>'
+        : '';
       return '<form class="stp-form stp-form-est" data-stp-form="estimate" data-of="' + stpEsc(row.of) + '" data-under="'
         + stpEsc(row.under) + '"' + (row.e ? ' data-id="' + stpEsc(row.e.id) + '"' : '') + '>'
         + '<div class="stp-lbl">' + stpEsc(q.name || row.of) + (row.under ? ' · ' + stpEsc(stpUnder(ix, row.under)) : '')
-        + stpUnit(q.unit) + '</div><div class="stp-three">' + num('low', t('stp.est.low', 'low'))
+        + stpUnit(q.unit) + '</div>' + replaces + '<div class="stp-three">' + num('low', t('stp.est.low', 'low'))
         + num('mid', t('stp.est.mid', 'middle')) + num('high', t('stp.est.high', 'high')) + '</div>'
         + '<div class="stp-muted small">' + stpEsc(t('stp.run.rangeKey', 'low · middle · high (1 in 10 below, half, 1 in 10 above)'))
         + '</div>' + stpFormEnd() + '</form>';
@@ -32643,12 +32704,20 @@
         }
         const e = r.e;
         const assumed = e.stance === 'assumed';
+        const observed = e.stance === 'observed';
         const who = (e.given && e.given.by) || (assumed ? 'probability-manager' : '');
+        // The two marks are assumed and given; an observed estimate is neither, and says where its data come from.
         const mark = assumed
           ? '<span class="stp-tag assumed">' + stpEsc(t('stp.est.assumed', 'assumed')) + '</span>'
-          : '<span class="stp-tag given">' + stpEsc(t('stp.est.given', 'given')) + '</span>';
-        h += '<tr class="' + (assumed ? 'assumed' : 'given') + '" data-stp-row="' + stpEsc(r.key) + '">' + name
-          + [e.low, e.mid, e.high].map((x) => '<td class="n">' + stpEsc(stpFig(x, q.unit)) + '</td>').join('')
+          : observed ? '<span class="stp-cite">' + stpEsc(stpCiteText(e)) + '</span>'
+            : '<span class="stp-tag given">' + stpEsc(t('stp.est.given', 'given')) + '</span>';
+        const fit = stpFromData(e)
+          ? '<div class="stp-muted small stp-fitted">' + stpEsc(stpFill(t('stp.est.fitted', 'fitted from {0} figures of data'), e.data.length))
+            + (!observed && e.from ? ' · ' + stpEsc(stpCiteText(e)) : '') + '</div>'
+          : '';
+        h += '<tr class="' + (assumed ? 'assumed' : observed ? 'observed' : 'given') + '" data-stp-row="' + stpEsc(r.key) + '">'
+          + name.replace(/<\/td>$/, fit + '</td>')
+          + stpFigures(e).map((x) => '<td class="n">' + stpEsc(stpFig(x, q.unit)) + '</td>').join('')
           + '<td>' + mark + ' <span class="stp-muted">' + stpEsc(stpWho(who)) + '</span></td><td class="a">'
           + (can ? (assumed ? stpBtn(t('stp.est.accept', 'Accept'), 'accept:' + e.id, 'small') + ' ' : '')
             + stpBtn(t('stp.est.change', 'Change'), 'form:est:' + r.key, 'small') : '') + '</td></tr>';
@@ -32821,7 +32890,8 @@
     function stpDecisionHTML(ix, ui, sel) {
       const can = !ui.ro && !ui.busy;
       const d = ix.decision;
-      let h = '<h3>' + stpEsc(t('stp.dec.head', 'Decision')) + ' · ' + stpEsc(t('stp.sol.head', 'Solution')) + '</h3>';
+      let h = '<h3>' + stpEsc(t('stp.dec.head', 'Decision')) + ' · ' + stpEsc(t('stp.sol.head', 'Solution'))
+        + '<span class="mode-help-anchor" data-help="stp-decision"></span></h3>';
       if (!d) {
         h += '<div class="stp-muted small">' + stpEsc(t('stp.sol.empty', 'No solution yet: a problem has one when its decision is settled.')) + '</div>';
         if (!ix.run) return h;
@@ -32872,12 +32942,14 @@
       });
       if (can && ui.form === 'pm-add') left += stpPassmarkFormHTML(ix, null);
       left += '<h3>' + stpEsc(t('stp.est.head', 'Estimates')) + ' <span class="stp-muted small">'
-        + stpEsc(stpFill(t('stp.est.count', '{0} of {1} given or assumed'), given, rows.length)) + '</span></h3>'
+        + stpEsc(stpFill(t('stp.est.count', '{0} of {1} given or assumed'), given, rows.length)) + '</span>'
+        + '<span class="mode-help-anchor" data-help="stp-estimates"></span></h3>'
         + stpEstTableHTML(ix, ui) + stpLinksHTML(ix, ui) + stpKnownHTML(ix);
       const ids = ix.options.map((o) => o.id);
       const sel = ids.includes(ui.sel) ? ui.sel
         : (ix.decision && ids.includes(ix.decision.chose) ? ix.decision.chose : (ix.options.find((o) => !o.baseline) || ix.options[0] || {}).id || '');
-      let right = '<div class="stp-runbar">' + stpRunBarHTML(ix, ui, missing) + '</div>' + stpStaleHTML(ix);
+      let right = '<div class="stp-runbar">' + stpRunBarHTML(ix, ui, missing) + '<span class="mode-help-anchor" data-help="stp-run"></span></div>'
+        + stpStaleHTML(ix);
       if (ix.options.length && ix.passmarks.length) right += stpGridHTML(ix, sel);
       right += stpDetailHTML(ix, sel) + stpWorthHTML(ix) + stpDecisionHTML(ix, ui, sel);
       return '<div class="stp-cols"><div class="stp-in">' + left + '</div><div class="stp-out">' + right + '</div></div>';
@@ -32956,6 +33028,7 @@
       chip.innerHTML = stage;
       document.getElementById('girraph-mode').classList.toggle('stp-off-map', shown && STP.step !== 'map');
       document.getElementById('girraph-body').classList.toggle('stp-wide', shown && STP.step !== 'map');
+      document.getElementById('gp-stp-help').hidden = !shown;
     }
 
     // Draw the Options or Chances step from what was last read (no fetch).
@@ -32965,6 +33038,7 @@
       if (STP.step === 'map') { void renderGirraphTop(); return; }
       const body = document.getElementById('girraph-body');
       body.innerHTML = stpBodyHTML(stpIx(STP.data, STP.map), STP);
+      applyHelpBubbles();     // the (?) of Chances' headings
     }
 
     window.stpPaint = stpPaint;
@@ -33090,6 +33164,13 @@
         if (id) body.id = id;
         await stpSend('POST', '/api/stp/passmark', body);
       } else if (kind === 'estimate') {
+        // A range over data replaces them, and enough drops the data and their citation: ask first.
+        const was = id ? ix.by[id] : null;
+        if (stpFromData(was)) {
+          const yes = await confirmOverlay({ message: stpFill(t('stp.est.replaceAsk', 'Replace the {0} figures of data with this range? enough drops the data and where they come from.'), was.data.length),
+            confirmLabel: t('stp.est.replace', 'Replace') });
+          if (!yes) return;
+        }
         const body = { of: form.dataset.of, under: form.dataset.under || '', low: stpNum(v('low')), mid: stpNum(v('mid')),
           high: stpNum(v('high')), stance: 'given' };
         if (id) body.id = id;
@@ -35407,6 +35488,8 @@
       // 0.5.0: a plan's graph draws its edges once laid out; a package's
       // and a program's cards carry a (?).
       if (data.minicosm === 'thym' && window.__thymReady) { thymWireGraphs(body); applyHelpBubbles(); }
+      // 0.9.4: a fabulaw's top carries a (?)
+      else if (!refused && (data.catalog || {}).flavour === 'fabulaw') applyHelpBubbles();
     }
 
     // key → item, id → [keys], '<part>//<id>' → key, key → where it is drawn.
@@ -36116,6 +36199,9 @@
       // 0.9.2: an item's Lean lines, read from the file as text (fmLinesToggle)
       const fml = e.target.closest('button[data-fm-lines]');
       if (fml && window.__fabReady) { e.preventDefault(); void fmLinesToggle(fml); return; }
+      // 0.9.4: a fabulaw's rulebook, shown read only (fwRulebook)
+      const frb = e.target.closest('button[data-fw-rulebook]');
+      if (frb && window.__fabReady) { e.preventDefault(); void fwRulebook(true); return; }
       const op = e.target.closest('[data-open]');
       if (op) { e.preventDefault(); cosmOpenPath(op.dataset.open, op.dataset.okind || 'file'); return; }
       const more = e.target.closest('[data-more]');
@@ -43777,6 +43863,52 @@
     // below (data-go). The bearing is kept per volume, so a language change
     // or a second render draws it again without asking.
     const FW = { path: null, party: '', reaches: [], data: null, error: null, busy: false, seq: 0 };
+    // 0.9.4 (lane PN2): the rulebook, shown read only from GET /api/fabulaw/rulebook (enough/fabulaw.py's `rulebook`,
+    // the text the command line prints): the chosen party's, or the whole one with no party chosen. Its text is the
+    // file's rulebook as the code writes it, drawn as markdown and never translated or reworded.
+    const FW_RB = { open: false, party: '', text: null, error: null, busy: false, seq: 0 };
+
+    function fwRulebookHTML(items) {
+      if (!FW_RB.open) return '';
+      if (FW_RB.busy) return '<p class="thym-wait"><span class="atem-spin" aria-hidden="true"></span>' + cosmEsc(t('cosm.loading', 'reading…')) + '</p>';
+      if (FW_RB.error) return '<p class="thym-note">' + cosmEsc(FW_RB.error) + '</p>';
+      if (FW_RB.text == null) return '';
+      const p = FW_RB.party ? items.get(FW_RB.party) : null;
+      const who = p ? String((p.data && p.data.name) || FW_RB.party) : FW_RB.party;
+      return '<p class="thym-meta">' + cosmEsc(FW_RB.party
+        ? t('fw.rulebook.for', 'the rulebook for {party}, read only, as enough compiles it from this file').replace('{party}', () => who)
+        : t('fw.rulebook.whole', 'the whole rulebook, read only, as enough compiles it from this file')) + '</p>'
+        + '<div class="cosm-md fw-rulebook-text">' + renderMarkdown(FW_RB.text).html + '</div>';
+    }
+
+    // Show the rulebook (again, for the party now chosen), or hide it.
+    async function fwRulebook(toggle) {
+      if (toggle && FW_RB.open) { FW_RB.open = false; FW_RB.seq++; fwRulebookPaint(); return; }
+      if (!toggle && !FW_RB.open) return;
+      const path = COSM.path;
+      Object.assign(FW_RB, { open: true, party: FW.party || '', text: null, error: null, busy: true });
+      const seq = ++FW_RB.seq;
+      fwRulebookPaint();
+      const r = await canonJSON('/api/fabulaw/rulebook?path=' + encodeURIComponent(String(path || ''))
+        + (FW_RB.party ? '&party=' + encodeURIComponent(FW_RB.party) : ''));
+      if (seq !== FW_RB.seq || COSM.path !== path) return;
+      FW_RB.busy = false;
+      if (r.ok && r.data && typeof r.data.text === 'string') FW_RB.text = r.data.text;
+      else FW_RB.error = r.error || 'no rulebook';
+      fwRulebookPaint();
+    }
+    window.fwRulebook = fwRulebook;
+
+    function fwRulebookPaint() {
+      const box = document.getElementById('fw-rulebook');
+      const btn = document.querySelector('#cosm-body button[data-fw-rulebook]');
+      if (!COSM.data) return;
+      if (box) { box.innerHTML = fwRulebookHTML(fwIndex(COSM.data)); box.hidden = !FW_RB.open; }
+      if (btn) {
+        btn.setAttribute('aria-expanded', FW_RB.open ? 'true' : 'false');
+        btn.textContent = FW_RB.open ? t('fw.rulebook.hide', 'hide the rulebook') : t('fw.rulebook.show', 'show the rulebook');
+      }
+    }
 
     // The volume's items by id: `{key, data}`, the key being what a card answers to.
     function fwIndex(data) {
@@ -43913,14 +44045,23 @@
 
     // The top of a fabulaw's view (cosmBodyHTML).
     function fwViewerTopHTML(data) {
-      if (FW.path !== COSM.path) Object.assign(FW, { path: COSM.path, party: '', reaches: [], data: null, error: null, busy: false });
+      if (FW.path !== COSM.path) {
+        Object.assign(FW, { path: COSM.path, party: '', reaches: [], data: null, error: null, busy: false });
+        Object.assign(FW_RB, { open: false, party: '', text: null, error: null, busy: false });
+        FW_RB.seq++;
+      }
       const cat = data.catalog || {};
       const items = fwIndex(data);
       const all = [...items.values()].map((x) => x.data);
       const of = (type) => all.filter((x) => x.type === type);
       const lines = (meta) => meta.map((m) => '<p class="thym-meta">' + m + '</p>').join('');
       let h = '<section class="fm-top fw-top" aria-label="' + cosmEsc(t('fw.top.label', 'the fabulaw at a glance')) + '">';
-      h += '<div class="fm-top-row"><span class="thym-where dict-sc">' + cosmEsc(t('fw.top.head', 'a fabulaw: the laws of one continuity')) + '</span></div>';
+      h += '<div class="fm-top-row"><span class="thym-where dict-sc">' + cosmEsc(t('fw.top.head', 'a fabulaw: the laws of one continuity')) + '</span>'
+        + '<span class="mode-help-anchor" data-help="fabulaw"></span>'
+        + '<button type="button" class="cosm-tool-btn fw-rulebook-btn" data-fw-rulebook aria-controls="fw-rulebook" aria-expanded="'
+        + (FW_RB.open ? 'true' : 'false') + '">' + cosmEsc(FW_RB.open ? t('fw.rulebook.hide', 'hide the rulebook') : t('fw.rulebook.show', 'show the rulebook'))
+        + '</button></div>'
+        + '<div class="fw-rulebook" id="fw-rulebook" aria-live="polite"' + (FW_RB.open ? '' : ' hidden') + '>' + fwRulebookHTML(items) + '</div>';
       const cont = cosmIsMap(cat.continuity) ? cat.continuity : null;
       if (cont && cont.bounds != null) h += '<p class="fm-atem-line">' + cosmEsc(fwSaid(cont.bounds)) + '</p>';
       if (cont && cosmIsMap(cont.clock) && cont.clock.says != null) {
@@ -44024,6 +44165,7 @@
         if (box && COSM.data && COSM.path === path) box.innerHTML = fwBearingHTML(fwIndex(COSM.data));
       };
       paint();
+      if (FW_RB.open && FW_RB.party !== FW.party) void fwRulebook(false);
       if (!FW.party) return;
       const r = await canonJSON('/api/fabulaw/bearing?path=' + encodeURIComponent(String(path || '')) + '&party='
         + encodeURIComponent(FW.party) + FW.reaches.map((x) => '&reach=' + encodeURIComponent(x)).join(''));

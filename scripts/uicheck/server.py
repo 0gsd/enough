@@ -493,6 +493,7 @@ def seed_project(project: Path) -> None:
     _seed_transconception(project)
     _seed_fabulam(project)
     _seed_stp(project / STP_DIR)
+    _seed_fabulaw(project / FABULAW_DIR)
 
 
 # 0.8 (W4-FP): authored fabulacs for the authored card, made by enough's own functions
@@ -616,6 +617,18 @@ def _seed_stp(dest: Path) -> None:
     dest.mkdir(parents=True, exist_ok=True)
     for name in ("bakery.girraph", "bakery.stp.cosm", "bakery.SIPmath"):
         shutil.copyfile(STP_FIXTURES / name, dest / name)
+
+
+# 0.9.4 (lane PN2): a fabulaw in the cosm viewer, its top and its rulebook (tests/fixtures/fabulaw, lane LR's lending
+# library and its canon text, copies).
+FABULAW_DIR = "laws"
+FABULAW_FIXTURES = REPO / "tests" / "fixtures" / "fabulaw"
+
+
+def _seed_fabulaw(dest: Path) -> None:
+    dest.mkdir(parents=True, exist_ok=True)
+    for name in ("lending.fabulaw.cosm", "lending.txt"):
+        shutil.copyfile(FABULAW_FIXTURES / name, dest / name)
 
 
 def _seed_dialectic(talks: Path) -> None:

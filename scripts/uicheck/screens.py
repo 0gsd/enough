@@ -42,6 +42,8 @@ DOC = "notes.md"
 GIRRAPH = "map.girraph"
 # 0.9.4 (lane PN): the bakery's map, with its solved problem beside it (server._seed_stp).
 STP_MAP = "plans/bakery.girraph"
+# 0.9.4 (lane PN2): a fabulaw, the lending library (server._seed_fabulaw).
+FABULAW = "laws/lending.fabulaw.cosm"
 MERIRMAID = "diagram.merirmaid"
 LONG_NAME = ("a-file-with-a-deliberately-very-long-name-that-the-sidebar-"
              "has-to-decide-how-to-truncate.md")
@@ -987,6 +989,18 @@ PROJECT_SCREENS: list[Screen] = [
                   ("wait_for", "#girraph-body .stp-chances"), ("wait_idle", "")),
            teardown=EXIT_ALL_MODES,
            note="Solution To Problem's Chances step: estimates beside the grid, one option opened, the solution"),
+
+    # A fabulaw in the cosm viewer (0.9.4, lane PN2): its top, a party chosen, and its rulebook shown read only.
+    Screen("fabulaw", "project",
+           setup=(("eval", f"enterCosmMode('{FABULAW}')"), ("wait_for", "#cosm-mode.open"), COSM_READY,
+                  ("wait_for", "#cosm-body .fw-top select[data-fw-party]"),
+                  ("eval_await", "(async () => { const s = document.querySelector('#cosm-body select[data-fw-party]');"
+                                 " s.value = 'C:party/patron'; await fwPick();"
+                                 " if (document.getElementById('fw-rulebook').hidden) await fwRulebook(true); return true; })()"),
+                  ("wait_for", "#fw-rulebook .fw-rulebook-text"), ("wait_idle", "")),
+           teardown=EXIT_ALL_MODES,
+           note="a fabulaw's top in the cosm viewer: gaps, conflicts, what bears on the patron by rank, and the "
+                "patron's rulebook shown read only under the head"),
 
     Screen("merirmaid", "project",
            setup=(("eval", f"enterMerirmaidMode('{MERIRMAID}')"),

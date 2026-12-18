@@ -26,8 +26,8 @@ NODE = shutil.which("node")
 needs_node = pytest.mark.skipif(NODE is None, reason="node is not on PATH")
 
 FNS = ("cosmEsc", "fwIndex", "fwSaid", "fwGo", "fwGoAll", "fwNum", "fwLawMarks", "fwMarksHTML", "fwStateWord",
-       "fwSettledWord", "fwBreachHTML", "fwLawHTML", "fwBearingHTML", "fwViewerTopHTML")
-CONSTS = ("cosmIsMap", "cosmIsPending", "FW")
+       "fwSettledWord", "fwBreachHTML", "fwLawHTML", "fwBearingHTML", "fwRulebookHTML", "fwViewerTopHTML")
+CONSTS = ("cosmIsMap", "cosmIsPending", "FW", "FW_RB")
 
 
 def _fn(name: str) -> str:
@@ -227,3 +227,88 @@ def test_a_fabulaw_with_no_counts_is_not_counted_by_the_page_and_says_what_it_la
     assert "no counts in the file yet: the check says what to write" in top  # type: ignore[operator]
     assert "no gaps are recorded" in top and "no conflicts are recorded" in top  # type: ignore[operator]
     assert "data-fw-party" not in top  # type: ignore[operator]
+
+
+# ---------------------------------------------------------------- the rulebook, read only (lane PN2)
+
+def test_the_rulebook_route_answers_the_files_rulebook_and_writes_nothing(client, project):
+    from enough import fabulaw as fw
+    before = sorted(p.name for p in (project / "law").iterdir())
+    whole = client.get("/api/fabulaw/rulebook", params={"path": REL})
+    one = client.get("/api/fabulaw/rulebook", params={"path": REL, "party": "C:party/patron"})
+    assert whole.status_code == 200 and one.status_code == 200
+    assert whole.json()["text"] == fw.rulebook(project / REL) and whole.json()["text"].startswith(fw.OPENING)
+    assert one.json()["text"] == fw.rulebook(project / REL, "C:party/patron")
+    assert client.get("/api/fabulaw/rulebook", params={"path": REL, "party": "C:party/nobody"}).status_code == 400
+    assert sorted(p.name for p in (project / "law").iterdir()) == before
+
+
+@needs_node
+def test_the_viewer_shows_the_rulebook_read_only_as_the_route_gives_it(client):
+    vol = client.get("/api/cosm", params={"path": REL}).json()
+    text = client.get("/api/fabulaw/rulebook", params={"path": REL, "party": "C:party/patron"}).json()["text"]
+    # closed: one button in the head row, beside the head's (?), and an empty box
+    closed = _page(f"console.log(JSON.stringify(fwViewerTopHTML({json.dumps(vol)})));")
+    head = closed[:closed.index("</div>")]
+    assert '<span class="mode-help-anchor" data-help="fabulaw"></span>' in head
+    assert ('<button type="button" class="cosm-tool-btn fw-rulebook-btn" data-fw-rulebook aria-controls="fw-rulebook" '
+            'aria-expanded="false">show the rulebook</button>') in head
+    assert '<div class="fw-rulebook" id="fw-rulebook" aria-live="polite" hidden></div>' in closed
+    # open: the party's rulebook, its text handed to the markdown renderer as the route gave it, never reworded
+    shown = _page("const seen = []; const renderMarkdown = (s) => { seen.push(s); return { html: '<p>MD</p>' }; };\n"
+                  f"fwViewerTopHTML({json.dumps(vol)});\n"
+                  f"Object.assign(FW_RB, {{ open: true, party: 'C:party/patron', text: {json.dumps(text)} }});\n"
+                  f"const h = fwViewerTopHTML({json.dumps(vol)});\n"
+                  "console.log(JSON.stringify({ h, seen }));")
+    assert shown["seen"] == [text]
+    h = shown["h"]
+    assert 'aria-expanded="true">hide the rulebook</button>' in h
+    box = h[h.index('<div class="fw-rulebook" id="fw-rulebook" aria-live="polite">'):]
+    assert box.startswith('<div class="fw-rulebook" id="fw-rulebook" aria-live="polite"><p class="thym-meta">'
+                          'the rulebook for Patron, read only, as enough compiles it from this file</p>'
+                          '<div class="cosm-md fw-rulebook-text"><p>MD</p></div>')
+    # the whole one with no party chosen; a refusal in the route's words
+    whole = _page("const renderMarkdown = (s) => ({ html: '' });\n"
+                  "Object.assign(FW_RB, { open: true, party: '', text: 'x' });\n"
+                  "console.log(JSON.stringify(fwRulebookHTML(new Map())));")
+    assert "the whole rulebook, read only, as enough compiles it from this file" in whole
+    refused = _page("Object.assign(FW_RB, { open: true, error: 'no party C:party/x in this fabulaw' });\n"
+                    "console.log(JSON.stringify(fwRulebookHTML(new Map())));")
+    assert refused == '<p class="thym-note">no party C:party/x in this fabulaw</p>'
+
+
+@needs_node
+def test_the_button_asks_the_read_only_route_for_the_party_chosen_and_toggles():
+    js = ("const t = (k, d) => d;\n" + _const("FW") + _const("FW_RB")
+          + "const COSM = { path: 'law/lending.fabulaw.cosm', data: { modules: [] } };\n"
+          "const asked = []; const canonJSON = async (u, o) => { asked.push([u, o || null]);"
+          " return { ok: true, data: { text: 'RULEBOOK' } }; };\n"
+          "const document = { getElementById: () => null, querySelector: () => null };\n"
+          "const cosmEsc = (x) => String(x); const cosmIsMap = (x) => !!x && typeof x === 'object';\n"
+          "const window = {};\n"
+          + _fn("fwIndex") + _fn("fwRulebookHTML") + _fn("fwRulebook") + _fn("fwRulebookPaint")
+          + "\n(async () => { FW.party = 'C:party/patron'; await fwRulebook(true); const a = FW_RB.text;"
+          " await fwRulebook(true); const b = FW_RB.open; FW.party = ''; await fwRulebook(true);"
+          " console.log(JSON.stringify({ asked, a, b, open: FW_RB.open })); })();")
+    r = subprocess.run([NODE, "-e", js], capture_output=True, text=True, timeout=30)  # type: ignore[list-item]
+    assert r.returncode == 0, r.stderr
+    out = json.loads(r.stdout)
+    assert out["a"] == "RULEBOOK" and out["b"] is False and out["open"] is True
+    assert out["asked"] == [["/api/fabulaw/rulebook?path=law%2Flending.fabulaw.cosm&party=C%3Aparty%2Fpatron", None],
+                            ["/api/fabulaw/rulebook?path=law%2Flending.fabulaw.cosm", None]]
+    # wired: a click on the button; a party changed while it is open asks again; a fabulaw's render lays its (?)
+    assert "const frb = e.target.closest('button[data-fw-rulebook]');" in HTML
+    assert "if (FW_RB.open && FW_RB.party !== FW.party) void fwRulebook(false);" in _fn("fwPick")
+    assert "(data.catalog || {}).flavour === 'fabulaw') applyHelpBubbles();" in HTML
+    assert "POST" not in _fn("fwRulebook")
+
+
+def test_the_ui_check_has_a_fabulaw_screen_on_a_seeded_fixture():
+    import sys
+    sys.path.insert(0, str(REPO / "scripts"))
+    from uicheck import screens, server
+    by = {s.name: s for s in screens.ALL_SCREENS}
+    assert "fabulaw" in by and by["fabulaw"].mode == "project"
+    assert screens.FABULAW == f"{server.FABULAW_DIR}/lending.fabulaw.cosm"
+    for name in ("lending.fabulaw.cosm", "lending.txt"):
+        assert (server.FABULAW_FIXTURES / name).is_file()

@@ -740,3 +740,87 @@ tippe in die Suche, um die Liste einzuengen; <kbd>↓</kbd> geht von der Suche z
 - wechsle zu <code>thym 0</code>, um zu sehen, was ein älteres Programm aufrufen darf.
 - fang mit dem mitgelieferten Programm an, das dem am nächsten kommt, was du willst, und ändere eine Kopie.
 - Abschnitt 13.6 des Hilfe-Centers hat die Handgriffe und die Programme zum Anfangen.
+
+## stp-mode
+name: der Modus Solution To Problem
+path: probability-manager + girraph-merirmaid
+
+### what
+die Zeile unter den Readvisors und den Skills, die sagt, wie es um Solution To Problem steht. der Modus ist an, wenn der Readvisor <strong>probability-manager</strong> und der Skill <strong>girraph-merirmaid</strong> beide an sind; dann bekommt dein Readvisor die Werkzeuge, die ein Problem ändern, und das Panel einer Karte bekommt die Leiste <strong>Karte · Optionen · Chancen</strong>.
+
+### how
+schalte beide in der Seitenleiste an; ist nur einer an, bittet die Zeile um den anderen. der Modus braucht ein Kontextfenster von 16k Tokens oder mehr: bei einem kleineren sagt die Zeile das, und eine Nachricht, die du schickst, geht nicht an das Modell.
+
+### ideas
+- ist der Modus aus, zeigt eine Karte mit einem Problem daneben ihre drei Schritte trotzdem, nur zum Lesen.
+- Abschnitt 22.1 des Hilfe-Centers hat die zwei Schalter und das 16k-Fenster.
+
+## stp-steps
+name: Karte · Optionen · Chancen
+path: plan.girraph → plan.stp.cosm
+
+### what
+die drei Schritte von Solution To Problem, daneben die <strong>Stufe</strong> des Problems. <strong>Karte</strong> ist der Baum des girraph, mit einer Zeile, die sagt, ob du ihn bestätigt hast. <strong>Optionen</strong> stellt die Wege durch die Karte nebeneinander; die erste ist immer <strong>So wie es ist</strong>. <strong>Chancen</strong> hält, was hineingeht (Messlatten, Schätzungen, Verknüpfungen, bekannte Zahlen), neben dem, was herauskommt (der Lauf, die Entscheidung, die Lösung).
+
+### how
+klick auf einen Schritt, um dorthin zu gehen. zuerst <strong>Karte bestätigen</strong>: vorher wird keine Option geschrieben. eine <code>.stp.cosm</code>, im Baum geöffnet, öffnet ihre Karte bei Chancen.
+
+### ideas
+- ist der Modus aus, sind die Schritte nur zum Lesen: alles ist zum Ansehen da.
+- Abschnitt 22.2 des Hilfe-Centers hat die drei Schritte.
+
+## stp-estimates
+name: Schätzungen
+path: plan.stp.cosm
+
+### what
+deine Spannen, eine Zeile für jede unsichere Größe: <strong>niedrig · Mitte · hoch</strong>, gelesen als 1 von 10 darunter, die Hälfte, 1 von 10 darüber. die Markierung einer Zeile ist <strong>gegeben</strong>, ein Wert, der deiner ist, oder <strong>angenommen</strong>, einer, den dein Readvisor vorgeschlagen hat. eine an Daten angepasste Schätzung zeigt das Niedrig, die Mitte und das Hoch, die der Lauf nimmt, und an wie viele Werte sie angepasst ist; eine beobachtete sagt statt einer Markierung, woher ihre Daten kommen.
+
+### how
+<strong>Angeben</strong> schreibt eine Spanne, <strong>Ändern</strong> ändert eine, und <strong>Annehmen</strong> macht einen angenommenen Wert zu deinem. eine über Daten gespeicherte Spanne ersetzt sie, und das Panel fragt vorher.
+
+### ideas
+- eine Schätzung kann nur unter einer Option gelten: sie sagt, unter welcher.
+- Abschnitt 22.3 des Hilfe-Centers hat Messlatten, Schätzungen, Verknüpfungen und bekannte Zahlen.
+
+## stp-run
+name: Ausführen
+path: plan.stp.cosm
+
+### what
+<strong>Ausführen</strong> lässt jede Option auf denselben Durchgängen laufen und sagt, was es war: die Durchgänge, das Datum, wie viele Schätzungen angenommen waren. das Raster stellt die Optionen gegen die Messlatten, jede Zelle die <strong>Chance</strong>, die Messlatte zu bestehen. eine geöffnete Option zeigt ihre Spanne und unter <strong>bewegt es am meisten</strong>, was sie am stärksten bewegt; <strong>als Nächstes zu fragen</strong> nennt die Schätzungen, deren Antworten am häufigsten ändern würden, welche Option vorn liegt.
+
+### how
+drück <strong>Ausführen</strong>, oder <strong>Erneut ausführen</strong>, wenn das Panel sagt, dass der Lauf veraltet ist. eine Option, die nach einem Lauf dazukam, sagt <strong>Noch nicht ausgeführt</strong>, bis sie gelaufen ist.
+
+### ideas
+- dieselbe Datei, erneut ausgeführt, gibt dieselben Zahlen.
+- Abschnitt 22.4 des Hilfe-Centers hat den Lauf.
+
+## stp-decision
+name: Entscheidung · Lösung
+path: plan.stp.cosm
+
+### what
+die Entscheidung liegt bei dir: das Panel wählt nie. eine festgehaltene Entscheidung sagt, was du gewählt hast, vor welchen Optionen, warum und was sie ändern würde. <strong>Festlegen</strong> macht ihre Option zur <strong>Lösung</strong> des Problems.
+
+### how
+<strong>Entscheidung festhalten</strong> öffnet ihr Formular; ein Wert, den du unter <strong>Weil</strong> in Ziffern schreibst, muss einer sein, den der Lauf zeigt. <strong>Festlegen</strong> fragt noch einmal, und eine festgelegte Entscheidung wird nie ein zweites Mal festgelegt.
+
+### ideas
+- schreib hinein, was sie ändern würde: darauf heißt es achten.
+- Abschnitt 22.5 des Hilfe-Centers hat die Entscheidung und das Festlegen.
+
+## fabulaw
+name: ein fabulaw
+path: *.fabulaw.cosm
+
+### what
+der Kopf, den ein fabulaw im cosm-Betrachter bekommt, nach Regeln gezeichnet, ohne Modell: die Grenzen, die Uhr und die Zählungen der Kontinuität; ihre Lücken, die offenen zuerst; ihre Konflikte, die nicht beigelegten zuerst; was für eine Partei gilt, nach Rang, mit ihrem Restgesetz zuletzt; und die Ränge der Reihe nach. <strong>das Regelbuch zeigen</strong> zeigt das Regelbuch, wie enough es aus der Datei zusammenstellt, nur zum Lesen.
+
+### how
+wähl eine Partei, und hak die Orte und Zeiten an, auf die du sie eingrenzen willst, um jedes Gesetz zu sehen, das für sie gilt. das Regelbuch ist das dieser Partei, wenn eine gewählt ist, und das ganze, wenn keine gewählt ist. alles Genannte verlinkt auf seine Karte.
+
+### ideas
+- ein Regelbuch ist eine Lesart des Gesetzes, keine Rechtsberatung, und sagt das in seiner ersten Zeile.
+- Abschnitt 12.12 des Hilfe-Centers hat das fabulaw und sein Regelbuch.

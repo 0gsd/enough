@@ -123,7 +123,7 @@ def test_the_panel_is_wired_to_the_mode_the_routes_and_the_change_signal():
     for route in ("/api/stp/map", "/api/stp/run", "/api/stp/estimate", "/api/stp/option", "/api/stp/passmark",
                   "/api/stp/link", "/api/stp/decision", "/api/stp/item?path="):
         assert f"'{route}" in acts, route
-    assert acts.count("await confirmOverlay(") == 2 and "settle: true, id: ix.decision.id" in acts
+    assert acts.count("await confirmOverlay(") == 3 and "settle: true, id: ix.decision.id" in acts
     assert "stance: 'given'" in _fn("stpAct")
     # the change signal: the problem or (with the strip on) its map, our own echo skipped, an open form waits
     assert "es.addEventListener('file_changed'" in HTML
@@ -273,7 +273,7 @@ def test_the_chances_step_puts_what_goes_in_beside_what_comes_out(solved):
     assert "A second baker's wages for the year −0.18" in detail
     assert "low · middle · high (1 in 10 below, half, 1 in 10 above)" in detail
     # settled: the solution first, then the decision in the person's words
-    dec = right[right.index("<h3>Decision · Solution</h3>"):]
+    dec = right[right.index("<h3>Decision · Solution"):]
     assert dec.index('class="stp-solution"') < dec.index("<dl>")
     assert "Solution Bake a second batch at nine Settled by the baker on 2026-12-17" in _text(dec)
     assert "Over As it is, Buy a bigger oven" in _text(dec)
@@ -470,3 +470,123 @@ def test_a_date_the_route_refuses_is_said_where_the_panel_says_refusals(solved):
               f"console.log(JSON.stringify(stpBodyHTML(ix, {json.dumps(ui)})));")
     assert '<div class="stp-note warn" role="alert">⚠ The decision&#39;s date (on) is 2099-01-02' in h \
         or "<div class=\"stp-note warn\" role=\"alert\">⚠ The decision's date (on) is 2099-01-02" in h
+
+
+# ---------------------------------------------------------------------------
+# An estimate fitted from data (lane PN2): the run's figures, where the data come from, and a range over data asked
+# ---------------------------------------------------------------------------
+
+TILL = [180, 205, 230, 244, 250, 258, 271, 300, 322, 349]
+
+
+def _with_data(tmp_path: Path):
+    root = _project(tmp_path / "d", whole=True)
+    app = create_app(root, "http://127.0.0.1:1/v1", supervise=False)
+    return root, app
+
+
+@needs_node
+def test_an_estimate_fitted_from_data_shows_the_figures_the_run_uses(tmp_path: Path):
+    root, app = _with_data(tmp_path)
+    with TestClient(app) as c:
+        r = c.post("/api/stp/estimate", json={"path": REL, "of": "E:quantity/demand", "data": TILL,
+                                               "from": {"source": "The till rolls", "where": "2026, weekdays"}})
+        assert r.status_code == 200, r.text
+        r = c.post("/api/stp/estimate", json={"path": REL, "of": "E:quantity/wages", "under": "O:option/second-batch",
+                                               "data": [14000, 15500, 16000, 17200, 18000, 21000, 23500],
+                                               "stance": "given"})
+        assert r.status_code == 200, r.text
+        data, _ = _answers(c)
+        # the route reads the figures the run uses from the library beside the file: its p10, p50 and p90
+        lib = json.loads((root / "plans" / "bakery.SIPmath").read_text(encoding="utf-8"))
+        meta = {s["name"]: s["metadata"] for s in lib["sips"]}
+        items = {i["id"]: i for i in data["items"]}
+        demand, wages = items["E:estimate/demand"], items["E:estimate/wages"]
+        assert demand["fitted"] == {"low": meta["demand"]["p10"], "mid": meta["demand"]["p50"],
+                                    "high": meta["demand"]["p90"]}
+        assert wages["fitted"]["mid"] == meta["wages"]["p50"]
+        assert demand["stance"] == "observed" and "low" not in demand
+        assert "fitted" not in items["E:estimate/extra-oven"]          # a range keeps its own figures
+        h = _draw(c, "chances")
+    row = h[h.index('data-stp-row="E:estimate/demand"'):]
+    row = row[:row.index("</tr>")]
+    fig = lambda x: f"{int(x + 0.5):,}"   # noqa: E731  (loaves are a count: whole, as stpFig writes it)
+    cells = re.findall(r'<td class="n">([^<]*)</td>', row)
+    assert cells == [fig(demand["fitted"][k]) for k in ("low", "mid", "high")] and "…" not in cells
+    assert "fitted from 10 figures of data" in _text(row)
+    # observed: neither of the two marks, but where its data come from
+    assert '<span class="stp-cite">from data: The till rolls (2026, weekdays)</span>' in row
+    assert "stp-tag" not in row and "accept:" not in row and 'data-stp-act="form:est:E:estimate/demand"' in row
+    wrow = h[h.index('data-stp-row="E:estimate/wages"'):]
+    wrow = wrow[:wrow.index("</tr>")]
+    assert '<span class="stp-tag given">given</span>' in wrow and "fitted from 7 figures of data" in _text(wrow)
+    assert "from data" not in _text(wrow)
+    # the form says what a range does to the data
+    with TestClient(app) as c:
+        form = _draw(c, "chances", form="est:E:estimate/demand")
+    assert ('<div class="stp-note warn stp-replaces">These figures are fitted from 10 figures of data. A range saved '
+            'here replaces them: enough drops the data and where they come from.</div>') in form
+
+
+@needs_node
+def test_a_range_over_data_is_asked_first_and_not_sent_without_a_yes():
+    js = ("const t = (k, d) => d;\nconst sent = [];\n"
+          "let STP = { ro: false, busy: false, data: null, map: null, path: 'plans/bakery.stp.cosm' };\n"
+          "const ix = { by: { 'E:estimate/demand': { id: 'E:estimate/demand', of: 'E:quantity/demand', data: [1, 2, 3, 4] },"
+          " 'E:estimate/extra-oven': { id: 'E:estimate/extra-oven', low: 1, mid: 2, high: 3 } }, options: [] };\n"
+          "const stpIx = () => ix;\nconst stpPaint = () => {};\n"
+          "const stpSend = async (m, url, b) => { sent.push([url, b]); return {}; };\n"
+          "class FormData { constructor(f) { this.f = f; } get(k) { return this.f.values[k]; } }\n"
+          "let answer = false; const asked = [];\n"
+          "const confirmOverlay = async (o) => { asked.push(o); return answer; };\n"
+          + _fn("stpFill") + _fn("stpNum") + _fn("stpFromData") + _fn("stpSubmit") + "\n(async () => {\n"
+          "const f = (id, of) => ({ dataset: { stpForm: 'estimate', id, of, under: '' }, values: { low: '200', mid: '250', high: '320' } });\n"
+          "await stpSubmit(f('E:estimate/demand', 'E:quantity/demand'));\n"
+          "answer = true; await stpSubmit(f('E:estimate/demand', 'E:quantity/demand'));\n"
+          "await stpSubmit(f('E:estimate/extra-oven', 'E:quantity/extra'));\n"
+          "console.log(JSON.stringify({ sent, asked }));\n})();")
+    r = subprocess.run([NODE, "-e", js], capture_output=True, text=True, timeout=30)  # type: ignore[list-item]
+    assert r.returncode == 0, r.stderr
+    out = json.loads(r.stdout)
+    # asked twice for the estimate with data (no, then yes), never for the one that is a range
+    assert [a["message"] for a in out["asked"]] == [
+        "Replace the 4 figures of data with this range? enough drops the data and where they come from."] * 2
+    assert out["asked"][0]["confirmLabel"] == "Replace"
+    assert [b["id"] for _, b in out["sent"]] == ["E:estimate/demand", "E:estimate/extra-oven"]
+    assert out["sent"][0][1] == {"of": "E:quantity/demand", "under": "", "low": 200, "mid": 250, "high": 320,
+                                 "stance": "given", "id": "E:estimate/demand"}
+
+
+def test_a_cited_estimate_says_where_its_data_come_from_without_a_new_mark():
+    for k in ("stp.est.fromData", "stp.est.fromDataCompany", "stp.est.fromDataUncited", "stp.est.fitted",
+              "stp.est.replaceNote", "stp.est.replaceAsk", "stp.est.replace"):
+        assert k in EN, k
+    js = "".join(_fn(f) for f in ("stpFill", "stpCiteText"))
+    out = _page(js + "console.log(JSON.stringify([stpCiteText({ from: { source: 'Census', where: 'table 3' } }),"
+                     " stpCiteText({ from: { ref: 'company', field: 'sales' } }), stpCiteText({})]));")
+    assert out == ["from data: Census (table 3)", "from data: the company's sales", "from data, not cited"]
+    # the two ruled marks stay the only marks
+    marks = set(re.findall(r'class="stp-tag (\w+)"', _fn("stpEstTableHTML")))
+    assert marks == {"assumed", "given"}
+
+
+def test_the_strip_and_chances_carry_help_bubbles_that_point_into_chapter_22():
+    assert '<span class="mode-help-anchor" id="gp-stp-help" data-help="stp-steps" hidden></span>' in HTML
+    assert "document.getElementById('gp-stp-help').hidden = !shown;" in _fn("stpToolbarSync")
+    assert "applyHelpBubbles();" in _fn("stpPaint") and "applyHelpBubbles();" in _fn("renderGirraphTop")
+    assert "#girraph-mode [data-help]" in HTML[HTML.index("const HELP_ANCHORS"):HTML.index("function applyHelpBubbles")]
+    chances = _fn("stpChancesHTML") + _fn("stpDecisionHTML")
+    for hid in ("stp-estimates", "stp-run", "stp-decision"):
+        assert f'<span class="mode-help-anchor" data-help="{hid}"></span>' in chances, hid
+    assert '<span class="mode-help-anchor" data-help="stp-mode"></span>' in _fn("stpPaintModeNotes")
+    sections = {"stp-mode": "22.1", "stp-steps": "22.2", "stp-estimates": "22.3", "stp-run": "22.4",
+                "stp-decision": "22.5", "fabulaw": "12.12"}
+    for lang in ("en", "de", "fr", "es", "ja", "zh"):
+        path = REPO / "enough/static" / ("help-docs.md" if lang == "en" else f"i18n/{lang}/help-docs.md")
+        text = path.read_text(encoding="utf-8")
+        for hid, sec in sections.items():
+            body = text[text.index(f"\n## {hid}\n"):]
+            body = body[:body.find("\n## ", 5) if "\n## " in body[5:] else len(body)]
+            assert re.search(rf"(?<![\d.]){re.escape(sec)}(?![\d.]|\.\d)", body), (lang, hid)
+            for word in ("SIP", "SLURP", "metalog", "target", "choice"):
+                assert not re.search(rf"\b{word}\b", body), (lang, hid, word)

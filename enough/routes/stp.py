@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 from pathlib import Path
 from typing import Any, Callable
 
@@ -20,6 +21,28 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from .. import broker as _broker
 from .. import change_signal, stp, stp_ops
 from .common import AppContext
+
+
+def fitted(st: stp.Stp, library: bytes | None) -> dict[str, dict[str, float]]:
+    """For each estimate fitted from data, the low, middle and high the run draws: the library's own p10, p50 and p90
+    of that estimate's trials, as `sipmath.write_library` wrote them in its metadata. Read from the file beside the
+    problem, never worked out again; an estimate whose library has no such figures (none written yet, or not a
+    library) gets none."""
+    if library is None:
+        return {}
+    try:
+        lib = json.loads(library.decode("utf-8-sig"))
+    except (UnicodeDecodeError, ValueError):
+        return {}
+    sips = lib.get("sips") if isinstance(lib, dict) else None
+    meta = {s.get("name"): s.get("metadata") for s in sips or [] if isinstance(s, dict)}
+    out: dict[str, dict[str, float]] = {}
+    for e in st.items("estimate"):
+        m = meta.get(stp.sip_name(e["id"])) if "data" in e else None
+        figs = [m.get(k) for k in ("p10", "p50", "p90")] if isinstance(m, dict) else []
+        if len(figs) == 3 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in figs):
+            out[e["id"]] = {"low": figs[0], "mid": figs[1], "high": figs[2]}
+    return out
 
 
 def build_router(ctx: AppContext) -> APIRouter:
@@ -64,7 +87,8 @@ def build_router(ctx: AppContext) -> APIRouter:
 
     @router.get("/api/stp")
     async def api_stp_get(path: str = Query(...), stage: str | None = Query(None)) -> dict[str, Any]:
-        """The whole problem, or one stage's items, with its lint, which runs are out of date and why, the options
+        """The whole problem, or one stage's items (an estimate fitted from data with `fitted`: {low, mid, high}, the
+        figures its library draws), with its lint, which runs are out of date and why, the options
         the latest run has not run ("Not run yet"), and the sha256 of the bytes read (the change signal's)."""
         target = _path(path)
         if stage and stage not in stp_ops.STAGE_KINDS:
@@ -78,8 +102,11 @@ def build_router(ctx: AppContext) -> APIRouter:
             raise HTTPException(404, str(e)) from None
         rep = stp.lint(st)
         kinds = stp_ops.STAGE_KINDS[stage] if stage else None
-        items = [n for n in st.nodes if isinstance(n, dict) and (kinds is None or n.get("type") in kinds)]
         mb, lb = stp._beside(st, "map"), stp._beside(st, "library")
+        # An estimate fitted from data carries the figures the run uses (`fitted`), read from its library.
+        fit = fitted(st, lb)
+        items = [dict(n, fitted=fit[n["id"]]) if n.get("type") == "estimate" and n.get("id") in fit else n
+                 for n in st.nodes if isinstance(n, dict) and (kinds is None or n.get("type") in kinds)]
         return {"path": path, "header": st.header, "stage": st.header.get("stage"), "items": items,
                 "lint": {"errors": [f.__dict__ for f in rep.errors], "warnings": [f.__dict__ for f in rep.warnings],
                          "not_run": rep.not_run},
