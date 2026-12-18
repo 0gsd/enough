@@ -390,3 +390,78 @@ def test_the_six_states_from_an_unconfirmed_map_to_the_solution(tmp_path: Path):
         assert 'data-stp-act="settle"' not in h
         assert "Stage: <b>solved</b>" == _page(
             f"console.log(JSON.stringify(stpStageHTML(stpIx({json.dumps(_answers(c)[0])}, null))))")
+
+
+# ---------------------------------------------------------------------------
+# The two dates (lane XQ): a decision made earlier, and a settling made earlier
+# ---------------------------------------------------------------------------
+
+def _sent(body: str) -> list:
+    """Run stpSubmit and stpAct under node with the page's helpers stubbed; what they would POST, in order."""
+    js = ("const t = (k, d) => d;\nconst sent = [];\n"
+          "let STP = { ro: false, busy: false, data: null, map: null, path: 'plans/bakery.stp.cosm' };\n"
+          "const ix = { by: { 'S:decision/1': { id: 'S:decision/1', chose: 'O:option/second-batch' },"
+          " 'O:option/second-batch': { name: 'Bake a second batch' } }, options: [], run: { id: 'R:run/1' },"
+          " decision: { id: 'S:decision/1', chose: 'O:option/second-batch' } };\n"
+          "const stpIx = () => ix;\nconst stpPaint = () => {};\n"
+          "const stpSend = async (m, url, b) => { sent.push([url, b]); return {}; };\n"
+          "class FormData { constructor(f) { this.f = f; } get(k) { return this.f.values[k]; } }\n"
+          "let answer = true; const asked = [];\n"
+          "const confirmOverlay = async (o) => { asked.push(o); return answer; };\n"
+          + _fn("stpFill") + _fn("stpAct") + _fn("stpSubmit") + "\n(async () => {\n" + body
+          + "\nconsole.log(JSON.stringify({ sent, asked }));\n})();")
+    r = subprocess.run([NODE, "-e", js], capture_output=True, text=True, timeout=30)  # type: ignore[list-item]
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+@needs_node
+def test_the_decision_form_and_the_settle_dialog_each_take_an_earlier_date(solved):
+    data, gmap = _answers(solved)
+    form = _page(f"const ix = stpIx({json.dumps(data)}, {json.dumps(gmap)});\n"
+                 "console.log(JSON.stringify(stpDecisionFormHTML(ix, '')));")
+    assert '<label>Decided on (if earlier)<input name="on" autocomplete="off" placeholder="YYYY-MM-DD, or YYYY-MM">' \
+           '</label>' in form
+    assert EN["stp.dec.madeOn"] == "Decided on (if earlier)" and EN["stp.dec.settledOn"] == "Settled on (if earlier)"
+    # the overlay carries one optional line, hidden unless asked for, and gives back what was typed
+    assert '<label class="confirm-field" id="confirm-field" hidden>' in HTML
+    assert "fieldEl.hidden = !opts.field;" in _fn("confirmOverlay")
+    assert "{ value: document.getElementById('confirm-field-input').value.trim() }" in _fn("_closeConfirm")
+
+
+@needs_node
+def test_a_date_is_sent_only_when_filled():
+    dec = {"dataset": {"stpForm": "decision"}, "values": {"chose": "O:option/second-batch", "because": "It pays.",
+                                                          "ws": "", "review": "", "on": ""}}
+    out = _sent(f"await stpSubmit({json.dumps(dec)});\n"
+                f"const d2 = {json.dumps(dec)}; d2.values.on = ' 2017-10 '; await stpSubmit(d2);\n"
+                "await stpAct('settle');\n"
+                "answer = { value: '' }; await stpAct('settle');\n"
+                "answer = { value: '2017-11-02' }; await stpAct('settle');\n"
+                "answer = false; await stpAct('settle');")
+    sent = out["sent"]
+    assert [u for u, _ in sent] == ["/api/stp/decision"] * 5
+    assert "on" not in sent[0][1] and sent[1][1]["on"] == "2017-10"
+    assert sent[2][1] == {"settle": True, "id": "S:decision/1"} == sent[3][1]
+    assert sent[4][1] == {"settle": True, "id": "S:decision/1", "at": "2017-11-02"}
+    assert out["asked"][0]["field"] == {"label": "Settled on (if earlier)", "placeholder": "YYYY-MM-DD, or YYYY-MM"}
+    assert out["asked"][0]["confirmLabel"] == "Settle"
+
+
+@needs_node
+def test_a_date_the_route_refuses_is_said_where_the_panel_says_refusals(solved):
+    r = solved.post("/api/stp/decision", json={"path": REL, "chose": "O:option/second-batch",
+                                                "because": "It pays for itself 66% of the time.", "on": "2099-01-02"})
+    assert r.status_code == 400
+    said = r.json()["detail"]
+    assert said == "The decision's date (on) is 2099-01-02, which is after today (2026-12-17): a decision is dated " \
+                   "when it was made."
+    r = solved.post("/api/stp/decision", json={"path": REL, "settle": True, "id": "S:decision/1", "at": "2026-11-30"})
+    assert r.status_code == 400 and r.json()["detail"] == "The settling's date (at) is 2026-11-30, before " \
+                                                          "S:decision/1 was made (2026-12-17)."
+    data, gmap = _answers(solved)
+    ui = {"step": "chances", "ro": False, "sel": "", "form": "", "error": said, "busy": False}
+    h = _page(f"const ix = stpIx({json.dumps(data)}, {json.dumps(gmap)});\n"
+              f"console.log(JSON.stringify(stpBodyHTML(ix, {json.dumps(ui)})));")
+    assert '<div class="stp-note warn" role="alert">⚠ The decision&#39;s date (on) is 2099-01-02' in h \
+        or "<div class=\"stp-note warn\" role=\"alert\">⚠ The decision's date (on) is 2099-01-02" in h

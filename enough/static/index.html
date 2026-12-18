@@ -16444,6 +16444,27 @@
       height: 26px;
       flex: 0 0 auto;
     }
+    /* An optional one-line field (confirmOverlay `field`): Solution To Problem's "Settled on (if earlier)". */
+    .confirm-card .confirm-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-align: left;
+      color: var(--fg-muted);
+      font-size: 12px;
+      margin: -8px 0 18px 36px;
+    }
+    .confirm-card .confirm-field[hidden] { display: none; }
+    .confirm-card .confirm-field input {
+      font: inherit;
+      font-size: 13px;
+      color: var(--fg);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      min-width: 0;
+    }
     /* A message given as lines (confirmOverlay `lines`). */
     #confirm-message-text.confirm-lines {
       white-space: pre-line;
@@ -21196,6 +21217,10 @@
         <img class="svg-icon" data-icon="ribbon-alert" alt="warning" draggable="false">
         <span id="confirm-message-text"></span>
       </div>
+      <label class="confirm-field" id="confirm-field" hidden>
+        <span id="confirm-field-label"></span>
+        <input type="text" id="confirm-field-input" autocomplete="off" spellcheck="false">
+      </label>
       <div class="confirm-actions">
         <button type="button" class="confirm-ribbon" id="confirm-ok">
           <img class="svg-icon" data-icon="ribbon-check" alt="" draggable="false">
@@ -22607,6 +22632,16 @@
       // `lines`: the message is several plain lines (\n), shown as lines —
       // canon's agent-free ingest confirmation (0.4.4). Off for the rest.
       document.getElementById('confirm-message-text').classList.toggle('confirm-lines', !!opts.lines);
+      // `field`: one optional line the person may fill ({label, placeholder}); confirming then resolves
+      // `{ value }` (the text, trimmed) instead of `true`. Off for the rest.
+      const fieldEl = document.getElementById('confirm-field');
+      const fieldIn = document.getElementById('confirm-field-input');
+      fieldEl.hidden = !opts.field;
+      fieldIn.value = '';
+      if (opts.field) {
+        document.getElementById('confirm-field-label').textContent = opts.field.label || '';
+        fieldIn.placeholder = opts.field.placeholder || '';
+      }
       document.getElementById('confirm-ok-label').textContent =
         opts.confirmLabel || t('confirm.defaultOk', 'confirm');
       document.getElementById('confirm-cancel-label').textContent =
@@ -22623,10 +22658,14 @@
       if (el.hidden) return;
       el.hidden = true;
       const r = _confirmResolve; _confirmResolve = null;
-      if (r) r(result);
+      const field = !document.getElementById('confirm-field').hidden;
+      if (r) r(result && field ? { value: document.getElementById('confirm-field-input').value.trim() } : result);
     }
     document.getElementById('confirm-ok').addEventListener('click', () => _closeConfirm(true));
     document.getElementById('confirm-cancel').addEventListener('click', () => _closeConfirm(false));
+    document.getElementById('confirm-field-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); _closeConfirm(true); }
+    });
     document.getElementById('confirm-overlay').addEventListener('click', (e) => {
       if (e.target.id === 'confirm-overlay') _closeConfirm(false);
     });
@@ -32772,6 +32811,8 @@
           + ix.quantities.filter((q) => ix.estimates.some((e) => e.of === q.id)).map((q) => '<option value="' + stpEsc(q.id) + '">'
             + stpEsc(q.name || q.id) + '</option>').join('') + '</select><input name="ws"></label>'
         + '<label>' + stpEsc(t('stp.dec.review', 'Look again')) + '<input name="review" placeholder="2027-07"></label>'
+        + '<label>' + stpEsc(t('stp.dec.madeOn', 'Decided on (if earlier)')) + '<input name="on" autocomplete="off" placeholder="'
+          + stpEsc(t('stp.dec.dateHint', 'YYYY-MM-DD, or YYYY-MM')) + '"></label>'
         + '<div class="stp-muted small">' + stpEsc(stpFill(t('stp.dec.on', 'Rests on the run of {0}'), stpDay(ix.run && ix.run.at))) + '</div>'
         + '<div class="stp-form-acts"><button type="submit" class="stp-btn primary">' + stpEsc(t('stp.dec.save', 'Save the decision'))
         + '</button> ' + stpBtn(t('stp.cancel', 'Cancel'), 'cancel') + '</div></form>';
@@ -33015,8 +33056,12 @@
       if (verb === 'settle' && ix.decision) {
         const chose = ix.by[ix.decision.chose] || { name: ix.decision.chose };
         const yes = await confirmOverlay({ message: stpFill(t('stp.dec.settleAsk', 'Settle this decision? "{0}" becomes the solution.'), chose.name),
-          confirmLabel: t('stp.dec.settle', 'Settle') });
-        if (yes) await stpSend('POST', '/api/stp/decision', { settle: true, id: ix.decision.id });
+          confirmLabel: t('stp.dec.settle', 'Settle'),
+          field: { label: t('stp.dec.settledOn', 'Settled on (if earlier)'), placeholder: t('stp.dec.dateHint', 'YYYY-MM-DD, or YYYY-MM') } });
+        if (!yes) return;
+        const body = { settle: true, id: ix.decision.id };
+        if (yes.value) body.at = yes.value;     // sent only when filled; the route refuses a date that is not one
+        await stpSend('POST', '/api/stp/decision', body);
       }
     }
 
@@ -33055,6 +33100,7 @@
         const body = { chose: v('chose'), because: v('because'), run: ix.run ? ix.run.id : '' };
         if (v('ws')) body.would_change = [{ quantity: v('wq'), says: v('ws') }];
         if (v('review')) body.review = v('review');
+        if (v('on')) body.on = v('on');         // sent only when filled; the route refuses a date that is not one
         await stpSend('POST', '/api/stp/decision', body);
       }
     }
