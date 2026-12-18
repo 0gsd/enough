@@ -50,7 +50,7 @@ _ENVELOPE = {"id", "type", "name", "summary", "status", "visibility", "provenanc
 KNOWN = {"option": {"short", "baseline", "takes", "leaves", "sets"},
          "quantity": {"symbol", "unit", "value", "formula", "from", "read", "outcome", "answers"},
          "estimate": {"of", "under", "var", "low", "mid", "high", "percentiles", "floor", "ceiling", "data", "terms",
-                      "from", "given", "question"},
+                      "from", "around", "given", "question"},
          "link": {"between", "strength", "moves"},
          "passmark": {"of", "test"},
          "run": {"at", "trials", "same-trials", "engine", "read", "assumed", "results", "worth-asking"},
@@ -413,6 +413,8 @@ def update_option(st: Stp | None, at: Beside, *, id: str, name: str | None = Non
     if not any(v is not None for v in patch.values()) and baseline is None:
         raise StpError("Nothing to change: give a name, short, summary, takes, leaves, sets, says or baseline (an "
                        "empty one clears it).")
+    if name is not None or short is not None:
+        _repin_legacy(st)
     for k, v in patch.items():
         _set(o, k, v.strip() if isinstance(v, str) else v)
     if baseline is True:
@@ -420,6 +422,96 @@ def update_option(st: Stp | None, at: Beside, *, id: str, name: str | None = Non
     elif baseline is False:
         o.pop("baseline", None)
     return Change(st, f"changed {o['id']}", o)
+
+
+def _repin_legacy(st: Stp) -> None:
+    """A run that pinned the model in its legacy form (every field of an option, before names stopped counting) and
+    is current is pinned again in the form now used: the same model, so a rename that follows leaves it current."""
+    old, now = stp.model_digest(st, legacy=True), stp.model_digest(st)
+    for r in st.items("run"):
+        read = r.get("read")
+        if isinstance(read, dict) and read.get("model") == old and old != now:
+            read["model"] = now
+
+
+class MergeRefused(StpError):
+    """A merge of two options that disagree on an issue, with no position said to win there. `disagree`: one entry
+    per issue, `{issue, positions: {option id: position}}`, in the map's order of the kept option's takes."""
+
+    def __init__(self, message: str, disagree: list[dict]):
+        super().__init__(message)
+        self.disagree = disagree
+
+
+def _wins(v: Any) -> dict[str, str]:
+    """`wins` as {issue: position}, both written `map#<node>`: from a mapping, or a text of `issue: position` pairs
+    (`q2: p3, q4 = p7`)."""
+    if v is None or _clear(v):
+        return {}
+    if isinstance(v, dict):
+        pairs = list(v.items())
+    else:
+        pairs = re.findall(r"([\w#-]+)\s*[:=]\s*([\w#-]+)", str(v))
+        if not pairs:
+            raise StpError(f"wins pairs an issue with the position that wins it (q2: p3); {v!r} is not that.")
+    return {refs([str(i)])[0]: refs([str(p)])[0] for i, p in pairs}
+
+
+def merge_options(st: Stp | None, at: Beside, *, id: str, into: str, wins: Any = None) -> Change:
+    """Merge one option into another: the option `into` takes the positions and leaves the issues of both, and the
+    option `id` is removed (its id is not reused). Where the two take different positions on one issue of the map,
+    `wins` says which position the merged option takes (`{issue: position}`); without it the merge is refused with
+    `MergeRefused`, which names each such issue and the two positions. An issue the merged option takes a position on
+    is no longer one it leaves."""
+    st = _need(st)
+    gone, keep = option(st, id), option(st, into)
+    if gone["id"] == keep["id"]:
+        raise StpError(f"{gone['id']} cannot be merged into itself.")
+    if gone.get("baseline") is True:
+        raise StpError(f"{gone['id']} is the baseline, \"as it is\": it cannot be merged away.")
+    parent: dict[str, str] = {}
+    if at.map is not None:
+        try:
+            g = girraph.loads(at.map.decode("utf-8-sig"))
+            parent = {f"map#{n.id}": f"map#{n.parent}" for n in g.nodes.values() if n.parent}
+        except (girraph.GirraphError, UnicodeDecodeError):
+            parent = {}
+    takes: list[str] = []
+    on: dict[str, dict[str, str]] = {}            # issue -> {option id: position}
+    for o in (keep, gone):
+        for p in refs(o.get("takes") or []):
+            if p not in takes:
+                takes.append(p)
+            if p in parent:
+                on.setdefault(parent[p], {}).setdefault(o["id"], p)
+    split = [{"issue": i, "positions": by} for i, by in on.items()
+             if len(by) == 2 and by[keep["id"]] != by[gone["id"]]]
+    chosen = _wins(wins)
+    for i in chosen:
+        if i not in {d["issue"] for d in split}:
+            raise StpError(f"{i} is not an issue {keep['id']} and {gone['id']} take different positions on.")
+    for d in split:
+        win = chosen.get(d["issue"])
+        if win is None:
+            continue
+        if win not in d["positions"].values():
+            raise StpError(f"On {d['issue']} the merged option takes {' or '.join(d['positions'].values())}; "
+                           f"{win} is neither.")
+        takes = [p for p in takes if p == win or p not in d["positions"].values()]
+    left = [d for d in split if d["issue"] not in chosen]
+    if left:
+        said = "; ".join(f"on {d['issue']}, {keep['id']} takes {d['positions'][keep['id']]} and {gone['id']} takes "
+                         f"{d['positions'][gone['id']]}" for d in left)
+        raise MergeRefused(f"{keep['id']} and {gone['id']} disagree: {said}. Say which position the merged option "
+                           f"takes on each (wins, as {left[0]['issue'].removeprefix('map#')}: "
+                           f"{left[0]['positions'][keep['id']].removeprefix('map#')}).", left)
+    taken_on = {parent[p] for p in takes if p in parent}
+    leaves = [x for x in dict.fromkeys(refs(keep.get("leaves") or []) + refs(gone.get("leaves") or []))
+              if x not in taken_on]
+    _set(keep, "takes", takes or ("" if "takes" in keep else None))
+    _set(keep, "leaves", leaves or ("" if "leaves" in keep else None))
+    st.nodes.remove(gone)
+    return Change(st, f"merged {gone['id']} into {keep['id']}", keep, [gone["id"]])
 
 
 _UNSET: Any = object()
@@ -499,21 +591,30 @@ def set_estimate(st: Stp | None, at: Beside, *, of: str, under: str | None = Non
                  low: Any = None, mid: Any = None, high: Any = None, percentiles: Any = None, floor: Any = None,
                  ceiling: Any = None, data: Any = None, terms: Any = None, stance: str | None = None,
                  by: str | None = None, question: str | None = None, says: str | None = None,
-                 from_: Any = None) -> Change:
+                 from_: Any = None, around: Any = None) -> Change:
     """Give a quantity's range (low, middle, high; or data), under one option or under none. The person's figures are
     `given`; a proposal is `assumed`, given by the probability-manager, until the person accepts or changes it. The
     range is fitted before it is written, and a range that cannot be fitted is refused with the fit's sentence. A
     new estimate takes the next stream; a changed one keeps its stream. `from_`: where the data come from, written as
     a quantity's `from` is (`{source, where}` or `{ref, field}`; an empty one clears it); it goes with data, never
-    with a range, and data cited without a stance given are `observed`. A range given in place of data drops it."""
+    with a range, and data cited without a stance given are `observed`. A range given in place of data drops it.
+    `around`: the one figure a range is proposed around, cited as a quantity's figure is (`{ref, field, read}` or
+    `{source, where, value}`; an empty one clears it); it goes with a range, never with data or `from`, and a range
+    given around a figure without a stance is `assumed` (accepting it makes it `given`; `observed` is refused). Data
+    given in its place drop it."""
     st = _need(st)
     q = quantity(st, of)
     oid = option(st, under)["id"] if under else None
     e = next((x for x in st.items("estimate") if x.get("of") == q["id"] and x.get("under") == oid), None)
     made = e is None
     cite = None if from_ is None or _clear(from_) else from_
+    near = None if around is None or _clear(around) else around
+    if cite is not None and near is not None:
+        raise StpError(stp.around_with_from(e["id"] if e else q["id"]))
     if cite is not None and not (stance or "").strip():
         stance = "observed"                    # data cited: fitted from what was observed
+    if near is not None and not (stance or "").strip() and (e is None or "around" not in e):
+        stance = "assumed"                     # a range proposed around a figure: assumed until accepted
     stance = (stance or "").strip() or (e.get("stance") if e and stance is None else "") or "given"
     if stance not in ("given", "assumed", "observed"):
         raise StpError(f"An estimate's stance is given (the person gave it), assumed (proposed, not yet accepted) or "
@@ -529,7 +630,14 @@ def set_estimate(st: Stp | None, at: Beside, *, of: str, under: str | None = Non
             raise StpError(stp.estimate_from_neither(e["id"]))
         if any(x is not None for x in (low, mid, high)) or (data is None and "data" not in e):
             raise StpError("from cites the data an estimate is fitted from: give it with data, not with low, mid and "
-                           "high.")
+                           "high. A range proposed around one figure cites it with around.")
+    if near is not None:
+        if not (isinstance(near, dict) and stp.cites(near)):
+            raise StpError(stp.around_neither(e["id"]))
+        if data is not None or ("data" in e and not any(x is not None for x in (low, mid, high))):
+            raise StpError(stp.around_with_data(e["id"]))
+        if stance == "observed":
+            raise StpError(stp.around_observed(e["id"]))
     three = [x for x in (low, mid, high) if x is not None]
     if three and data is not None:
         raise StpError("Give low, mid and high, or data, not both.")
@@ -544,6 +652,7 @@ def set_estimate(st: Stp | None, at: Beside, *, of: str, under: str | None = Non
         e.pop("from", None)                    # the data it cited are gone
     elif data is not None:
         e["data"] = numbers(data, f"{e['id']}'s data")
+        e.pop("around", None)                  # data are not a range proposed around a figure
         for k in ("low", "mid", "high", "percentiles"):
             e.pop(k, None)
     elif made:
@@ -559,13 +668,19 @@ def set_estimate(st: Stp | None, at: Beside, *, of: str, under: str | None = Non
         e["from"] = {k: v.strip() if isinstance(v, str) else v for k, v in cite.items()}
     elif from_ is not None:
         e.pop("from", None)
+    if near is not None:
+        e["around"] = {k: v.strip() if isinstance(v, str) else v for k, v in near.items()}
+    elif around is not None:
+        e.pop("around", None)
+    if e.get("around") and stance == "observed":
+        raise StpError(stp.around_observed(e["id"]))
     e["stance"] = stance
     e["given"] = {"by": (by or "").strip() or (PROPOSER if stance == "assumed" else PERSON), "on": at.today}
     _set(e, "question", question)
     _set(e, "says", says.strip() if isinstance(says, str) else says)
     # Put the fields in the contract's order, whatever order they were set in.
     order = ("id", "type", "of", "under", "var", "low", "mid", "high", "percentiles", "floor", "ceiling", "data",
-             "terms", "from", "stance", "given", "question")
+             "terms", "from", "around", "stance", "given", "question")
     tidy = {k: e[k] for k in order if k in e}
     tidy.update({k: v for k, v in e.items() if k not in tidy})
     e.clear()
@@ -767,9 +882,11 @@ def run_stp(st: Stp | None, at: Beside, *, trials: Any = None) -> Change:
     except (sipmath.Refused, formula.FormulaError) as e:
         raise StpError(f"It cannot be run: {e}") from None
     took = time.perf_counter() - started
-    company = {q["id"]: {k: q["read"][k] for k in ("value", "etag", "at") if k in q["read"]}
-               for q in stp.quantities(st)
-               if isinstance(q.get("from"), dict) and "ref" in q["from"] and isinstance(q.get("read"), dict)}
+    company = {}
+    for iid in stp.company_cited(st):          # a quantity's company figure, and the figure a range is around
+        rd = stp.company_read(st.item(iid) or {}) or {}
+        if rd:
+            company[iid] = {k: rd[k] for k in ("value", "etag", "at") if k in rd}
     read: dict[str, Any] = {"model": stp.model_digest(st),
                             "map": {"path": st.header["map"]["path"], "sha256": sha(at.map)}}
     if text is not None:
@@ -977,5 +1094,5 @@ def item_text(n: dict) -> str:
 
 __all__ = ["SUFFIX", "LIBRARY_SUFFIX", "STAGE_KINDS", "Beside", "Change", "Result", "apply", "read", "confirm_map",
            "add_option", "update_option", "set_quantity", "set_estimate", "link_quantities", "set_passmark",
-           "run_stp", "record_decision", "settle_decision", "remove_item", "library_text", "worth_asking",
+           "merge_options", "MergeRefused", "run_stp", "record_decision", "settle_decision", "remove_item", "library_text", "worth_asking",
            "unread", "taken", "path_lock", "now_text", "sha", "item_text"]

@@ -133,7 +133,7 @@ def test_the_names_lane_pm_gates_are_pinned_and_every_one_is_dispatched():
         assert tools._TRACE_TOGGLE[name] == "trace_log_enabled", name
     # Every tool but the open patch declares its parameters for Gemma's native form, as the girraph ops do.
     assert set(NAMES) - set(tools._NATIVE_PARAMS) == {"update_option"}
-    assert tools._NATIVE_PARAMS["remove_stp_item"] == frozenset({"path", "id", "confirmed"})
+    assert tools._NATIVE_PARAMS["remove_stp_item"] == frozenset({"path", "id", "into", "wins", "confirmed"})
     stp_tools.register()                                       # idempotent
     assert tools._DISPATCH["read_stp"] is stp_tools.run_read_stp
 
@@ -199,7 +199,9 @@ def test_the_bakery_from_a_confirmed_map_to_solved_through_the_tools_alone(tmp_p
     # The same model as the fixture's, item for item, so the same library figures and the same run.
     assert stp.model_digest(st) == stp.model_digest(fx)
     assert st.item("R:run/1")["results"] == fx.item("R:run/1")["results"]
-    assert st.item("R:run/1")["read"]["model"] == fx.item("R:run/1")["read"]["model"]
+    # The fixture pinned the legacy form (names counted); a run made now pins the form without names (C21).
+    assert fx.item("R:run/1")["read"]["model"] == stp.model_digest(fx, legacy=True)
+    assert st.item("R:run/1")["read"]["model"] == stp.model_digest(st)
     assert st.item("R:run/1")["assumed"] == ["E:estimate/wages"]
     import json
     assert json.loads((p / "plans/bakery.SIPmath").read_text())["sips"] == \
@@ -757,3 +759,36 @@ def test_a_settled_decision_is_not_settled_again(tmp_path: Path):
     # Without an id, a settled decision is not the one waiting.
     r = tool(p, "settle_decision", confirmed="yes")
     assert not r.ok and "there is none waiting" in r.body
+
+
+# ---------------------------------------------------------------------------------------------------- lane X4
+
+def test_remove_stp_item_with_into_merges_an_option_on_the_persons_yes(tmp_path: Path):
+    """C20 through the tool (the tools stay eleven): into merges, wins says which position the merged option takes
+    where the two disagree; without wins the tool says which issues disagree and how to answer."""
+    p = make(tmp_path, whole=False)
+    carry(p, BAKERY[:3])
+    r = tool(p, "remove_stp_item", id="bigger-oven", into="second-batch")
+    assert not r.ok and "Merging an option needs the person's own yes" in r.body
+    r = tool(p, "remove_stp_item", id="bigger-oven", into="second-batch", confirmed="yes")
+    assert not r.ok and "disagree: on map#q1" in r.body and "(wins, as q1: p2)" in r.body
+    r = tool(p, "remove_stp_item", id="bigger-oven", into="second-batch", wins="q1: p3", confirmed="yes")
+    assert r.ok, r.body
+    st = stp.load(p / REL)
+    assert st.item("O:option/bigger-oven") is None
+    assert st.item("O:option/second-batch")["takes"] == ["map#p3"] and lint(p).errors == []
+
+
+def test_set_estimate_takes_a_range_around_one_cited_figure(tmp_path: Path):
+    """C22 through the tool: <around> is the figure's value, <source> and <where> cite it; the range is assumed."""
+    p = make(tmp_path)
+    r = tool(p, "set_estimate", of="demand", low="200", mid="250", high="300", around="250",
+             source="Bakers' survey 2025", where="table 3")
+    assert r.ok, r.body
+    e = stp.load(p / REL).item("E:estimate/demand")
+    assert e["around"] == {"source": "Bakers' survey 2025", "where": "table 3", "value": 250}
+    assert e["stance"] == "assumed" and "from" not in e
+    r = tool(p, "set_estimate", of="demand", around="")
+    assert r.ok and "around" not in stp.load(p / REL).item("E:estimate/demand")
+    r = tool(p, "set_estimate", of="demand", around="250", stance="observed", source="s", where="w")
+    assert not r.ok and "never observed" in r.body

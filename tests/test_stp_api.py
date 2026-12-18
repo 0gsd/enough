@@ -284,3 +284,49 @@ def test_an_estimates_citation_and_a_second_settling_through_the_routes(client: 
     r = client.post("/api/stp/decision", json={"path": REL, "settle": True, "id": "S:decision/1", "at": "2026-12-01"})
     assert r.status_code == 400 and r.json()["detail"].startswith("S:decision/1 is already settled (at 2026-12-17")
     assert stp.load(project / REL).item("S:decision/1")["settled"]["by"] == "the baker"
+
+
+# ---------------------------------------------------------------------------------------------------- lane X4
+
+def test_merge_asks_which_position_wins_then_merges(tmp_path: Path):
+    """C20 through the route: 409 with each issue the two options disagree on and both positions, then the merge."""
+    from enough import tools
+    project = make(tmp_path / "p", whole=False)
+    for name, extra in (("add_option", dict(confirmed="yes", id="as-it-is", name="As it is", summary="As now.",
+                                            baseline="yes", takes="p1")),
+                        ("add_option", dict(id="second-batch", name="Second batch", summary="Later.", takes="p2")),
+                        ("add_option", dict(id="bigger-oven", name="Bigger oven", summary="Big.", takes="p3"))):
+        call = tools.ToolCall(name=name, path=REL, content=None, command=None, url=None, extra=extra, raw="",
+                              span=(0, 0))
+        assert tools._DISPATCH[name](project, call).ok
+    app = create_app(project, "http://127.0.0.1:1/v1", supervise=False)
+    with TestClient(app) as c:
+        r = c.post("/api/stp/merge", json={"path": REL, "id": "bigger-oven", "into": "second-batch"})
+        assert r.status_code == 409
+        d = r.json()["detail"]
+        assert d["disagree"] == [{"issue": "map#q1", "positions": {"O:option/second-batch": "map#p2",
+                                                                   "O:option/bigger-oven": "map#p3"}}]
+        assert d["message"].startswith("O:option/second-batch and O:option/bigger-oven disagree: on map#q1")
+        assert c.post("/api/stp/merge", json={"path": REL, "id": "bigger-oven"}).status_code == 400
+        r = c.post("/api/stp/merge", json={"path": REL, "id": "bigger-oven", "into": "second-batch",
+                                           "wins": {"map#q1": "map#p3"}})
+        assert r.status_code == 200, r.text
+        assert r.json()["removed"] == ["O:option/bigger-oven"] and r.json()["item"]["takes"] == ["map#p3"]
+
+
+def test_an_estimate_route_takes_around(client: TestClient, project: Path):
+    cited = {"source": "Bakers' survey 2025", "where": "table 3", "value": 250}
+    r = client.post("/api/stp/estimate", json={"path": REL, "of": "demand", "low": 200, "mid": 250, "high": 300,
+                                               "around": cited})
+    assert r.status_code == 200, r.text
+    assert r.json()["item"]["around"] == cited and r.json()["item"]["stance"] == "assumed"
+    r = client.post("/api/stp/estimate", json={"path": REL, "of": "demand", "stance": "given"})
+    assert r.json()["item"]["around"] == cited and r.json()["item"]["stance"] == "given"
+
+
+def test_renaming_an_option_through_the_route_leaves_the_run_current(client: TestClient, project: Path):
+    """C21 through the route the panel's rename form sends."""
+    r = client.post("/api/stp/option", json={"path": REL, "id": "second-batch", "name": "Bake again at nine",
+                                             "short": "Again at nine"})
+    assert r.status_code == 200, r.text
+    assert client.get("/api/stp", params={"path": REL}).json()["stale"] == {"R:run/1": []}

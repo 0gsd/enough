@@ -1101,12 +1101,46 @@ def pinned(run: dict) -> dict:
             "company": read.get("company") or {}, "streams": read.get("streams") or {}}
 
 
-def model_digest(st: Stp) -> str:
-    """The sha256 of the file's O and E items in a canonical form (sorted JSON): what a run's `read.model` pins."""
+#: An option's fields that name it and move no number: changing them leaves a run current (ruled 2026-12-18, C21).
+NAMING = ("name", "short")
+
+
+def model_digest(st: Stp, *, legacy: bool = False) -> str:
+    """The sha256 of the file's O and E items in a canonical form (sorted JSON): what a run's `read.model` pins. An
+    option's `name` and `short` are left out, so renaming an option leaves a run current. `legacy`: the form runs
+    pinned before that ruling (every field), which `run_stale` still accepts."""
     model = [n for n in st.nodes if isinstance(n, dict) and n.get("type") in ("option", "quantity", "estimate",
                                                                               "link", "passmark")]
+    if not legacy:
+        model = [{k: v for k, v in n.items() if k not in NAMING} if n.get("type") == "option" else n for n in model]
     text = json.dumps(model, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def model_current(st: Stp, pinned_model: Any) -> bool:
+    """Whether a run's `read.model` agrees with the file: the digest now, or the legacy form of it."""
+    return pinned_model == model_digest(st) or pinned_model == model_digest(st, legacy=True)
+
+
+def company_read(n: dict) -> dict | None:
+    """The company figure an item holds as read, `{value, etag, at}`: a quantity's `read` beside a company `from`, or
+    the `read` inside an estimate's company `around`. None when the item cites no company figure."""
+    if n.get("type") == "estimate":
+        a = n.get("around")
+        if isinstance(a, dict) and isinstance(a.get("ref"), str):
+            return a["read"] if isinstance(a.get("read"), dict) else {}
+        return None
+    f = n.get("from")
+    if isinstance(f, dict) and isinstance(f.get("ref"), str):
+        return n["read"] if isinstance(n.get("read"), dict) else {}
+    return None
+
+
+def company_cited(st: Stp) -> list[str]:
+    """The items whose company figure a run pins (`read.company`, by item id): quantities citing the company, and
+    estimates proposed around a company figure."""
+    return [n["id"] for n in st.nodes if isinstance(n, dict) and n.get("type") in ("quantity", "estimate")
+            and isinstance(n.get("id"), str) and company_read(n) is not None]
 
 
 #: What a screen and the checks say of an option the latest run has not run (ruled 2026-12-17).
@@ -1168,7 +1202,7 @@ def _rho(link: dict) -> float:
 
 
 def cites(f: Any) -> bool:
-    """A `from` in either form a citation takes: `{source, where}` (a published source) or `{ref, field}` (a
+    """A `from` (or an estimate's `around`) in either form a citation takes: `{source, where}` (a published source) or `{ref, field}` (a
     company's)."""
     if not isinstance(f, dict):
         return False
@@ -1181,6 +1215,27 @@ def estimate_from_neither(eid: str) -> str:
     """`figure-cited`'s sentence for an estimate's `from` in neither form; the tools refuse with it too."""
     return (f"An estimate cites the data it is fitted from as {{source, where}} or {{ref, field}}; {eid}'s from is "
             f"neither.")
+
+
+def around_neither(eid: str) -> str:
+    """`figure-cited`'s sentence for an `around` in neither form; the operations refuse with it too."""
+    return (f"An estimate's around cites the one figure its range is proposed around, as {{ref, field}} with read or "
+            f"{{source, where}} with value; {eid}'s around is neither.")
+
+
+def around_with_data(eid: str) -> str:
+    return (f"{eid} is fitted from data, and around goes with a range: a range proposed around one figure cites it "
+            f"with around, data cite where they come from with from.")
+
+
+def around_with_from(eid: str) -> str:
+    return (f"{eid} has both from and around: from cites the data an estimate is fitted from, around the one figure a "
+            f"range is proposed around. Keep one.")
+
+
+def around_observed(eid: str) -> str:
+    return (f"{eid} is a range proposed around one figure, so it is assumed until the person accepts it, then given; "
+            f"never observed (observed is a fit to the data from cites).")
 
 
 def library_sips(st: Stp) -> tuple[list[dict], list[dict]]:
@@ -1436,11 +1491,10 @@ def run_stale(st: Stp, run: dict, *, map_bytes: bytes | None = None, library_byt
     and (when given) the map's and the library's bytes."""
     pin = pinned(run)
     why = []
-    if pin["model"] != model_digest(st):
+    if not model_current(st, pin["model"]):
         why.append("an option, quantity, estimate, link or passmark changed")
     for qid, said in (pin["company"] or {}).items():
-        q = st.item(qid) or {}
-        now = q.get("read") if isinstance(q.get("read"), dict) else {}
+        now = company_read(st.item(qid) or {}) or {}
         if isinstance(said, dict) and (said.get("value") != now.get("value") or said.get("etag") != now.get("etag")):
             why.append(f"the company figure of {qid}")
     for what, data in (("map", map_bytes), ("library", library_bytes)):
@@ -1907,17 +1961,46 @@ class _Lint:
             f = e.get("from")
             if cites(f) and isinstance(f.get("ref"), str) and f["ref"].strip():
                 self.company_ref(e["id"], f["ref"], atom)
+            if "around" in e:
+                self.around(e, atom)
 
-    def company_ref(self, iid: str, ref: str, atom: Any) -> None:
-        """`company-ref` on one `from.ref`, a quantity's or an estimate's: its form, and the header's company."""
+    def around(self, e: dict, atom: Any) -> None:
+        """An estimate's `around`: the one figure a range is proposed around (ruled 2026-12-18, C22). Cited as a
+        quantity's figure is, `{ref, field, read}` or `{source, where, value}`; only on a range, never with `from`,
+        and never `observed` (it is `assumed` until the person accepts it, then `given`)."""
+        eid, a = e["id"], e["around"]
+        if _pending(a):
+            return
+        if not cites(a):
+            self.add("figure-cited", eid, "around", around_neither(eid))
+            return
+        if "data" in e:
+            self.add("figure-cited", eid, "around", around_with_data(eid))
+        if "from" in e:
+            self.add("figure-cited", eid, "around", around_with_from(eid))
+        if e.get("stance") == "observed":
+            self.add("figure-cited", eid, "stance", around_observed(eid))
+        if isinstance(a.get("ref"), str) and a["ref"].strip():
+            self.company_ref(eid, a["ref"], atom, "around.ref")
+            rd = a.get("read")
+            if not (isinstance(rd, dict) and _num(rd.get("value")) and isinstance(rd.get("etag"), str)
+                    and rd.get("at")):
+                self.add("company-ref", eid, "around.read", f"{eid}'s around cites the company and needs read: "
+                                                            f"{{value, etag, at}}.")
+        elif not _num(a.get("value")):
+            self.add("figure-cited", eid, "around.value", f"{eid}'s around cites a published figure and needs its "
+                                                          f"value.")
+
+    def company_ref(self, iid: str, ref: str, atom: Any, fld: str = "from.ref") -> None:
+        """`company-ref` on one `from.ref` (a quantity's or an estimate's) or an estimate's `around.ref`: its form,
+        and the header's company."""
         m = _COMPANY_REF.match(ref)
         if not m:
-            self.add("company-ref", iid, "from.ref", f"{ref} is not a company reference: write ref:atom/<slug>//<id>.")
+            self.add("company-ref", iid, fld, f"{ref} is not a company reference: write ref:atom/<slug>//<id>.")
         elif atom is None:
-            self.add("company-ref", iid, "from.ref", f"{iid} cites the company, but the header names none.")
+            self.add("company-ref", iid, fld, f"{iid} cites the company, but the header names none.")
         elif f"atom/{m.group(1)}" != atom:
-            self.add("company-ref", iid, "from.ref", f"{ref} cites atom/{m.group(1)}, but the header's company is "
-                                                     f"{atom}.")
+            self.add("company-ref", iid, fld, f"{ref} cites atom/{m.group(1)}, but the header's company is {atom}.")
 
     # ---- options and the map
 
@@ -1990,7 +2073,7 @@ class _Lint:
         for e in self.st.items("estimate"):
             if "from" in e and not cites(e["from"]):
                 self.add("figure-cited", e["id"], "from", estimate_from_neither(e["id"]))
-            if e.get("stance") != "observed":
+            if e.get("stance") != "observed" or "around" in e:     # around observed: an error, `around`'s own
                 continue
             if "data" not in e:
                 why = "its figures are a range, not fitted from data"
@@ -2139,8 +2222,7 @@ class _Lint:
     def runs(self) -> None:
         fixed = fixed_under_baseline(self.st)
         base = baseline(self.st)
-        company = [q["id"] for q in quantities(self.st)
-                   if isinstance(q.get("from"), dict) and isinstance(q["from"].get("ref"), str)]
+        company = company_cited(self.st)
         if self.st.items("run") and self.library_bytes is None:
             self.rep.not_run.append("run-recomputes and library-derived (the library is not at hand)")
         for r in self.st.items("run"):

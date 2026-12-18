@@ -221,7 +221,8 @@ def test_the_helpers():
     st.header["next-var"] = 3
     assert stp.next_stream(st) == 7                      # never below one past every stream
     run = node(st, "R:run/1")
-    assert stp.pinned(run)["model"] == stp.model_digest(fresh())
+    assert stp.pinned(run)["model"] == stp.model_digest(fresh(), legacy=True)   # pinned before C21
+    assert stp.model_current(fresh(), stp.pinned(run)["model"])
     assert stp.pinned(run)["library"]["sha256"] == hashlib.sha256(LIB).hexdigest()
     assert stp.fixed_under_baseline(st) == {"E:passmark/pays"}
     assert stp.sip_name("E:estimate/extra-second") == "extra_second"
@@ -622,3 +623,210 @@ def test_an_estimates_company_reference_is_held_as_a_quantitys_is(header, ref, s
     found = [f for f in lint(st, beside=False).findings if f.check == "company-ref"]
     assert [(f.severity, f.item, f.field, f.message) for f in found] == (
         [] if said is None else [("error", "E:estimate/demand", "from.ref", said)])
+
+
+# ---------------------------------------------------------------------------------------------------- lane X4
+
+_AROUND = {"ref": "ref:atom/meadow//M:pricebook/ledger", "field": "loaves.0.value",
+           "read": {"value": 250, "etag": "fedcba9876543210", "at": "2026-12-18T09:00:00Z"}}
+
+
+def _copy(tmp_path: Path) -> Path:
+    for f in HERE.glob("bakery.*"):
+        (tmp_path / f.name).write_bytes(f.read_bytes())
+    return tmp_path / "bakery.stp.cosm"
+
+
+def _propose_around(st, at, around=None, **kw):
+    st.header["company"] = {"atom": "atom/meadow", "holotype": "holotype/meadow"}
+    return stp_ops.set_estimate(st, at, of="demand", low=200, mid=250, high=300, floor=0,
+                                around=copy.deepcopy(_AROUND) if around is None else around, **kw)
+
+
+def test_a_range_proposed_around_one_figure_cites_it_and_stays_assumed_until_accepted(tmp_path):
+    """C22: `around` names the one figure a range is proposed around; with no stance the range is assumed, and
+    accepting it (stance given) keeps the citation. The file lints with no error."""
+    p = _copy(tmp_path)
+    stp_ops.apply(p, _propose_around)
+    e = node(stp.load(p), "E:estimate/demand")
+    assert e["around"] == _AROUND and e["stance"] == "assumed" and "from" not in e
+    assert e["given"]["by"] == stp_ops.PROPOSER
+    assert stp_ops.unread(stp.load(p)) == []
+    stp_ops.apply(p, lambda st, at: stp_ops.set_estimate(st, at, of="demand", stance="given", by="the baker"))
+    st = stp.load(p)
+    e = node(st, "E:estimate/demand")
+    assert e["stance"] == "given" and e["around"] == _AROUND
+    assert lint(st).errors == []
+    # a published figure: {source, where} with its value
+    stp_ops.apply(p, lambda st, at: _propose_around(st, at, around={"source": "Bakers' survey 2025",
+                                                                     "where": "table 3", "value": 250}))
+    assert lint(stp.load(p)).errors == []
+
+
+@pytest.mark.parametrize("kw, said", [
+    (dict(stance="observed"), stp.around_observed("E:estimate/demand")),
+    (dict(around={"field": "loaves"}), stp.around_neither("E:estimate/demand")),
+])
+def test_around_is_refused_when_observed_or_in_neither_form(tmp_path, kw, said):
+    p = _copy(tmp_path)
+    with pytest.raises(stp.StpError) as e:
+        stp_ops.apply(p, lambda st, at: _propose_around(st, at, **kw))
+    assert str(e.value) == said
+    assert p.read_bytes() == (HERE / "bakery.stp.cosm").read_bytes()
+
+
+def test_around_is_refused_with_data_and_with_from(tmp_path):
+    p = _copy(tmp_path)
+
+    def data(st, at, **kw):
+        st.header["company"] = {"atom": "atom/meadow"}
+        return stp_ops.set_estimate(st, at, of="demand", data=[205, 230, 244, 251, 260], **kw)
+    with pytest.raises(stp.StpError, match="fitted from data, and around goes with a range"):
+        stp_ops.apply(p, lambda st, at: data(st, at, around=copy.deepcopy(_AROUND)))
+    with pytest.raises(stp.StpError, match="has both from and around"):
+        stp_ops.apply(p, lambda st, at: data(st, at, around=copy.deepcopy(_AROUND),
+                                             from_={"source": "till", "where": "2025"}))
+    stp_ops.apply(p, lambda st, at: data(st, at, from_={"source": "till", "where": "2025"}))
+    with pytest.raises(stp.StpError, match="fitted from data, and around goes with a range"):
+        stp_ops.apply(p, lambda st, at: stp_ops.set_estimate(st, at, of="demand", around=copy.deepcopy(_AROUND)))
+    # a range proposed around the figure in place of the data drops the data and their from
+    stp_ops.apply(p, _propose_around)
+    e = node(stp.load(p), "E:estimate/demand")
+    assert "data" not in e and "from" not in e and e["around"] == _AROUND
+    # data given in place of the range drop around
+    stp_ops.apply(p, lambda st, at: data(st, at))
+    assert "around" not in node(stp.load(p), "E:estimate/demand")
+
+
+def test_the_lint_holds_around_as_the_operations_do():
+    st = fresh()
+    st.header["company"] = {"atom": "atom/meadow"}
+    e = node(st, "E:estimate/demand")
+    e["around"] = copy.deepcopy(_AROUND)
+    e["stance"] = "assumed"
+    assert [f for f in lint(st, beside=False).findings if f.check in ("figure-cited", "company-ref")] == []
+    e["stance"] = "observed"
+    assert [(f.severity, f.field, f.message) for f in lint(st, beside=False).findings if f.check == "figure-cited"] \
+        == [("error", "stance", stp.around_observed("E:estimate/demand"))]
+    e["stance"] = "given"
+    e["from"] = {"source": "till", "where": "2025"}
+    assert stp.around_with_from("E:estimate/demand") in [f.message for f in lint(st, beside=False).errors]
+    del e["from"]
+    del e["around"]["read"]
+    assert [(f.check, f.field) for f in lint(st, beside=False).errors] == [("company-ref", "around.read")]
+    e["around"] = {"ref": "ref:atom/orchard//till", "field": "x", "read": dict(_AROUND["read"])}
+    assert [(f.check, f.field) for f in lint(st, beside=False).errors] == [("company-ref", "around.ref")]
+    e["around"] = {"source": "survey", "where": "table 3"}
+    assert [(f.check, f.field) for f in lint(st, beside=False).errors] == [("figure-cited", "around.value")]
+    for k in ("low", "mid", "high"):
+        del e[k]
+    e["data"] = [205, 230, 244, 251, 260]
+    e["around"]["value"] = 250
+    assert [f.message for f in lint(st, beside=False).errors] == [stp.around_with_data("E:estimate/demand")]
+
+
+def test_a_run_pins_the_figure_a_range_is_around_and_goes_out_of_date_when_it_moves(tmp_path):
+    """C22: the figure is read again on each run: the run pins it as it pins a quantity's company figure, and a
+    figure read again as another value leaves the run out of date."""
+    p = _copy(tmp_path)
+    stp_ops.apply(p, _propose_around)
+    stp_ops.apply(p, lambda st, at: stp_ops.run_stp(st, at))
+    st = stp.load(p)
+    r = node(st, "R:run/2")
+    assert r["read"]["company"] == {"E:estimate/demand": _AROUND["read"]}
+    assert stp.run_stale(st, r) == []
+    assert "R:run/2" not in {f.item for f in lint(st).findings}
+    moved = copy.deepcopy(_AROUND)
+    moved["read"].update(value=260, etag="0000000000000001")
+    stp_ops.apply(p, lambda st, at: _propose_around(st, at, around=moved))
+    st = stp.load(p)
+    assert "the company figure of E:estimate/demand" in stp.run_stale(st, node(st, "R:run/2"))
+    # a current run without the pin is refused by run-pinned, as a quantity's is
+    st = stp.load(p)
+    r = node(st, "R:run/2")
+    r["read"]["model"] = stp.model_digest(st)
+    r["read"]["company"] = {}
+    assert [(f.check, f.field) for f in lint(st).errors] == [("run-pinned", "read.company.E:estimate/demand")]
+
+
+def test_renaming_an_option_leaves_the_run_current_and_anything_else_does_not(tmp_path):
+    """C21: an option's name and short are not part of what a run pins. A run pinned in the legacy form (names
+    counted) is pinned again in the new form by the rename, so the fixture's run stays current; its results are
+    keyed by the option's id and still agree with the trials."""
+    p = _copy(tmp_path)
+    before = stp.load(p)
+    assert stp.run_stale(before, node(before, "R:run/1")) == []
+    stp_ops.apply(p, lambda st, at: stp_ops.update_option(st, at, id="second-batch", name="Bake again at nine",
+                                                          short="Second batch"))
+    st = stp.load(p)
+    r = node(st, "R:run/1")
+    assert r["read"]["model"] == stp.model_digest(st) == stp.model_digest(before)
+    assert r["results"] == node(before, "R:run/1")["results"]
+    rep = lint(st)
+    assert rep.findings == [] and "run-recomputes" not in rep.not_run, [str(f) for f in rep.findings]
+    assert stp.run_stale(st, r) == []
+    stp_ops.apply(p, lambda st, at: stp_ops.update_option(st, at, id="second-batch", short=""))
+    assert stp.run_stale(stp.load(p), node(stp.load(p), "R:run/1")) == []
+    stp_ops.apply(p, lambda st, at: stp_ops.update_option(st, at, id="second-batch", summary="A later shift."))
+    st = stp.load(p)
+    assert stp.run_stale(st, node(st, "R:run/1")) == ["an option, quantity, estimate, link or passmark changed"]
+
+
+def test_a_legacy_pin_still_marks_a_rename_made_outside_the_operations():
+    st = fresh()
+    r = node(st, "R:run/1")
+    assert r["read"]["model"] == stp.model_digest(st, legacy=True) != stp.model_digest(st)
+    node(st, "O:option/second-batch")["name"] = "Renamed by hand"
+    assert stp.run_stale(st, r)                              # the legacy form counted names
+    r["read"]["model"] = stp.model_digest(st)
+    node(st, "O:option/second-batch")["name"] = "Renamed again"
+    assert stp.run_stale(st, r) == []
+
+
+def _options_only(tmp_path: Path) -> Path:
+    (tmp_path / "bakery.girraph").write_bytes(MAP)
+    p = tmp_path / "bakery.stp.cosm"
+    stp_ops.apply(p, lambda st, at: stp_ops.add_option(stp_ops.confirm_map(st, at).st, at, id="as-it-is",
+                                                       name="As it is", summary="Bake as now.", baseline=True,
+                                                       takes="p1"), map_name="bakery.girraph")
+    stp_ops.apply(p, lambda st, at: stp_ops.add_option(st, at, id="second-batch", name="Second batch",
+                                                       summary="A later shift.", takes="p2", leaves="a4, q2"))
+    stp_ops.apply(p, lambda st, at: stp_ops.add_option(st, at, id="bigger-oven", name="Bigger oven",
+                                                       summary="One big bake.", takes="p3", leaves="a6"))
+    return p
+
+
+def test_a_merge_of_options_that_disagree_names_each_issue_and_waits_for_the_winner(tmp_path):
+    """C20: a merge of two options that take different positions on one issue is refused until the caller says
+    which position wins there; the refusal names the issue and both positions, in words and as data."""
+    p = _options_only(tmp_path)
+    before = p.read_bytes()
+    with pytest.raises(stp_ops.MergeRefused) as e:
+        stp_ops.apply(p, lambda st, at: stp_ops.merge_options(st, at, id="bigger-oven", into="second-batch"))
+    assert e.value.disagree == [{"issue": "map#q1", "positions": {"O:option/second-batch": "map#p2",
+                                                                 "O:option/bigger-oven": "map#p3"}}]
+    assert str(e.value) == ("O:option/second-batch and O:option/bigger-oven disagree: on map#q1, O:option/second-batch "
+                            "takes map#p2 and O:option/bigger-oven takes map#p3. Say which position the merged option "
+                            "takes on each (wins, as q1: p2).")
+    assert p.read_bytes() == before
+    for wins, said in (({"q2": "p3"}, "map#q2 is not an issue"), ({"q1": "p1"}, "map#p1 is neither")):
+        with pytest.raises(stp.StpError, match=said):
+            stp_ops.apply(p, lambda st, at: stp_ops.merge_options(st, at, id="bigger-oven", into="second-batch",
+                                                                  wins=wins))
+    with pytest.raises(stp.StpError, match="is the baseline"):
+        stp_ops.apply(p, lambda st, at: stp_ops.merge_options(st, at, id="as-it-is", into="second-batch"))
+    r = stp_ops.apply(p, lambda st, at: stp_ops.merge_options(st, at, id="bigger-oven", into="second-batch",
+                                                              wins="q1: p3"))
+    st = stp.load(p)
+    assert st.item("O:option/bigger-oven") is None and r.change.removed == ["O:option/bigger-oven"]
+    o = node(st, "O:option/second-batch")
+    assert o["takes"] == ["map#p3"] and o["leaves"] == ["map#a4", "map#q2", "map#a6"]
+    assert lint(st).errors == []
+
+
+def test_a_merge_that_agrees_needs_no_winner_and_drops_an_issue_it_now_answers(tmp_path):
+    p = _options_only(tmp_path)
+    stp_ops.apply(p, lambda st, at: stp_ops.update_option(st, at, id="bigger-oven", takes="", leaves="q1, a6"))
+    stp_ops.apply(p, lambda st, at: stp_ops.merge_options(st, at, id="bigger-oven", into="second-batch"))
+    o = node(stp.load(p), "O:option/second-batch")
+    assert o["takes"] == ["map#p2"] and o["leaves"] == ["map#a4", "map#q2", "map#a6"]     # q1 it answers, with p2

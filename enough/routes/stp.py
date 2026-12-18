@@ -45,6 +45,14 @@ def fitted(st: stp.Stp, library: bytes | None) -> dict[str, dict[str, float]]:
     return out
 
 
+class _Disagree(Exception):
+    """A merge refused because the two options disagree on an issue: the merge route answers 409 with `disagree`."""
+
+    def __init__(self, e: stp_ops.MergeRefused):
+        super().__init__(str(e))
+        self.disagree = e.disagree
+
+
 def build_router(ctx: AppContext) -> APIRouter:
     router = APIRouter()
     project_dir = ctx.project_dir
@@ -71,6 +79,8 @@ def build_router(ctx: AppContext) -> APIRouter:
         target = _path(path, write=True)
         try:
             r = await asyncio.to_thread(stp_ops.apply, target, op, map_name=map_name)
+        except stp_ops.MergeRefused as e:
+            raise _Disagree(e) from None
         except stp.StpError as e:
             raise HTTPException(400, str(e)) from None
         ch = r.change
@@ -157,15 +167,18 @@ def build_router(ctx: AppContext) -> APIRouter:
     async def api_stp_estimate(request: Request) -> dict[str, Any]:
         """Give a quantity's range under one option or none (the person's figures are `given`; Accept on a
         proposal sends them again with stance given). Body: {path, of, under?, id?, low, mid, high, percentiles?,
-        floor?, ceiling?, data?, terms?, from?, stance?, by?, question?, says?}. `from`: where data come from,
-        {source, where} or {ref, field}, as a quantity's (an empty one clears it); data cited are `observed`."""
+        floor?, ceiling?, data?, terms?, from?, around?, stance?, by?, question?, says?}. `from`: where data come
+        from, {source, where} or {ref, field}, as a quantity's (an empty one clears it); data cited are `observed`.
+        `around`: the one figure a range is proposed around, {ref, field, read: {value, etag, at}} or {source, where,
+        value} (an empty one clears it); with no stance the range is `assumed`."""
         b = await _body(request)
         path = (b.get("path") or "").strip()
         if not b.get("of"):
             raise HTTPException(400, "missing of: the quantity the range is for")
         kw = {k: b.get(k) for k in ("low", "mid", "high", "percentiles", "floor", "ceiling", "data", "terms",
                                     "stance", "by", "question", "says")}
-        kw.update(of=b["of"], under=b.get("under") or None, id=b.get("id") or None, from_=b.get("from"))
+        kw.update(of=b["of"], under=b.get("under") or None, id=b.get("id") or None, from_=b.get("from"),
+                  around=b.get("around"))
         return await _apply(path, "estimate", lambda st, at: stp_ops.set_estimate(st, at, **kw))
 
     @router.post("/api/stp/link")
@@ -211,6 +224,22 @@ def build_router(ctx: AppContext) -> APIRouter:
                   would_change=b.get("would_change") or b.get("would-change") or [], review=b.get("review"),
                   by=b.get("by"), name=b.get("name"), on=b.get("on") or None)
         return await _apply(path, "record decision", lambda st, at: stp_ops.record_decision(st, at, **kw))
+
+    @router.post("/api/stp/merge")
+    async def api_stp_merge(request: Request) -> dict[str, Any]:
+        """Merge the option `id` into the option `into` (the panel's form is the person's yes). Body: {path, id, into,
+        wins?: {issue: position}}, each written map#<node>. Where the two take different positions on an issue and
+        `wins` does not say which, 409 with detail {message, disagree: [{issue, positions: {option id: position}}]}."""
+        b = await _body(request)
+        path = (b.get("path") or "").strip()
+        if not b.get("id") or not b.get("into"):
+            raise HTTPException(400, "missing id or into: the option merged, and the option it is merged into")
+        kw = dict(id=b["id"], into=b["into"], wins=b.get("wins"))
+        try:
+            return await _apply(path, "merge options", lambda st, at: stp_ops.merge_options(st, at, **kw),
+                                args={"merged": b["id"], "into": b["into"]})
+        except _Disagree as e:
+            raise HTTPException(409, {"message": str(e), "disagree": e.disagree}) from None
 
     @router.delete("/api/stp/item")
     async def api_stp_remove(path: str = Query(...), id: str = Query(...)) -> dict[str, Any]:

@@ -4,7 +4,8 @@ lock per path), the same door the panel's routes (`enough/routes/stp.py`) use.
 
 `read_stp` reads a problem short, by stage, or one item whole; `add_option` (which makes the file and records the
 person's confirmation of the map when it does not exist yet), `update_option`, `set_quantity`, `set_estimate`,
-`link_quantities`, `set_passmark`, `run_stp`, `record_decision`, `settle_decision` and `remove_stp_item` change it.
+`link_quantities`, `set_passmark`, `run_stp`, `record_decision`, `settle_decision` and `remove_stp_item` change it
+(`remove_stp_item` with `into` merges an option into another, 2026-12-18, so the tools stay eleven).
 Settling a decision and removing an item ask for the person's yes, as `remove_node` does. `write_file` on a
 `.stp.cosm` or a `.SIPmath` is refused (`WRITE_REFUSAL`, in `tools.run_write_file`).
 
@@ -33,14 +34,14 @@ NATIVE_PARAMS: dict[str, str] = {
     "read_stp": "path stage item",
     "add_option": "path id name short summary baseline takes leaves sets says map confirmed by",
     "set_quantity": "path id name symbol unit value formula source where outcome answers stance says",
-    "set_estimate": "path id of under low mid high percentiles floor ceiling data terms source where stance by "
-                    "question says",
+    "set_estimate": "path id of under low mid high percentiles floor ceiling data terms source where around stance "
+                    "by question says",
     "link_quantities": "path id between strength moves says",
     "set_passmark": "path id name of test",
     "run_stp": "path trials",
     "record_decision": "path chose over because run would_change review by name on",
     "settle_decision": "path id by at confirmed",
-    "remove_stp_item": "path id confirmed",
+    "remove_stp_item": "path id into wins confirmed",
 }
 
 #: The tools' own guide, for the prompt block lane PM writes (this lane does not edit `enough/prompt.py`). Every
@@ -78,7 +79,8 @@ for them. Made earlier: on, YYYY-MM-DD or YYYY-MM.
 <because>It pays for itself 66% of the time and can stop after a month.</because></tool>
 - settle_decision: only on the person's own yes; the option it chose becomes the solution (at, if earlier).
 <tool name="settle_decision"><path>plans/bakery.stp.cosm</path><confirmed>yes</confirmed></tool>
-- remove_stp_item: only on the person's own yes; ids and streams are never reused.
+- remove_stp_item: only on the person's own yes; ids and streams are never reused; into merges it \
+(wins q2: p3).
 <tool name="remove_stp_item"><path>plans/bakery.stp.cosm</path><id>E:link/oven-price-and-power</id>\
 <confirmed>yes</confirmed></tool>
 """
@@ -341,7 +343,18 @@ def run_set_estimate(project_dir: Path, call: Any) -> Any:
         return _result("set_estimate", call.path or "", False, "error: missing <of>: the quantity the range is for.")
     kw = {k: _get(call, k) for k in ("low", "mid", "high", "percentiles", "floor", "ceiling", "data", "terms",
                                      "stance", "by", "question", "says")}
-    kw.update(of=of, under=_get(call, "under") or None, id=_get(call, "id") or None, from_=_cited(call))
+    frm, around = _cited(call), _get(call, "around")
+    if around is not None:             # <around> is the cited figure's value; source and where cite it, not data
+        frm, near = None, ({"source": _get(call, "source"), "where": _get(call, "where"), "value": around}
+                           if around else "")
+        if isinstance(near, dict):
+            try:
+                near["value"] = stp_ops.number(around, "around")
+            except stp.StpError as e:
+                return _result("set_estimate", call.path or "", False, f"error: {e}")
+    else:
+        near = None
+    kw.update(of=of, under=_get(call, "under") or None, id=_get(call, "id") or None, from_=frm, around=near)
     return _write("set_estimate", project_dir, call, lambda st, at: stp_ops.set_estimate(st, at, **kw))
 
 
@@ -400,8 +413,15 @@ def run_remove_stp_item(project_dir: Path, call: Any) -> Any:
     iid = _get(call, "id")
     if not iid:
         return _result("remove_stp_item", call.path or "", False, "error: missing <id>")
+    into = _get(call, "into")
     if not _yes(_get(call, "confirmed")):
-        return _result("remove_stp_item", call.path or "", False, ASK_YES.format(what="Removing an item"))
+        return _result("remove_stp_item", call.path or "", False,
+                       ASK_YES.format(what="Merging an option" if into else "Removing an item"))
+    if into:
+        wins = _get(call, "wins")
+        return _write("remove_stp_item", project_dir, call,
+                      lambda st, at: stp_ops.merge_options(st, at, id=iid, into=into, wins=wins),
+                      extra=lambda r: " (its id is not reused)")
     return _write("remove_stp_item", project_dir, call, lambda st, at: stp_ops.remove_item(st, at, id=iid),
                   extra=lambda r: " (its id is not reused)")
 
