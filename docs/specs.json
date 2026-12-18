@@ -1,6 +1,6 @@
 {
   "source": "cosmoes-site",
-  "commit": "51e29ae",
+  "commit": "15e876e",
   "dirty": false,
   "synced": "2026-12-18",
   "client": {
@@ -23,7 +23,7 @@
       "reference": true,
       "path": "docs/MACROCOSM_OES.md",
       "source": "specs/macrocosm-oes.md",
-      "sha256": "c7399e5f39dd7f664b4c648270d3c5eec56363163dc0b0855c7b62a7e678878c"
+      "sha256": "61e869cdcc8abf75179f718b001d899ee65fffa3bbb875e80e4981895946543e"
     },
     {
       "slug": "thym",

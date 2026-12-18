@@ -5904,13 +5904,18 @@ person decides.
 **Its volume.** One file, `<slug>.stp.cosm` (`volume.single-file: true`), its items under `nodes:`. Two files sit
 beside it, and neither is a volume of this format:
 
-- the **map**, `<slug>.girraph`: the problem mapped as issues, positions, arguments for and against, and notes, each
-  node with an id of its own (`q1`, `p2`, `a4`). The map is written in Girraph's own format, and nothing in this
-  format changes it. A field that names a node of the map writes `map#<node id>` (`map#p2`): a value checked against
+- the **map**, `<slug>.girraph`: the problem mapped as a girraph, each node with an id of its own (`q1`, `p2`, `a4`).
+  Nothing in this format changes it. A field that names a node of the map writes `map#<node id>` (`map#p2`): a value checked against
   the map, never a reference to an item;
 - the **library**, `<slug>.SIPmath`: the estimates as the SIPmath standard stores them, so that any reader of that
   standard makes the same trials (section 18.9.3). The library is derived from the file and made again from it. The
   file is the source; the library is not.
+
+<!-- term: girraph -->
+A **girraph**, spoken *graph*, is a plain-text map of a question in dispute: its issues, the positions taken on them,
+the arguments for and against, and notes, one node to a line, each with an id of its own that is never reused. It is
+written in Girraph's own line format, which begins `%girraph 0.1` and which these texts do not specify. An STP points at
+its girraph from the header's `map` and does not contain it.
 
 A file read and written back with nothing changed is the same bytes. An item that changed is written again whole, and
 every other item, comment and blank line stays as it was.
@@ -5994,6 +5999,8 @@ section 18.4.3):
 
 The person gives the numbers. A readvisor (enough's probability-manager) may propose a range; its proposal is written
 `stance: assumed`, with `given.by` naming it, and stays assumed until the person accepts it, when it becomes `given`.
+A range proposed around one figure names that figure in `around`, and `from` keeps its one meaning: the data an
+estimate is fitted from, which make it `observed`.
 
 | Kind | Module | What it is | Required |
 |---|---|---|---|
@@ -6046,6 +6053,7 @@ estimated under that option and nowhere else.
 | `floor`, `ceiling` | natural bounds, outside the three figures (a count cannot go below 0) |
 | `data`, `terms` | the data form: at least three observations, and the metalog's terms, a whole number from 2 to 16, 5 when absent |
 | `from` | with data only: where the observations come from, written as a quantity's `from` is, `{source, where}` (a published source) or `{ref, field}` (a company's); it is what makes an `observed` estimate cited |
+| `around` | with a range only: the one figure the range is proposed around, cited as a quantity's figure is, `{ref, field, read}` (a company's, `read` being `{value, etag, at}`) or `{source, where, value}` (a published one). Never with `data` or `from`. The range stays `assumed` until the person accepts it, then `given`; it is never `observed` |
 | `given` | `{by, on}`: who gave or proposed the figures, and on what day; `by` is `the person` when no name is given |
 | `question` | *ref* the `D:question` it answers, when it was asked |
 
@@ -6081,7 +6089,7 @@ always nothing for "as it is", and a chance of passing it would say nothing.
 | `trials` | how many trials, a whole number from 1 (the library's `trials`) |
 | `same-trials` | `true`: every option was run on the same trials, so trial 37 is the same future for each |
 | `engine` | what made it (`enough.stp 1`) |
-| `read` | what it pinned: `model`, the sha256 of the file's options, quantities, estimates, links and passmarks; `map` and `library`, each `{path, sha256}`; `company`, each company figure's `{value, etag, at}` by quantity; `streams`, each estimate's stream |
+| `read` | what it pinned: `model`, the sha256 of the file's options, quantities, estimates, links and passmarks, an option's `name` and `short` left out; `map` and `library`, each `{path, sha256}`; `company`, each company figure's `{value, etag, at}`, by the quantity that cites it or the estimate whose range is around it; `streams`, each estimate's stream |
 | `assumed` | *refs* the assumed estimates it used |
 | `results` | one per option: `{option, chances, ranges, moved-by}` (section 18.9.4) |
 | `worth-asking` | `{method, passmarks}`: for each passmark two or more options are scored on, the estimates worth asking about next, `{estimate, share}`, at most three, largest first (section 18.9.4) |
@@ -6190,15 +6198,18 @@ its estimates are given, a quantity that run would read under it has no value, a
 an error; a new run is refused until the estimates are given.
 
 **What a run pins.** `read.model` is the sha256 of the file's options, quantities, estimates, links and passmarks, in
-file order, written as JSON with its keys sorted, no spaces, and every character as itself. With it, a change to any of
-them is one comparison. The run also pins the map's and the library's sha256, each company figure's value and etag, and
+file order, each option without its `name` and `short`, written as JSON with its keys sorted, no spaces, and every
+character as itself. With it, a change to any of them is one comparison. The run also pins the map's and the library's sha256, each company figure's value and etag, and
 each estimate's stream, so that a stream reused after its estimate was deleted is caught. Only a current run is held to
 the company figures: a run made before a figure was cited is out of date, not unpinned.
 
-**A run goes out of date** when the model's digest differs from `read.model`; when a company figure's value or etag
-differs from the one pinned; or, when they are at hand, when the map's or the library's bytes differ from the sha256
-pinned. Nothing else makes it stale: a library made again that agrees with the one pinned is kept as it is
-(section 18.9.3), so its sha256 still holds. An out-of-date run is a warning (`run-current`), not a refusal, and so is a
+**A run goes out of date** when the model's digest differs from `read.model`; when a company figure's value or etag,
+a quantity's or the one an estimate's range is around, differs from the one pinned; or, when they are at hand, when
+the map's or the library's bytes differ from the sha256 pinned. Nothing else makes it stale: an option renamed, its
+`name` or `short` changed and nothing more, leaves the run current, and a library made again that agrees with the one pinned is kept as it is
+(section 18.9.3), so its sha256 still holds. A run pinned in the earlier form of `read.model`, which counted every field of an option,
+is still accepted, and is current while the file gives that same digest in that form; enough's tools pin such a run
+again in the present form before they rename an option. An out-of-date run is a warning (`run-current`), not a refusal, and so is a
 decision resting on one (`decision-current`). The figures of a current run must recompute from the file and the
 library to the same figures (`run-recomputes`): the same file and library give the same run on any machine.
 
@@ -6227,9 +6238,11 @@ Before that a problem has a decision and no solution. When more than one decisio
 In Comprise a problem is linked to one company: the header's `company` names its atom and Holotype, and the file is
 kept beside the Holotype, not inside it. A quantity cites the company's figure by reference, `from: {ref:
 'ref:atom/<slug>//<id>', field}`, naming an item of that company, and Comprise reads it live: it resolves the reference
-through its own lookup and writes what it returned as `read: {value, etag, at}`. A run pins each value and etag it used,
-so a figure that changes makes the run out of date. The checks hold the reference's form and its company here, an
-estimate's as a quantity's; only Comprise resolves it. A figure Comprise's lookup cannot resolve is not cited: the person gives it, as theirs. A
+through its own lookup and writes what it returned as `read: {value, etag, at}`. A range proposed around one of the
+company's figures cites it in `around` the same way, the `read` inside it, and Comprise reads it live as it reads a quantity's.
+A run pins each company figure's value and etag, so a figure that changes makes the run out of date. The checks hold the reference's form and its company here, an
+estimate's as a quantity's; only Comprise resolves it. Who may read a cited company figure is Comprise's to say, the figure a range is proposed
+around as much as a quantity's. A figure Comprise's lookup cannot resolve is not cited: the person gives it, as theirs. A
 decision may be offered to the company's steward as a decision proposal, and the steward's acceptance settles it. The
 company's admins can open the problem.
 
@@ -6254,8 +6267,8 @@ check foresaw is reported as `load`, never a crash.
 | `no-cycle` | error | a quantity that depends on itself under an option, the chain named |
 | `derived-shown` | error | a quantity marked `derived` with no formula and no option's `sets` to show how |
 | `count-unrounded` | warning | a `count` whose formula rounds: the file keeps the fraction |
-| `figure-cited` | error | a quantity's or an estimate's `from` that is neither `{ref, field}` nor `{source, where}`; a published figure without its `value`. A warning: an estimate marked `observed` that is a range, or that is data with no `from` ("mark it given, or cite the data it is fitted from") |
-| `company-ref` | error | a quantity's or an estimate's reference not written `ref:atom/<slug>//<id>`; one when the header names no company, or another company; a quantity's company figure without `read: {value, etag, at}` |
+| `figure-cited` | error | a quantity's or an estimate's `from` that is neither `{ref, field}` nor `{source, where}`; a published figure without its `value`; an `around` in neither form, with `data` or a `from`, or on an estimate marked `observed`. A warning: an estimate marked `observed` that is a range, or that is data with no `from` ("mark it given, or cite the data it is fitted from") |
+| `company-ref` | error | a quantity's or an estimate's reference, in a `from` or an `around`, not written `ref:atom/<slug>//<id>`; one when the header names no company, or another company; a quantity's company figure, or a company `around`, without `read: {value, etag, at}` |
 | `option-baseline` | error | options with no baseline, or with two |
 | `option-takes` | error | a `takes` that is not a position of the map, or two positions on one issue; a `leaves` that is not an issue or an objection; an `answers` that is not an issue; any of them not written `map#<node id>`; a map that cannot be read |
 | `map-confirmed` | error | options in a file whose map is not confirmed |
@@ -6267,7 +6280,7 @@ check foresaw is reported as `load`, never a crash.
 | `link-shape` | error | a link not between two different estimates; a strength out of its list or range; links that cannot all hold together, the weakest named |
 | `passmark-of` | error | a passmark of what is not a quantity; a test that is not one condition, or that does not read its quantity's symbol |
 | `passmark-baseline` | error | a run that scores a passmark for the baseline when the baseline fixes its measure; a current run that leaves a passmark unscored for an option |
-| `run-pinned` | error | a run without the model's sha256, the map's and the library's path and sha256, or the streams; a current run without each company figure's value and etag |
+| `run-pinned` | error | a run without the model's sha256, the map's and the library's path and sha256, or the streams; a current run without each company figure's value and etag, a quantity's and each `around`'s |
 | `run-same-trials` | error | a run that does not say `same-trials: true`; a `trials` that is not a whole number from 1; two results for one option; and, in a current run, no result for one |
 | `run-current` | warning | a run out of date, with what changed (section 18.9.4); a library that differs from what would be written only within 2e-11 is not a change (section 18.9.3) |
 | `run-recomputes` | error | a current run whose figures do not recompute from the file and the library (at most five named per run), or that cannot be recomputed, with why |
@@ -6451,7 +6464,8 @@ Demand moves every result that varies more than anything else does. The run's `w
 either passmark: in every tenth of every estimate's draws the bigger oven passes at least as often as any other
 option, so knowing more would not change which option leads. The baker chose the second batch over the oven that was likelier to pass both
 passmarks, and said why; every figure the `because` writes in digits (81%, 91%, 8 in 10, 66%) is one the run shows.
-The decision is settled, so the header's `solution` is the second batch and its `stage` reads `solved`. Its
+The run was made before an option's name stopped counting, so its `read.model` is in the earlier form, which
+section 18.9.4 still accepts. The decision is settled, so the header's `solution` is the second batch and its `stage` reads `solved`. Its
 `would-change` says what to find out first: what a later shift really pays, and how many people leave without bread.
 
 ---
@@ -6753,18 +6767,19 @@ disagreed and one was corrected, the entry says which.
 6. **The conformance corpus** (section 20.3) carries a fabulaw and its rulebook.
 7. **Solution To Problem** (sections 18.1 and 18.9, new; sections 5.2, 5.4, 6.1, 7.2, 8.2, 8.3, 11.2, 13.6, 14.5, 16,
    18.8 and 20.3; new terms). A sixth built-in, `stp/1`, `<slug>.stp.cosm`: one problem carried from its map (a
-   `.girraph` beside it, unchanged) through its options, estimates and a run to a decision, and to its solution, the
+   girraph beside it, unchanged) through its options, estimates and a run to a decision, and to its solution, the
    option a settled decision chose. Modules O (`option`), E (`quantity`, `estimate`, `link`, `passmark`), R (`run`)
    and S (`decision`, the shape of the fabula's `N:decision` with `run`, `would-change`, `review` and `settled`), with
    the core's D. A closed list of four stances, `observed`, `given`, `assumed` and `derived`. Every option is run on the
    same trials; a run pins the model's, the map's and the library's sha256 and each company figure's value and etag,
-   and is out of date when any of them moves. The estimates are kept in a library beside the file in the SIPmath 3.x
+   and is out of date when any of them moves; renaming an option is not a move. The estimates are kept in a library beside the file in the SIPmath 3.x
    Standard's 3.0 shape; 3.0 and 3.1 are read, and `Metalog_2_0` and `Lookup_Table` are refused by name. Thirty-three
    checks of its own. The baseline option is "as it is", and an option may carry a `short` name. A run records the
    estimates worth asking about next, by the method `tenths 1`; an option added after a run is let in as "Not run yet",
    and a new run waits for its estimates. Figures in a decision's `because` are checked where they are written in
    digits, and a decision's day and its settling's may be given, never after today; a settled decision is not settled
-   again. An estimate fitted from data cites them in `from`. A library's computed figures are written to 12
+   again. An estimate fitted from data cites them in `from`; a range proposed around one figure
+   cites it in `around`, which a run pins as it pins a quantity's company figure. A library's computed figures are written to 12
    significant digits of themselves, and a library made again that agrees within 2e-11 is kept byte for byte, so a
    run does not go out of date between systems. Yes-or-no events and short tables are left to a later minor edition. In Comprise a problem is linked to one
    company, cites its figures by reference and reads them live, and a steward's acceptance of the decision proposal
