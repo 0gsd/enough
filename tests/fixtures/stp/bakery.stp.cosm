@@ -6,7 +6,7 @@ macrocosm: 0.9.3
 id: stp/bakery
 name: Selling out of bread by ten
 summary: What the bakery should do about the people who come after ten and find no bread, weighed over 2027.
-map: {path: bakery.girraph, issue: q1, confirmed: {at: '2026-12-17T18:00:00Z', by: the baker, sha256: 6f4aa6f88846298b428c89b565fb145cd8bcb493943213f788308bdc430630c1}}
+map: {path: bakery.girraph, issue: q1, confirmed: {at: '2026-12-17T18:00:00Z', by: the baker, sha256: 8d198e9b66a239511dfa35796991d792c7695ee9845e0c614374d32577183175}}
 library: {path: bakery.SIPmath, entity: 1, trials: 1000}
 horizon: {from: 2027-01, months: 12}
 stage: solved
@@ -16,9 +16,9 @@ solution: O:option/second-batch
 nodes:
 
 # ---- O · options: ways through the map
-- id: O:option/change-nothing
+- id: O:option/as-it-is
   type: option
-  name: Change nothing
+  name: As it is
   summary: Bake what the one oven bakes now, before six.
   baseline: true
   takes: [map#p1]
@@ -94,7 +94,7 @@ nodes:
   name: What the option costs in the year
   unit: USD
   stance: derived
-  says: Each option sets it; changing nothing sets it to zero.
+  says: Each option sets it; as it is, it is zero.
 - id: E:quantity/sold
   type: quantity
   symbol: sold
@@ -113,7 +113,7 @@ nodes:
 - id: E:quantity/gain
   type: quantity
   symbol: gain
-  name: Gain over changing nothing, in the year
+  name: Gain over the bakery as it is, in the year
   unit: USD
   stance: derived
   outcome: true
@@ -156,8 +156,8 @@ nodes:
   same-trials: true
   engine: enough.stp 1
   read:
-    model: 0670cc1b1cce0265028bc91225180adbefd0971476162a48d10d5a247b252196
-    map: {path: bakery.girraph, sha256: 6f4aa6f88846298b428c89b565fb145cd8bcb493943213f788308bdc430630c1}
+    model: 936e61bcb8ee9675a0ec416fd58e8f778d97dd8e873ec919e1870e8d555cf2f4
+    map: {path: bakery.girraph, sha256: 8d198e9b66a239511dfa35796991d792c7695ee9845e0c614374d32577183175}
     library: {path: bakery.SIPmath, sha256: 28aba1404dbf2ef3dcb827b231f2b8af9f99c46a458b460d01bad5565d24ac30}
     company: {}
     streams:
@@ -169,7 +169,7 @@ nodes:
       E:estimate/oven-power: 6
   assumed: [E:estimate/wages]
   results:
-  - option: O:option/change-nothing
+  - option: O:option/as-it-is
     chances: {E:passmark/few-away: 0.269}
     ranges:
       E:quantity/turned-away: {p10: 0.0, p50: 52.6323, p90: 133.693, mean: 62.8004}
@@ -201,7 +201,7 @@ nodes:
   type: decision
   name: Bake a second batch
   chose: O:option/second-batch
-  over: [O:option/change-nothing, O:option/bigger-oven]
+  over: [O:option/as-it-is, O:option/bigger-oven]
   because: >-
     The bigger oven is likelier to pass both marks (81% and 91%), but it is a large sum to find now. A second batch
     keeps the people turned away to twenty or fewer about 8 in 10 days and pays for itself 66% of the time, and it

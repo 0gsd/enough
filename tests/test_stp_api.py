@@ -113,7 +113,7 @@ def test_the_bakery_from_a_confirmed_map_to_solved_through_the_routes_alone(tmp_
     project = make(tmp_path / "q", whole=False)
     app = create_app(project, "http://127.0.0.1:1/v1", supervise=False)
     with TestClient(app) as c:
-        r = c.post("/api/stp/option", json={"path": REL, "name": "Change nothing", "summary": "As now.",
+        r = c.post("/api/stp/option", json={"path": REL, "name": "As it is", "summary": "As now.",
                                             "baseline": True})
         assert r.status_code == 400 and "no problem file yet" in r.json()["detail"]
         r = c.post("/api/stp/map", json={"path": REL, "by": "the baker"})

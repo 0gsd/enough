@@ -204,9 +204,9 @@ def test_the_reader_refuses_in_a_sentence(text, said):
 
 def test_the_helpers():
     st = fresh()
-    assert [o["id"] for o in stp.options(st)] == ["O:option/change-nothing", "O:option/second-batch",
+    assert [o["id"] for o in stp.options(st)] == ["O:option/as-it-is", "O:option/second-batch",
                                                   "O:option/bigger-oven"]
-    assert stp.baseline(st)["id"] == "O:option/change-nothing"
+    assert stp.baseline(st)["id"] == "O:option/as-it-is"
     order = stp.order(st, "O:option/bigger-oven")
     assert order.index("E:quantity/sold") > order.index("E:quantity/demand")
     assert order.index("E:quantity/gain") > max(order.index("E:quantity/sold"), order.index("E:quantity/cost"))
@@ -214,7 +214,7 @@ def test_the_helpers():
     assert {q: e["id"] for q, e in stp.estimates_for(st, "O:option/second-batch").items()} == {
         "E:quantity/demand": "E:estimate/demand", "E:quantity/extra": "E:estimate/extra-second",
         "E:quantity/wages": "E:estimate/wages"}
-    assert list(stp.estimates_for(st, "O:option/change-nothing")) == ["E:quantity/demand"]
+    assert list(stp.estimates_for(st, "O:option/as-it-is")) == ["E:quantity/demand"]
     assert stp.streams(st) == {"E:estimate/demand": 1, "E:estimate/extra-second": 2, "E:estimate/extra-oven": 3,
                                "E:estimate/wages": 4, "E:estimate/oven-price": 5, "E:estimate/oven-power": 6}
     assert stp.next_stream(st) == 7
@@ -325,7 +325,7 @@ BROKEN = {
                          _set("E:quantity/price#read", {"value": 4.5, "etag": "0123", "at": "2026-12-17"}),
                          _set("E:quantity/price#value", _DEL)),
     # options and the map
-    "option-baseline": _set("O:option/change-nothing#baseline", _DEL),
+    "option-baseline": _set("O:option/as-it-is#baseline", _DEL),
     "option-takes": _set("O:option/second-batch#takes", ["map#p2", "map#p3"]),
     "map-confirmed": _set("#map.confirmed", _DEL),
     # estimates, streams and links
@@ -431,5 +431,5 @@ def test_one_source_asks_for_a_value_only_where_a_run_reads_it():
     assert "one-source" not in lint(st, beside=False).checks()
     node(st, "E:quantity/gain")["formula"] = "gain = (sold - min(demand, capacity)) * price * margin * 360 - cost - unused"
     found = [f.message for f in lint(st, beside=False).findings if f.check == "one-source"]
-    assert "Under O:option/change-nothing, nothing gives E:quantity/unused a value: give it a value, a formula in " \
+    assert "Under O:option/as-it-is, nothing gives E:quantity/unused a value: give it a value, a formula in " \
            "arithmetic, a cited figure or an estimate." in found

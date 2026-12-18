@@ -282,7 +282,7 @@ def test_the_worked_problem_recomputes_for_one_trial():
     assert env["saved"] == pytest.approx(1020 * 0.05 * 0.6 * 49 * 6)       # 8,996.4
     assert env["net"] == pytest.approx(8996.4 - 26928)                    # -17,931.6
     assert [F.evaluate(tests[t], env) for t in ("E:target/pays-back", "E:target/few-leave")] == [False, True]
-    base = F.settle([sets["O:option/change-nothing"], *derived], {**fixed, "feed_churn": 0.05})
+    base = F.settle([sets["O:option/as-it-is"], *derived], {**fixed, "feed_churn": 0.05})
     assert (base["leavers"], base["net"]) == (pytest.approx(51.0), 0)
     assert [F.evaluate(tests[t], base) for t in ("E:target/pays-back", "E:target/few-leave")] == [True, False]
 

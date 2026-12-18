@@ -996,7 +996,7 @@ def options(st: Stp) -> list[dict]:
 
 
 def baseline(st: Stp) -> dict | None:
-    """The option that changes nothing (`baseline: true`), or None."""
+    """The baseline, "as it is": the option that keeps things as they are (`baseline: true`), or None."""
     return next((o for o in options(st) if o.get("baseline") is True), None)
 
 
@@ -1206,7 +1206,7 @@ def _passmark_symbol(st: Stp, p: dict) -> str | None:
 
 def fixed_under_baseline(st: Stp) -> set[str]:
     """The passmarks the baseline is not scored against: their measure comes out the same under the baseline with every
-    estimate at its low figure as at its high figure (a gain over changing nothing is always nothing for it)."""
+    estimate at its low figure as at its high figure (a gain over "as it is" is always nothing for it)."""
     base = baseline(st)
     if base is None:
         return set()
@@ -1797,8 +1797,8 @@ class _Lint:
     def options_and_map(self) -> None:
         bases = [o["id"] for o in self.opts if o.get("baseline") is True]
         if self.opts and not bases:
-            self.add("option-baseline", "", "nodes", "The options need one that changes nothing, marked baseline: "
-                                                     "true.")
+            self.add("option-baseline", "", "nodes", 'The options need "as it is", the one that keeps things as they '
+                                                     'are, marked baseline: true.')
         for extra in bases[1:]:
             self.add("option-baseline", extra, "baseline", f"Only one option may be the baseline; {bases[0]} and "
                                                            f"{extra} both say so.")

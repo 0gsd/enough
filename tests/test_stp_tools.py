@@ -24,7 +24,7 @@ NAMES = ("read_stp", "add_option", "update_option", "set_quantity", "set_estimat
 #: careful agent keeps: the baseline first, quantities before the options' sets name them, a derived quantity marked
 #: derived once an option sets it.
 BAKERY: list[tuple[str, dict[str, str]]] = [
-    ("add_option", dict(confirmed="yes", by="the baker", id="change-nothing", name="Change nothing",
+    ("add_option", dict(confirmed="yes", by="the baker", id="as-it-is", name="As it is",
                         summary="Bake what the one oven bakes now, before six.", baseline="yes", takes="p1",
                         leaves="a2")),
     ("add_option", dict(id="second-batch", name="Bake a second batch at nine",
@@ -44,15 +44,15 @@ BAKERY: list[tuple[str, dict[str, str]]] = [
     ("set_quantity", dict(symbol="oven_price", name="Price of the bigger oven", unit="USD")),
     ("set_quantity", dict(symbol="oven_power", name="Extra power the bigger oven uses in a year", unit="USD")),
     ("set_quantity", dict(symbol="cost", name="What the option costs in the year", unit="USD",
-                          says="Each option sets it; changing nothing sets it to zero.")),
+                          says="Each option sets it; as it is, it is zero.")),
     ("set_quantity", dict(symbol="sold", name="Loaves sold in a day", unit="count",
                           formula="sold = min(demand, capacity + extra)")),
     ("set_quantity", dict(symbol="turned_away", name="People turned away without bread in a day", unit="count",
                           outcome="yes", formula="turned_away = demand - sold")),
-    ("set_quantity", dict(symbol="gain", name="Gain over changing nothing, in the year", unit="USD", outcome="yes",
+    ("set_quantity", dict(symbol="gain", name="Gain over the bakery as it is, in the year", unit="USD", outcome="yes",
                           says="The bakery opens 360 days a year.",
                           formula="gain = (sold - min(demand, capacity)) * price * margin * 360 - cost")),
-    ("update_option", dict(id="change-nothing", sets="extra = 0; cost = 0")),
+    ("update_option", dict(id="as-it-is", sets="extra = 0; cost = 0")),
     ("update_option", dict(id="second-batch", sets="cost = wages")),
     ("update_option", dict(id="bigger-oven", sets="cost = oven_price / 8 + oven_power")),
     ("set_quantity", dict(id="cost", stance="derived")),
@@ -160,7 +160,7 @@ def test_read_stp_short_by_stage_and_one_item(tmp_path: Path):
     assert r.ok and r.body.startswith(f"{REL}: Selling out of bread by ten — stage solved, solution "
                                       f"O:option/second-batch")
     assert "confirmed 2026-12-17T18:00:00Z by the baker" in r.body
-    assert "O:option/change-nothing [baseline]  Change nothing" in r.body
+    assert "O:option/as-it-is [baseline]  As it is" in r.body
     assert "E:estimate/wages  of E:quantity/wages under O:option/second-batch: 14000 / 18000 / 24000 (10/50/90), " \
            "floor 0 — assumed by probability-manager, stream 4" in r.body
     assert "lint: 0 errors, 0 warnings" in r.body
@@ -204,7 +204,7 @@ def test_the_bakery_from_a_confirmed_map_to_solved_through_the_tools_alone(tmp_p
     assert json.loads((p / "plans/bakery.SIPmath").read_text())["sips"] == \
         json.loads((FIX / "bakery.SIPmath").read_text())["sips"]
     d = st.item("S:decision/1")
-    assert d["over"] == ["O:option/change-nothing", "O:option/bigger-oven"] and d["run"] == "R:run/1"
+    assert d["over"] == ["O:option/as-it-is", "O:option/bigger-oven"] and d["run"] == "R:run/1"
     assert [w["quantity"] for w in d["would-change"]] == ["E:quantity/wages", "E:quantity/demand"]
     assert d["settled"] == {"by": "the baker", "at": "2026-12-17T18:30:00Z"}
     # Worth asking next: read from the trials, its method named in the record.
@@ -224,16 +224,16 @@ def test_the_bakery_from_a_confirmed_map_to_solved_through_the_tools_alone(tmp_p
 
 def test_options_open_only_with_the_persons_yes_on_the_map(tmp_path: Path):
     p = make(tmp_path, whole=False)
-    r = tool(p, "add_option", name="Change nothing", summary="As now.", baseline="yes")
+    r = tool(p, "add_option", name="As it is", summary="As now.", baseline="yes")
     assert not r.ok and "confirmed the map" in r.body and not (p / REL).exists()
-    # The first option is the one that changes nothing: the lint's own sentence refuses another, and nothing is made.
+    # The first option is "as it is", the baseline: the lint's own sentence refuses another, and nothing is made.
     r = tool(p, "add_option", confirmed="yes", name="Buy a bigger oven", summary="One bake.")
-    assert not r.ok and "The options need one that changes nothing, marked baseline: true." in r.body
+    assert not r.ok and 'The options need "as it is", the one that keeps things as they are, marked baseline: true.' in r.body
     assert not (p / REL).exists()
     # A position not on the map is refused by the map's own check.
-    r = tool(p, "add_option", confirmed="yes", name="Change nothing", summary="As now.", baseline="yes", takes="p9")
+    r = tool(p, "add_option", confirmed="yes", name="As it is", summary="As now.", baseline="yes", takes="p9")
     assert not r.ok and "map#p9, which is not a position of the map" in r.body
-    r = tool(p, "add_option", confirmed="yes", name="Change nothing", summary="As now.", baseline="yes", takes="p1")
+    r = tool(p, "add_option", confirmed="yes", name="As it is", summary="As now.", baseline="yes", takes="p1")
     assert r.ok, r.body
     assert stp.load(p / REL).header["map"]["confirmed"]["by"] == "the person"
     r = tool(p, "add_option", name="Both at once", summary="Two positions.", takes="p2, p3")
@@ -373,7 +373,7 @@ def test_a_run_needs_a_passmark_and_values_for_what_it_reads(tmp_path: Path):
     assert not r.ok and "no passmark cannot be run" in r.body
     carry(p, BAKERY[3:19] + BAKERY[26:28])        # quantities, sets and passmarks, but no estimate yet
     r = tool(p, "run_stp")
-    assert not r.ok and "It cannot be run yet: Under O:option/change-nothing, nothing gives E:quantity/demand a " \
+    assert not r.ok and "It cannot be run yet: Under O:option/as-it-is, nothing gives E:quantity/demand a " \
                         "value" in r.body
 
 
@@ -422,8 +422,8 @@ def test_what_the_reader_does_not_understand_is_kept_and_named(tmp_path: Path):
     p = make(tmp_path)
     text = (p / REL).read_text(encoding="utf-8").replace("  baseline: true\n", "  baseline: true\n  colour: grey\n")
     (p / REL).write_text(text, encoding="utf-8")
-    r = tool(p, "update_option", id="change-nothing", says="It costs nothing to keep.")
-    assert r.ok and "O:option/change-nothing has colour, which stp/1 does not read: kept as it is." in r.body
+    r = tool(p, "update_option", id="as-it-is", says="It costs nothing to keep.")
+    assert r.ok and "O:option/as-it-is has colour, which stp/1 does not read: kept as it is." in r.body
     assert "  colour: grey\n" in (p / REL).read_text(encoding="utf-8")
 
 

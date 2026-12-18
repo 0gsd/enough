@@ -131,7 +131,7 @@ closed-lists:
 references:
   forms:
     - {form: bare, example: 'E:quantity/leavers', names: an item of the same volume}
-    - {form: typed-link, example: '{rel: see, to: O:option/change-nothing}', names: its to; rel from links.rels}
+    - {form: typed-link, example: '{rel: see, to: O:option/as-it-is}', names: its to; rel from links.rels}
     - {form: open-question, example: '{pending: "<question>"}', names: an answer still owed}
   unresolved: error
   map: 'map#<node id> in takes, leaves and answers: checked against the map by option-takes, not a reference'
@@ -144,7 +144,8 @@ modules:
     kinds:
       # takes: positions of the map (map#p2), one at most per issue; leaves: the issues it does not answer or the
       # objections it leaves standing; sets: a formula that sets declared quantities under this option; baseline:
-      # true on the one option that changes nothing, which every file with options holds and none may drop.
+      # true on "as it is", the one option that keeps things as they are, which every file with options holds and
+      # none may drop.
       option: {refs: [], checked: [baseline, takes, leaves, sets, stance],
                required: [id, type, name, summary]}
   E:

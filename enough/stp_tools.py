@@ -50,8 +50,9 @@ estimates). Never write either file whole. The person gives the numbers; a figur
 - read_stp: the problem short, one stage (map, options, estimates, run, decision, solved), or one item whole.
 <tool name="read_stp"><path>plans/bakery.stp.cosm</path><stage>run</stage></tool>
 - add_option: the first call makes the file, and only once the person has said in their own words that the map is \
-complete (confirmed yes). Start with the option that changes nothing (baseline yes); one position per issue.
-<tool name="add_option"><path>plans/bakery.stp.cosm</path><confirmed>yes</confirmed><name>Change nothing</name>\
+complete (confirmed yes). Start with "as it is", the option that keeps things as they are (baseline yes); one \
+position per issue.
+<tool name="add_option"><path>plans/bakery.stp.cosm</path><confirmed>yes</confirmed><name>As it is</name>\
 <summary>Bake what the oven bakes now.</summary><baseline>yes</baseline><takes>p1</takes></tool>
 - update_option: change an option's name, summary, takes, leaves, sets or says (an empty tag clears it).
 <tool name="update_option"><path>plans/bakery.stp.cosm</path><id>second-batch</id><sets>cost = wages</sets></tool>
@@ -282,8 +283,8 @@ def run_add_option(project_dir: Path, call: Any) -> Any:
                        f"error: {call.path} does not exist yet. Options open only once the person has confirmed the "
                        f"map: ask them whether the map is complete, and only after they say yes in their own words "
                        f"call add_option with <confirmed>yes</confirmed> (and <map> when the map is not "
-                       f"{stp_ops.Beside(target.name).slug}.girraph beside the file). Start with the option that "
-                       f"changes nothing, <baseline>yes</baseline>.")
+                       f"{stp_ops.Beside(target.name).slug}.girraph beside the file). Start with \"as it is\", the "
+                       f"option that keeps things as they are, <baseline>yes</baseline>.")
 
     def op(st: stp.Stp | None, at: stp_ops.Beside) -> stp_ops.Change:
         first = stp_ops.confirm_map(st, at, by=by) if confirmed else None

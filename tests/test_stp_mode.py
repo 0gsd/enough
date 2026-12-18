@@ -178,7 +178,7 @@ def test_the_skill_s_text_keeps_its_rules():
     part3 = text.split(f"<!-- face: {prompt.STP_FACE} -->", 1)[1].split("<!-- /face -->", 1)[0]
     for step in ("## Options", "## Estimates", "## Run", "## Decision", "## Solution"):
         assert step in part3, step
-    assert "Change nothing" in part3 and "assumed" in part3 and "passmark" in part3
+    assert "As it is" in part3 and "assumed" in part3 and "passmark" in part3
     assert "target" not in part3.lower() and "choice" not in part3.lower()
 
 
@@ -258,7 +258,7 @@ def test_the_probability_manager_passes_the_shape_and_keeps_the_rulings():
     flat = " ".join(agent.split()).lower()
     for said in ("One quantity a turn", "a low, a middle and a high", "marked assumed",
                  "An assumed figure passing for the person's", "a chance with no passmark",
-                 "never say which one they should pick", '"change nothing"',
+                 "never say which one they should pick", '"as it is"',
                  "confirm it before it becomes the solution"):
         assert said.lower() in flat, said
     # the standard's terms appear once, as the thing not said; the old words not at all
