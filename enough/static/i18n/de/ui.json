@@ -3,7 +3,7 @@
     "language": "de",
     "label": "Deutsch",
     "role": "translated chrome strings",
-    "source": "en @ 0.9.3"
+    "source": "en @ 0.9.4"
   },
   "strings": {
     "agentmode.agent": "Agent",

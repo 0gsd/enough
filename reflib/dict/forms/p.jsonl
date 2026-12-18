@@ -1168,6 +1168,7 @@
 {"headword": "pass", "form": "passed", "position": 1, "pronunciation": "/pæst/", "labels": "[\"past\"]", "synonyms": null}
 {"headword": "pass", "form": "passes", "position": 2, "pronunciation": "/ˈpæsəz/", "labels": "[\"pl.\", \"3rd sing.\"]", "synonyms": null}
 {"headword": "pass", "form": "passing", "position": 3, "pronunciation": "/ˈpæsɪŋ/", "labels": "[\"pres. part.\"]", "synonyms": "[\"pass\", \"qualifying\", \"overtaking\", \"passage\", \"loss\", \"departure\", \"exit\", \"expiration\", \"going\", \"release\"]"}
+{"headword": "pass mark", "form": "pass marks", "position": 1, "pronunciation": "/ˈpæs ˈmɑrks/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "passacaglia", "form": "passacaglias", "position": 1, "pronunciation": "/ˌpɑsəˈkɑljəz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "passade", "form": "passades", "position": 1, "pronunciation": "/pəˈseɪdz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "passade", "form": "passado", "position": 2, "pronunciation": "/pəˈsɑdoʊ/", "labels": "[\"var.\"]", "synonyms": "[\"lunge\"]"}
@@ -1205,6 +1206,7 @@
 {"headword": "passivist", "form": "passivists", "position": 1, "pronunciation": "/ˈpæsɪvɪsts/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "passivity", "form": "passivities", "position": 1, "pronunciation": "/pəˈsɪvɪtiz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "passkey", "form": "passkeys", "position": 1, "pronunciation": "/ˈpæsˌkiz/", "labels": "[\"pl.\"]", "synonyms": null}
+{"headword": "passmark", "form": "passmarks", "position": 1, "pronunciation": "/ˈpæsˌmɑrks/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "passphrase", "form": "passphrases", "position": 1, "pronunciation": "/ˈpæsˌfreɪzɪz/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "passport", "form": "passports", "position": 1, "pronunciation": "/ˈpæsˌpɔrts/", "labels": "[\"pl.\"]", "synonyms": null}
 {"headword": "passus", "form": "passuses", "position": 1, "pronunciation": "/ˈpæsəsɪz/", "labels": "[\"pl.\"]", "synonyms": null}

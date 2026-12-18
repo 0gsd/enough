@@ -1,8 +1,8 @@
 # MacroCOSM OES
 
-*Edition 0.9.3 · revised 2026-12-13 · cosmoes.org home: https://macro.cosmoes.org/*
+*Edition 0.9.4 · revised 2026-12-18 · cosmoes.org home: https://macro.cosmoes.org/*
 
-*This edition describes grammar version 0.9.3; files written under 0.9.2, 0.9.0, 0.8.0, 0.7.0, 0.6.0, 0.5.4, 0.0.2 and 0.0.1 are read unchanged.*
+*This edition describes grammar version 0.9.4; files written under 0.9.3, 0.9.2, 0.9.0, 0.8.0, 0.7.0, 0.6.0, 0.5.4, 0.0.2 and 0.0.1 are read unchanged.*
 
 MacroCOSM OES is an OES: a shared grammar and the core built into it. The grammar says how a domain is enumerated as
 plain-text `.cosm` files that are at once a file system and a relational database, made to be rendered: how a file is
@@ -101,6 +101,7 @@ one learned.
 | MacroCOSM OES 0.9.0 | 2026-11-22 | the fabulam, a fourth flavour of the fabula for a formal proof, read as text and never built or run, and the pshort it entails for an expert, a student or everyone, a guide that is never called a proof (sections 18.1 and 18.4.10); in the grammar, the kinds `C:statement`, `C:definition`, `C:lemma`, `C:constant`, `C:step`, `P:yield` and `P:fit`, the catalog's `teaching` and `audit`, a fourth form of `source`, and a kind's `open`; files written under 0.8.0, 0.7.0, 0.6.0, 0.5.4, 0.0.2 and 0.0.1 read unchanged | `macrocosm: 0.9.0` (reserved), `C:statement`, `C:lemma`, `P:yield`, `P:fit` |
 | MacroCOSM OES 0.9.2 | 2026-12-03 | the fabulam revised: the hinge, a trade the proof makes on one quantity; a head that tells the proof of each target, and not only its archive; and what was read, counted by rule and said in a line under a pshort's heading (sections 18.4.2 and 18.4.10); in the grammar, the kind `P:hinge`, the catalog's `counts`, a stage's `job`, a component's `counts` and `hinges`, a reliance's `linked`, `followed`, `perhaps` among the values of `false-as-written`, `proof`, `sorry` and `automation` on a statement, and `scope` on a statement and a definition; files written under 0.9.0, 0.8.0, 0.7.0, 0.6.0, 0.5.4, 0.0.2 and 0.0.1 read unchanged | `macrocosm: 0.9.2` (reserved), `P:hinge`, `counts` |
 | MacroCOSM OES 0.9.3 | 2026-12-13 | a web app written by hand in HTML, JavaScript and CSS read by a builder, and an authored service served on its person's yes, on the loopback address alone (section 18.4.7); a pshort for everyone shown the student pshort, and a head of a part of a larger archive that says so (section 18.4.10); Comprise's words without equilibrium (sections 12.1, 12.6, 13.3, 18.2 and 19.1); in the grammar, `html`, `javascript` and `css` among a folder's `language`, a gift `stated` as `nowhere` when its text is not aboard, the item `P:assumption/part-of-an-archive` and the manifest's `hub-conditions`; no kind is new; files written under 0.9.2, 0.9.0, 0.8.0, 0.7.0, 0.6.0, 0.5.4, 0.0.2 and 0.0.1 read unchanged | `macrocosm: 0.9.3` (reserved), `language: html` |
+| MacroCOSM OES 0.9.4 | 2026-12-18 | Solution To Problem, a sixth built-in, `stp/1`: one problem carried from its map, a girraph beside it, through its options, estimates and a run over shared trials to a decision and its solution, the estimates kept in a library in the SIPmath standard's shape (sections 18.1 and 18.9); the fabulaw, a fifth flavour of the fabula, for the laws of a continuity read from its canon, and the rulebook it entails (sections 18.1 and 18.4.11); one grammar for formulas, which the fabula and `stp/1` both cite (sections 18.4.12 and 18.8); in the grammar, the format `stp/1` and its modules O, E, R and S, the kinds `C:rank`, `C:party`, `C:reach`, `C:quantity`, `C:act`, `C:procedure`, `C:law`, `P:gap` and `P:conflict`, the catalog's `continuity` and `closure`, and a fifth form of `source`; files written under 0.9.3, 0.9.2, 0.9.0, 0.8.0, 0.7.0, 0.6.0, 0.5.4, 0.0.2 and 0.0.1 read unchanged | `macrocosm: 0.9.4` (reserved), `oes: stp/1`, `C:law` |
 
 The earlier specifications stay where they are. COSM 0.2 is the context-ontology skill's own reference. Comprise OES is
 published at https://comprise.cosmoes.org/, and the map of the family, which named the three scales, is the front page
@@ -417,7 +418,7 @@ A legacy key and an old spelling are never errors. A reader keeps them.
 
 ### 5.6 The reserved key `macrocosm:`
 
-A catalog or a manifest may carry `macrocosm: 0.9.3` (or an earlier `0.9.2`, `0.9.0`, `0.8.0`, `0.7.0`, `0.6.0`,
+A catalog or a manifest may carry `macrocosm: 0.9.4` (or an earlier `0.9.3`, `0.9.2`, `0.9.0`, `0.8.0`, `0.7.0`, `0.6.0`,
 `0.5.4`, `0.0.2` or `0.0.1`), after its declaration. Readers keep the key and ignore it. It is reserved for the day the grammar
 itself needs a version test; until then no reader refuses a file for what it says, and no writer is required to write
 it.
@@ -1279,7 +1280,7 @@ Saving and signing are Comprise's; the generic reader does neither, and treats a
 outside the model.
 
 Three other things carry versions, and none of them is a saved version: a format carries its major in the
-declaration (`comprise/1`, section 5); the manifest format is `minicosm/0` (section 13.2); the grammar is 0.9.3, in the
+declaration (`comprise/1`, section 5); the manifest format is `minicosm/0` (section 13.2); the grammar is 0.9.4, in the
 reserved `macrocosm:` key (section 5.6). A path and a URI carry no version (section 11.3).
 
 ---
@@ -1792,7 +1793,7 @@ program not yet written, authored as its specification (section 18.4.7).
 The fourth flavour, the **fabulam**, is the fabula of a formal proof: one file of the proof's source, enumerated as
 the argument it holds. Section 18.4.10 defines it, with the pshort it entails.
 
-The fifth flavour, the **fabulaw**, is the fabula of a continuity's laws: a fictional world, a game, a ruleset or an
+The fifth flavour, the **fabulaw**, is the fabula of a continuity's laws: a fictional world, a game, a set of rules or an
 institution, its canon enumerated as the laws that bind its parties. Section 18.4.11 defines it, with the rulebook it
 entails.
 
@@ -4634,7 +4635,7 @@ A **fabulaw** is the fabula of a continuity's laws: its canon taken apart into t
 to the passage it was read from, with a residual law for every party that can act.
 
 <!-- term: continuity -->
-A **continuity** is the bounded world a fabulaw is the law of: a fictional setting, a game, a ruleset, an institution,
+A **continuity** is the bounded world a fabulaw is the law of: a fictional setting, a game, a set of rules, an institution,
 or a real body of rules. Its catalog says in one sentence what is inside it.
 
 <!-- term: canon of a continuity -->
@@ -6279,7 +6280,7 @@ check foresaw is reported as `load`, never a crash.
 | `stream-unique` | error | a stream that is not a whole number from 1; two estimates on one stream; a stream at or above `next-var`; a stream a run pinned for another estimate |
 | `link-shape` | error | a link not between two different estimates; a strength out of its list or range; links that cannot all hold together, the weakest named |
 | `passmark-of` | error | a passmark of what is not a quantity; a test that is not one condition, or that does not read its quantity's symbol |
-| `passmark-baseline` | error | a run that scores a passmark for the baseline when the baseline fixes its measure; a current run that leaves a passmark unscored for an option |
+| `passmark-baseline` | error | a run that scores a passmark for the baseline when the baseline fixes its measure; a current run that leaves a passmark not scored for an option |
 | `run-pinned` | error | a run without the model's sha256, the map's and the library's path and sha256, or the streams; a current run without each company figure's value and etag, a quantity's and each `around`'s |
 | `run-same-trials` | error | a run that does not say `same-trials: true`; a `trials` that is not a whole number from 1; two results for one option; and, in a current run, no result for one |
 | `run-current` | warning | a run out of date, with what changed (section 18.9.4); a library that differs from what would be written only within 2e-11 is not a change (section 18.9.3) |
@@ -6734,10 +6735,10 @@ disagreement stands as a rule of its own.
 Each entry records what changed in the text or the grammar, newest first. Where an implementation and this text
 disagreed and one was corrected, the entry says which.
 
-**Edition 0.9.4.**
+**Edition 0.9.4 · 2026-12-18.** A problem can be carried to its solution in `stp/1`, the laws of a continuity can be taken apart into a fabulaw and told as a rulebook, and both rest on one grammar for formulas; the grammar is 0.9.4, and files written under earlier versions are read unchanged.
 
 1. **The fabulaw** (sections 18.1, 18.4, 18.4.1, 18.4.2, 18.4.4 and 18.4.11, new terms). A fifth flavour of the
-   fabula, for the laws of a continuity: a fictional world, a game, a ruleset or an institution, read from its canon
+   fabula, for the laws of a continuity: a fictional world, a game, a set of rules or an institution, read from its canon
    and enumerated as laws, each with its force, its rank, the parties it binds, where it applies, its exceptions and
    what follows a breach. Every party that acts has a residual law, its own or its nearest kin's through `is`, so the
    laws that bear on a party in some reaches can be listed whole, by rule. The catalog gains `continuity` and `closure`, `counts` nineteen keys of a fabulaw's,

@@ -6,7 +6,7 @@ program:
   name: entail-in-a-language
   sha256: 08fb8200090294cd0168a2267be4601947775e170b03153c8ad4ff05828f8daf
 plan:
-  sha256: aa935e9eb41a2f092caa2d6a4db57cd061f0b7fd77fea5e5e4cab85073f1c539
+  sha256: c2b9ff4bd194432d26fc804f5634f5e11424fdbcddd748c4a6ae4f5641b2115c
 environment:
   enough: unknown
   model: none
@@ -14,13 +14,13 @@ environment:
   agent_free: false
   memory_band: unknown
 started: '2026-11-22T14:10:00Z'
-ended: '2026-12-14T00:20:24Z'
+ended: '2026-12-18T18:11:59Z'
 outcome: landed
 nodes:
 - id: R:trace/2026-11-22-1410-a910
   type: trace
   name: entail-in-a-language run 2026-11-22-1410-a910
-  summary: 'ran entail-in-a-language on tally.fabulac.cosm, rust.txt in 1851024 s on scripted: 3 steps, all checks
+  summary: 'ran entail-in-a-language on tally.fabulac.cosm, rust.txt in 2260919 s on scripted: 3 steps, all checks
     green'
   records:
   - R:record/1

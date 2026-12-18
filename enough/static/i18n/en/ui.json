@@ -3,7 +3,7 @@
     "language": "en",
     "label": "English",
     "role": "canonical string catalog",
-    "source": "index.html @ 0.9.3"
+    "source": "index.html @ 0.9.4"
   },
   "strings": {
     "agentmode.agent": "agent",

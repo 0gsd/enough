@@ -1,6 +1,6 @@
 # Thym
 
-*Edition 0.9.3 · revised 2026-12-13 · cosmoes.org home: https://thym.cosmoes.org/*
+*Edition 0.9.4 · revised 2026-12-18 · cosmoes.org home: https://thym.cosmoes.org/*
 
 *This edition describes the `thym/1` built-in and defines the language in two grammars; a program's version line, `thym 0` or `thym 1`, names the grammar it is written in.*
 
@@ -3954,7 +3954,7 @@ section it touched.
 
 <!-- atem: what each edition changed, newest first -->
 
-**Edition 0.9.4.**
+**Edition 0.9.4 · 2026-12-18.** A continuity's canon is decompiled into its fabulaw by the moves already there.
 
 1. **A canon is decompiled into its fabulaw** (sections 6.3 and 20.14). `survey … as law` by rule, `derive … as law`,
    and `construe` as `cast`, `rank`, `closure`, `collide` and `supply` build a fabulaw in stages, and `question` of a

@@ -1,6 +1,6 @@
 {
   "source": "cosmoes-site",
-  "commit": "15e876e",
+  "commit": "349372e",
   "dirty": false,
   "synced": "2026-12-18",
   "client": {
@@ -14,58 +14,58 @@
       "slug": "macrocosm-oes",
       "file": "macrocosm-oes.md",
       "name": "MacroCOSM OES",
-      "edition": "0.9.3",
+      "edition": "0.9.4",
       "describes": {
-        "macrocosm": "0.9.3"
+        "macrocosm": "0.9.4"
       },
       "host": "macro.cosmoes.org",
-      "revised": "2026-12-13",
+      "revised": "2026-12-18",
       "reference": true,
       "path": "docs/MACROCOSM_OES.md",
       "source": "specs/macrocosm-oes.md",
-      "sha256": "61e869cdcc8abf75179f718b001d899ee65fffa3bbb875e80e4981895946543e"
+      "sha256": "14b4a24199892fb3a722543f83918aaeb7687d045095be34d5d6880f5b0d1390"
     },
     {
       "slug": "thym",
       "file": "thym.md",
       "name": "Thym",
-      "edition": "0.9.3",
+      "edition": "0.9.4",
       "describes": {
         "thym": "1"
       },
       "host": "thym.cosmoes.org",
-      "revised": "2026-12-13",
+      "revised": "2026-12-18",
       "path": "docs/THYM.md",
       "source": "specs/thym.md",
-      "sha256": "df2a2c9f6bd1761923c49db3839f81dd3e90159b65850db215b8abf38d77b702"
+      "sha256": "6ecb2b9a518871a905b39655b66792e4aa6cf37d81de667df0ea7cf99f186091"
     },
     {
       "slug": "ascribe",
       "file": "ascribe.md",
       "name": "Ascribe",
-      "edition": "0.9.3",
+      "edition": "0.9.4",
       "describes": {
         "ascribe": "1"
       },
       "host": "ascribe.cosmoes.org",
-      "revised": "2026-12-13",
+      "revised": "2026-12-18",
       "path": "docs/ASCRIBE.md",
       "source": "specs/ascribe.md",
-      "sha256": "081b571e1331968c5973c97fa6b3a3ffd4ea5e32645e668b269530e2130967ab"
+      "sha256": "de94eaee3c5af9e1a9ca396713d33da9feeaa824b36668b9b1199d22ce8fbaf5"
     },
     {
       "slug": "comprise-oes",
       "file": "comprise-oes.md",
       "name": "Comprise OES",
-      "edition": "0.9.3",
+      "edition": "0.9.4",
       "describes": {
         "comprise": "1"
       },
       "host": "comprise.cosmoes.org",
-      "revised": "2026-12-13",
+      "revised": "2026-12-18",
       "path": "docs/COMPRISE_OES.md",
       "source": "specs/comprise-oes.md",
-      "sha256": "c86a5434164db29c8069982eab493c6e83e87aa83a150aedf718ee24b6ef7e09"
+      "sha256": "e370574c185f11b1237367f306f1de011ea4df6ce30898d0e0a0cfcd31ffa8e9"
     }
   ]
 }

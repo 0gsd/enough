@@ -16,7 +16,7 @@ licence.
 **Attribution.** A copy, or anything made from one, carries the attribution the licence asks for:
 
 - the author, Graham Smith;
-- the dictionary's name and edition: FEED, the free enough enumerated dictionary, edition 1.9.3;
+- the dictionary's name and edition: FEED, the free enough enumerated dictionary, edition 1.9.4;
 - a link to its home: https://github.com/0gsd/enough (the edition is in `reflib/dict/`);
 - the licence's name and link, and a note if you changed the data.
 
