@@ -1897,22 +1897,27 @@ class _Lint:
                     self.add("figure-cited", q["id"], "value", f"{q['id']} cites a published figure and needs its "
                                                                f"value.")
                 continue
-            ref = f["ref"]
-            m = _COMPANY_REF.match(ref)
-            if not m:
-                self.add("company-ref", q["id"], "from.ref", f"{ref} is not a company reference: write "
-                                                             f"ref:atom/<slug>//<id>.")
-            elif atom is None:
-                self.add("company-ref", q["id"], "from.ref", f"{q['id']} cites the company, but the header names "
-                                                             f"none.")
-            elif f"atom/{m.group(1)}" != atom:
-                self.add("company-ref", q["id"], "from.ref", f"{ref} cites atom/{m.group(1)}, but the header's "
-                                                             f"company is {atom}.")
+            self.company_ref(q["id"], f["ref"], atom)
             rd = q.get("read")
             if not (isinstance(rd, dict) and _num(rd.get("value")) and isinstance(rd.get("etag"), str)
                     and rd.get("at")):
                 self.add("company-ref", q["id"], "read", f"{q['id']} cites the company and needs read: {{value, "
                                                          f"etag, at}}.")
+        for e in self.st.items("estimate"):        # an estimate's company data is held as a quantity's figure is
+            f = e.get("from")
+            if cites(f) and isinstance(f.get("ref"), str) and f["ref"].strip():
+                self.company_ref(e["id"], f["ref"], atom)
+
+    def company_ref(self, iid: str, ref: str, atom: Any) -> None:
+        """`company-ref` on one `from.ref`, a quantity's or an estimate's: its form, and the header's company."""
+        m = _COMPANY_REF.match(ref)
+        if not m:
+            self.add("company-ref", iid, "from.ref", f"{ref} is not a company reference: write ref:atom/<slug>//<id>.")
+        elif atom is None:
+            self.add("company-ref", iid, "from.ref", f"{iid} cites the company, but the header names none.")
+        elif f"atom/{m.group(1)}" != atom:
+            self.add("company-ref", iid, "from.ref", f"{ref} cites atom/{m.group(1)}, but the header's company is "
+                                                     f"{atom}.")
 
     # ---- options and the map
 
@@ -2151,8 +2156,11 @@ class _Lint:
                                                                 f"read.{what}.")
             if not isinstance(read.get("streams"), dict):
                 self.add("run-pinned", rid, "read.streams", f"{rid} must pin each estimate's stream: read.streams.")
+            # Only a current run is held to the company figures: a run made before a figure was cited is out of date
+            # (its model digest no longer agrees), and run-current already says so.
+            why = run_stale(self.st, r, map_bytes=self.map_bytes, library_bytes=self.library_bytes)
             pc = read.get("company") if isinstance(read.get("company"), dict) else {}
-            for qid in company:
+            for qid in ([] if why else company):
                 said = pc.get(qid)
                 if not (isinstance(said, dict) and _num(said.get("value")) and isinstance(said.get("etag"), str)):
                     self.add("run-pinned", rid, f"read.company.{qid}", f"{rid} must pin {qid}'s value and etag: "
@@ -2162,7 +2170,6 @@ class _Lint:
                                                                 f"run on the same trials.")
             if not _whole(r.get("trials")):
                 self.add("run-same-trials", rid, "trials", f"{rid}: trials must be a whole number from 1.")
-            why = run_stale(self.st, r, map_bytes=self.map_bytes, library_bytes=self.library_bytes)
             self.stale[rid] = why
             if why:
                 self.add("run-current", rid, "read", f"{rid} is out of date: {'; '.join(why)} since it was made. Run "

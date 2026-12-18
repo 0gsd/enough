@@ -553,3 +553,72 @@ def test_a_date_written_unquoted_is_read_as_the_date_it_is():
     assert "  'on': '2026-12-17'\n" in text
     st = stp.loads(text.replace("  'on': '2026-12-17'\n", "  'on': 2026-12-17\n"))
     assert "decision-shape" not in lint(st).checks()
+
+
+# ---------------------------------------------------------------------------------------------------- lane XS
+
+_CITED = {"ref": "ref:atom/meadow//M:pricebook/ledger", "field": "rates.0.value"}
+_READ = {"value": 4.5, "etag": "0123456789abcdef", "at": "2026-12-17T18:00:00Z"}
+
+
+def _cite_the_price(st, at):
+    st.header["company"] = {"atom": "atom/meadow", "holotype": "holotype/meadow"}
+    return stp_ops.set_quantity(st, at, ref="price", from_=dict(_CITED), read=dict(_READ), stance="given")
+
+
+def test_citing_a_company_figure_on_a_problem_with_a_run_writes_with_the_out_of_date_warnings(tmp_path):
+    """Lane XS (Comprise's lane CR, item 5): a run made before a figure was cited is out of date, not unpinned. The
+    citation writes, and the lint says only that the run and the decision on it are out of date."""
+    for f in HERE.glob("bakery.*"):
+        (tmp_path / f.name).write_bytes(f.read_bytes())
+    p = tmp_path / "bakery.stp.cosm"
+    stp_ops.apply(p, _cite_the_price)                     # refused before: "R:run/1 must pin E:quantity/price's ..."
+    rep = lint(stp.load(p))
+    assert [(f.severity, f.check, f.item) for f in rep.findings] == [
+        ("warning", "run-current", "R:run/1"), ("warning", "decision-current", "S:decision/1")]
+    assert (tmp_path / "bakery.SIPmath").read_bytes() == LIB     # a cited quantity leaves the library as it was
+    assert (tmp_path / "bakery.girraph").read_bytes() == MAP
+
+
+def test_a_current_run_must_pin_each_company_figure():
+    st = fresh()
+    st.header["company"] = {"atom": "atom/meadow", "holotype": "holotype/meadow"}
+    q = node(st, "E:quantity/price")
+    q.pop("value", None)
+    q.update({"from": dict(_CITED), "read": dict(_READ)})
+    r = node(st, "R:run/1")
+    r["read"]["model"] = stp.model_digest(st)               # a run made after the citation, without its pin
+    found = [f for f in lint(st).findings if f.check == "run-pinned"]
+    assert [(f.severity, f.item, f.field, f.message) for f in found] == [
+        ("error", "R:run/1", "read.company.E:quantity/price", "R:run/1 must pin E:quantity/price's value and etag: "
+         "read.company.E:quantity/price.")]
+    r["read"]["company"] = {"E:quantity/price": dict(_READ)}
+    assert "run-pinned" not in lint(st).checks()
+    r["read"]["model"] = "0" * 64                           # out of date: the other pins still hold, the company's not
+    del r["read"]["company"]
+    rep = lint(st)
+    assert "run-current" in rep.checks() and "run-pinned" not in rep.checks()
+    del r["read"]["library"]                                # a pin every run was made with is held on an old run too
+    assert [f.field for f in lint(st).findings if f.check == "run-pinned"] == ["read.library"]
+
+
+@pytest.mark.parametrize("header, ref, said", [
+    (None, "ref:atom/meadow//till", "E:estimate/demand cites the company, but the header names none."),
+    ({"atom": "atom/meadow"}, "ref:atom/orchard//till", "ref:atom/orchard//till cites atom/orchard, but the header's "
+                                                        "company is atom/meadow."),
+    ({"atom": "atom/meadow"}, "atom/meadow//till", "atom/meadow//till is not a company reference: write "
+                                                   "ref:atom/<slug>//<id>."),
+    ({"atom": "atom/meadow"}, "ref:atom/meadow//till", None),
+])
+def test_an_estimates_company_reference_is_held_as_a_quantitys_is(header, ref, said):
+    st = fresh()
+    if header is not None:
+        st.header["company"] = header
+    e = node(st, "E:estimate/demand")
+    for k in ("low", "mid", "high"):
+        del e[k]
+    e["data"] = [205, 230, 244, 251, 260, 268, 281, 300, 322]
+    e["from"] = {"ref": ref, "field": "loaves"}
+    found = [f for f in lint(st, beside=False).findings if f.check == "company-ref"]
+    assert [(f.severity, f.item, f.field, f.message) for f in found] == (
+        [] if said is None else [("error", "E:estimate/demand", "from.ref", said)])
