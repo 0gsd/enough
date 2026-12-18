@@ -445,16 +445,49 @@ def test_an_option_added_after_a_run_is_written_and_waits_for_its_values(tmp_pat
     r = tool(p, "add_option", name="Sell rolls after ten", summary="Bake rolls instead of a second batch.",
              sets="cost = 0")
     assert r.ok and "Not run yet: Under O:option/sell-rolls-after-ten, nothing gives E:quantity/extra a value" in r.body
+    # Ruling 7: the check says it as a warning for such an option, not an error, and the option is shown so.
+    rep = lint(p)
+    assert not rep.errors
+    assert [f.message.startswith("Not run yet: Under O:option/sell-rolls-after-ten") for f in rep.warnings
+            if f.check == "one-source"] == [True]
+    assert stp.not_run_yet(stp.load(p / REL)) == ["O:option/sell-rolls-after-ten"]
+    assert "  O:option/sell-rolls-after-ten: Not run yet" in tool(p, "read_stp", stage="run").body
     r = tool(p, "run_stp")
     assert not r.ok and "It cannot be run yet: Under O:option/sell-rolls-after-ten, nothing gives" in r.body
+    assert "Not run yet" not in r.body.split("It cannot be run yet:", 1)[1]
     assert tool(p, "set_estimate", of="extra", under="sell-rolls-after-ten", low="10", mid="25", high="40",
                 floor="0").ok
     r = tool(p, "run_stp")
     assert r.ok, r.body
-    assert not lint(p).errors
+    assert not lint(p).errors and stp.not_run_yet(stp.load(p / REL)) == []
     # ...but a value taken away under an option the latest run ran is refused, as any new error is.
     r = tool(p, "remove_stp_item", id="E:estimate/demand", confirmed="yes")
     assert not r.ok and "nothing gives E:quantity/demand a value" in r.body
+
+
+def test_an_option_may_carry_a_short_name(tmp_path: Path):
+    """Ruling 5: an optional short name for screens; with none, a screen cuts the full name (`stp.short_name`)."""
+    p = make(tmp_path)
+    r = tool(p, "add_option", id="rolls", name="Bake rolls after ten instead of a second batch of loaves",
+             short="Rolls after ten", summary="Rolls take an hour and sell to the late crowd.", sets="cost = 0")
+    assert r.ok, r.body
+    st = stp.load(p / REL)
+    o = st.item("O:option/rolls")
+    assert o["short"] == "Rolls after ten" and list(o)[:4] == ["id", "type", "name", "short"]
+    assert stp.short_name(o) == "Rolls after ten" and stp.short_name(st.item("O:option/as-it-is")) == "As it is"
+    assert "(short: Rolls after ten)" in tool(p, "read_stp", stage="options").body
+    assert "short" not in " ".join(stp_ops.unread(st))
+    # A short no shorter than the name, or on two lines, is refused by the check's own sentence.
+    r = tool(p, "update_option", id="second-batch", short="Bake a second batch at nine, with a baker")
+    assert not r.ok and "O:option/second-batch's short is a shorter name for screens" in r.body
+    assert tool(p, "update_option", id="second-batch", short="Second batch").ok
+    assert stp.load(p / REL).item("O:option/second-batch")["short"] == "Second batch"
+    assert tool(p, "update_option", id="second-batch", short="").ok           # an empty tag clears it
+    assert "short" not in stp.load(p / REL).item("O:option/second-batch")
+    bad = stp.load(p / REL)
+    bad.item("O:option/bigger-oven")["short"] = "Oven\nbig"
+    assert "identity-min" in stp.lint(bad).checks()
+    assert "short" in stp_tools.NATIVE_PARAMS["add_option"].split()
 
 
 # ---------------------------------------------------------------------------------------------------- the girraph's signal

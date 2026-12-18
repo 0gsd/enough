@@ -145,8 +145,8 @@ modules:
       # takes: positions of the map (map#p2), one at most per issue; leaves: the issues it does not answer or the
       # objections it leaves standing; sets: a formula that sets declared quantities under this option; baseline:
       # true on "as it is", the one option that keeps things as they are, which every file with options holds and
-      # none may drop.
-      option: {refs: [], checked: [baseline, takes, leaves, sets, stance],
+      # none may drop. short: a shorter name a screen shows; with none, a screen cuts the name with an ellipsis.
+      option: {refs: [], checked: [short, baseline, takes, leaves, sets, stance],
                required: [id, type, name, summary]}
   E:
     name: Estimates

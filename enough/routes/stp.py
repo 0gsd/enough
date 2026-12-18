@@ -64,8 +64,8 @@ def build_router(ctx: AppContext) -> APIRouter:
 
     @router.get("/api/stp")
     async def api_stp_get(path: str = Query(...), stage: str | None = Query(None)) -> dict[str, Any]:
-        """The whole problem, or one stage's items, with its lint, which runs are out of date and why, and the
-        sha256 of the bytes read (the change signal's)."""
+        """The whole problem, or one stage's items, with its lint, which runs are out of date and why, the options
+        the latest run has not run ("Not run yet"), and the sha256 of the bytes read (the change signal's)."""
         target = _path(path)
         if stage and stage not in stp_ops.STAGE_KINDS:
             raise HTTPException(400, f"stage is one of {', '.join(stp_ops.STAGE_KINDS)}")
@@ -84,6 +84,7 @@ def build_router(ctx: AppContext) -> APIRouter:
                 "lint": {"errors": [f.__dict__ for f in rep.errors], "warnings": [f.__dict__ for f in rep.warnings],
                          "not_run": rep.not_run},
                 "stale": {r["id"]: stp.run_stale(st, r, map_bytes=mb, library_bytes=lb) for r in st.items("run")},
+                "not_run_yet": stp.not_run_yet(st),
                 "unread": stp_ops.unread(st), "sha256": hashlib.sha256(data).hexdigest()}
 
     @router.post("/api/stp/map")
@@ -99,11 +100,11 @@ def build_router(ctx: AppContext) -> APIRouter:
 
     @router.post("/api/stp/option")
     async def api_stp_option(request: Request) -> dict[str, Any]:
-        """Add an option, or change the one `id` names. Body: {path, id?, name, summary, baseline?, takes?,
-        leaves?, sets?, says?}."""
+        """Add an option, or change the one `id` names. Body: {path, id?, name, short?, summary, baseline?, takes?,
+        leaves?, sets?, says?}. `short`: a shorter name for screens (with none, a screen cuts the name)."""
         b = await _body(request)
         path = (b.get("path") or "").strip()
-        fields = {k: b.get(k) for k in ("name", "summary", "takes", "leaves", "sets", "says")}
+        fields = {k: b.get(k) for k in ("name", "short", "summary", "takes", "leaves", "sets", "says")}
 
         def op(st: stp.Stp | None, at: stp_ops.Beside) -> stp_ops.Change:
             oid = b.get("id")

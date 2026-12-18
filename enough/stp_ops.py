@@ -47,7 +47,7 @@ STAGE_KINDS = {"map": (), "options": ("option",), "estimates": ("quantity", "est
 
 _ENVELOPE = {"id", "type", "name", "summary", "status", "visibility", "provenance", "pending", "links", "stance", "says"}
 #: The fields stp/1 reads on each kind (the contract's tables); anything else is kept and named by `unread`.
-KNOWN = {"option": {"baseline", "takes", "leaves", "sets"},
+KNOWN = {"option": {"short", "baseline", "takes", "leaves", "sets"},
          "quantity": {"symbol", "unit", "value", "formula", "from", "read", "outcome", "answers"},
          "estimate": {"of", "under", "var", "low", "mid", "high", "percentiles", "floor", "ceiling", "data", "terms",
                       "given", "question"},
@@ -298,10 +298,7 @@ def _set(item: dict, key: str, v: Any) -> None:
         item[key] = v
 
 
-def latest_run(st: Stp) -> dict | None:
-    """The run made last: the latest `at`, and of two at the same second the one further down the file."""
-    runs = st.items("run")
-    return max(enumerate(runs), key=lambda x: (str(x[1].get("at")), x[0]))[1] if runs else None
+latest_run = stp.latest_run
 
 
 def stage_of(st: Stp) -> None:
@@ -367,15 +364,19 @@ def confirm_map(st: Stp | None, at: Beside, *, by: str | None = None, name: str 
 
 def add_option(st: Stp | None, at: Beside, *, name: str, summary: str, id: str | None = None,
                baseline: bool = False, takes: Any = None, leaves: Any = None, sets: str | None = None,
-               says: str | None = None) -> Change:
+               says: str | None = None, short: str | None = None) -> Change:
+    """Add an option. `short`: an optional shorter name a screen shows (with none, a screen cuts the name with an
+    ellipsis)."""
     st = _need(st)
     name, summary = (name or "").strip(), (summary or "").strip()
     if not name:
         raise StpError("An option needs a name.")
     if not summary:
         raise StpError("An option needs a summary: a sentence saying what it does.")
-    item: dict[str, Any] = {"id": _new_id(st, "O", "option", id, name), "type": "option", "name": name,
-                            "summary": summary}
+    item: dict[str, Any] = {"id": _new_id(st, "O", "option", id, name), "type": "option", "name": name}
+    if (short or "").strip():
+        item["short"] = str(short).strip()
+    item["summary"] = summary
     if baseline:
         item["baseline"] = True
     for k, v in (("takes", refs(takes) if takes else None), ("leaves", refs(leaves) if leaves else None),
@@ -388,14 +389,15 @@ def add_option(st: Stp | None, at: Beside, *, name: str, summary: str, id: str |
 
 def update_option(st: Stp | None, at: Beside, *, id: str, name: str | None = None, summary: str | None = None,
                   baseline: bool | None = None, takes: Any = None, leaves: Any = None, sets: str | None = None,
-                  says: str | None = None) -> Change:
+                  says: str | None = None, short: str | None = None) -> Change:
     st = _need(st)
     o = option(st, id)
-    patch = {"name": name, "summary": summary, "takes": refs(takes) if takes not in (None, "") else takes,
+    patch = {"name": name, "short": short, "summary": summary,
+             "takes": refs(takes) if takes not in (None, "") else takes,
              "leaves": refs(leaves) if leaves not in (None, "") else leaves, "sets": sets, "says": says}
     if not any(v is not None for v in patch.values()) and baseline is None:
-        raise StpError("Nothing to change: give a name, summary, takes, leaves, sets, says or baseline (an empty "
-                       "one clears it).")
+        raise StpError("Nothing to change: give a name, short, summary, takes, leaves, sets, says or baseline (an "
+                       "empty one clears it).")
     for k, v in patch.items():
         _set(o, k, v.strip() if isinstance(v, str) else v)
     if baseline is True:
@@ -709,7 +711,10 @@ def run_stp(st: Stp | None, at: Beside, *, trials: Any = None) -> Change:
         raise StpError("A run needs at least 10 trials.")
     probe = copy.deepcopy(st)
     probe.header["stage"] = "run"
-    bad = [f.message for f in stp.lint(probe, map_text=at.map, beside=False).errors if f.check in _CANNOT_RUN]
+    rep = stp.lint(probe, map_text=at.map, beside=False)
+    bad = [f.message for f in rep.errors if f.check in _CANNOT_RUN]
+    # An option added after the latest run is let in with a warning ("Not run yet"); a new run waits for its values.
+    bad += [_waiting(f.message) for f in rep.warnings if f.check == "one-source"]
     if bad:
         raise StpError("It cannot be run yet: " + " ".join(dict.fromkeys(bad[:3])))
     try:
@@ -844,20 +849,9 @@ def _key(f: stp.Finding) -> tuple:
     return f.check, f.item, f.field, f.message
 
 
-_NOTHING_GIVES = re.compile(r"^Under (O:option/\S+), nothing gives ")
-
-
-def _not_run_yet(st: Stp, f: stp.Finding) -> bool:
-    """A value still to be given under an option no run has run yet (one added after the last run) is work under
-    way, not a broken file: it is not refused, it is said back, and `run_stp` refuses until it is given. Otherwise
-    an option added after a run could never be written, since its estimates come one call at a time."""
-    m = _NOTHING_GIVES.match(f.message) if f.check == "one-source" else None
-    if m is None:
-        return False
-    latest = latest_run(st)
-    if latest is None:
-        return False
-    return m.group(1) not in {res.get("option") for res in latest.get("results") or [] if isinstance(res, dict)}
+def _waiting(message: str) -> str:
+    """A "Not run yet" warning said as the reason a run cannot start: the value it waits for."""
+    return message.removeprefix(f"{stp.NOT_RUN_YET}: ").removesuffix(" A new run waits for it.")
 
 
 def beside_names(path: Path, st: Stp | None, map_name: str | None = None) -> tuple[str, str]:
@@ -906,7 +900,7 @@ def apply(path: Path | str, op: Callable[[Stp | None, Beside], Change], *, map_n
         had = {_key(f) for f in stp.lint(before, map_text=map_bytes, library_text=lib_bytes, beside=False).errors} \
             if before is not None else set()
         rep = stp.lint(st, map_text=map_bytes, library_text=lib_after, beside=False)
-        new = [f.message for f in rep.errors if _key(f) not in had and not _not_run_yet(st, f)]
+        new = [f.message for f in rep.errors if _key(f) not in had]
         if new:
             more = f" (and {len(new) - 3} more)" if len(new) > 3 else ""
             raise StpError(" ".join(dict.fromkeys(new[:3])) + more)
@@ -917,8 +911,7 @@ def apply(path: Path | str, op: Callable[[Stp | None, Beside], Change], *, map_n
             _write(path.parent / lib_rel, lib_new)
         text = stp.dumps(st)
         _write(path, text)
-    waiting = [f"Not run yet: {f.message}" for f in rep.errors if _not_run_yet(st, f)]
-    return Result(ch, text, sha(text), waiting + [f.message for f in rep.warnings], unread(st), written)
+    return Result(ch, text, sha(text), [f.message for f in rep.warnings], unread(st), written)
 
 
 def read(path: Path | str) -> tuple[Stp, stp.Report]:
