@@ -132,7 +132,7 @@ enough --home
 
 ### 2.2 点一个项目：那张地图
 
-单击不会打开一个项目。它会给你画一张它的**地图**：一张只读的 merirmaid 图（第 22 节），画出这个文件夹里看得见的内容，顶上还有一个小小的信息节点，带着路径、文件数、¶ 和 W 的合计，以及项目的创建、上次打开和上次编辑时间。这和你点一个卷的图块上那个小小的图表按钮时，Canon 给这个卷画的是同一种图（第 12.1 节），只是对准了项目。
+单击不会打开一个项目。它会给你画一张它的**地图**：一张只读的 merirmaid 图（第 23 节），画出这个文件夹里看得见的内容，顶上还有一个小小的信息节点，带着路径、文件数、¶ 和 W 的合计，以及项目的创建、上次打开和上次编辑时间。这和你点一个卷的图块上那个小小的图表按钮时，Canon 给这个卷画的是同一种图（第 12.1 节），只是对准了项目。
 
 这张地图是为这样的时刻准备的：你有四个名字都挺像的文件夹，你想知道哪一个里面装着那些章节。看一眼，再决定。
 
@@ -453,7 +453,7 @@ scaffold 是一份为你打算自己来写的东西铺排好的 composure——�
 - **Markdown（`.md`）** 在阅读面上渲染成排好的样子，在编辑面上是源码。markdown 是 enough 的母语——这套系统自己写的几乎所有东西都是 markdown。
 - **纯文本**，以及任何像文本的东西，在阅读/编辑里当文本打开。
 - **`.girraph`** 文件改在 girraph 模式里打开（第 21 节）。
-- **`.merirmaid`** 文件改在 merirmaid 模式里打开（第 22 节）。
+- **`.merirmaid`** 文件改在 merirmaid 模式里打开（第 23 节）。
 - **保存下来的维基百科条目**（`wiki/` 文件夹里的 `article.html`）在 wikisink 阅读器里完整保真地打开（第 11.2 节）。
 - **Word 文档、PDF、电子书、幻灯片、工作簿**以可编辑的 markdown **孪生本**打开——树里一行，点一下，边框上一个**导出**按钮把你的改动写回去。那是第 7 节，整个故事都在那儿。
 - **图片**（`.png`、`.jpg`、`.gif`、`.webp`、`.bmp`、`.svg`）在一个朴素的查看器里打开（第 7.9 节）。文档*里面*的图片，在阅读面上和 markdown 里的任何图片一样渲染出来。
@@ -829,7 +829,7 @@ Canon 是 enough 的图书馆：机器全局的仓库，放那些你想永远留
 
 目录是**只读**的，和从前的 cachebox 图一样，理由也一样：它映照的是卷，想改目录，就去改卷。从编辑器或者阅问发起的修改会被拒绝，并附一句话说明；别的程序做的修改，下次 enough 一看就被直接重写。你*能*做的是读它。它的图块上挂着一个**目录**标记；双击它就在 cosm 查看器里打开（第 12.3 节），一个条目一张卡片，每个文件都是一个能打开那个文件的链接。而且因为它是一个 `.cosm` 文件——纯文本，用第 13 节那套语法写成——在 enough 之外，它也和你留着的任何别的东西一样可读。
 
-要一眼看清一个卷的形状，仍然有一幅图：卷图块上那个**小小的图表按钮**，把它的文件夹和文件画成一张 merirmaid 图（第 22 节）。它是你每次要才现画的，而不是存成一个文件，所以永远不会过时，卷里也没有什么要在它之后收拾的。
+要一眼看清一个卷的形状，仍然有一幅图：卷图块上那个**小小的图表按钮**，把它的文件夹和文件画成一张 merirmaid 图（第 23 节）。它是你每次要才现画的，而不是存成一个文件，所以永远不会过时，卷里也没有什么要在它之后收拾的。
 
 **项目目录。** 项目也有一份目录：`rness/canon.cosm`，同一种清单，列的是项目自己的文件树里看得见的一切——`rness/` 本身除外——也带着每个文件的孪生文件和 atem 的记录。它在项目打开时写下，每当 Canon 或 cosm 查看器来看它时更新，和卷的目录一样只读。它只记结构，别的什么都不记：没有大小，没有日期，没有任何你仅仅编辑一个文件就会变的东西，所以你放在 git 里的项目不会每次保存都跟着翻腾。它记到 5,000 个条目为止；超出以后，放不下的文件夹只列名字、不列内容，每个都带一个待解决的问题，告诉你改在 Canon 里打开那个文件夹。要浏览它，用 Canon 项目栏顶上的**项目目录**按钮，或者点侧栏里 `rness/` 下的那个文件。
 
@@ -870,7 +870,7 @@ Canon 模式脚下的**导入栏**把外面的材料带进一个卷。选这是�
 
 **卡片。** 左栏旁边那一列就是卷本身，一个模块一个模块、一个种类一个种类，每个条目一张卡片：一行写着它的 id、种类、状态和谁可以看；它的名字和摘要；然后是其余每个字段。指向另一个条目的 id 是一个链接——点它，这一列就把你带到那张卡片并让它闪一下，旁边有个 **↩ 回到你刚才的位置** 小药丸送你回去。路径也是链接，会用它自己的模式把那样东西打开：文件夹在 Canon 里，文章在 wiki 阅读器里，文本在阅读/编辑里，另一个卷在查看器里。大卷起初每个种类只显示四十张卡片，其余的用**显示全部**；⌘F 在屏幕上的卡片里找词，所以要搜一个折叠着的种类，先显示全部。
 
-**工具栏。** 在你项目里的一个卷上，**问题**（旁边写着有几个待答）会打开那张让你回答这个卷所问之事的卡片（第 13.7 节）；在 fabulac 上，**构建与编译…**打开它的构建（第 12.7 节）；在 holograph 上，**制作 isograph…**做出它的公开面孔（第 13.8 节）。**透镜…**把卷从这个或那个角度画成图——一棵树、一张一切及其连接方式的地图，或者对 fabula 来说，它的主张——并在 merirmaid 模式（第 22 节）里打开它，在那里同一个选择器就地切换角度，shift-点击一个节点会给出**显示条目**，回到它的卡片。**以原始文本打开**把文件本身当纯文本显示；对 Holotype 这种由一整个文件夹的文件组成的东西，它先把它们列出来。**关于这种格式**在讲这个卷所用格式的那一部分打开规范（第 13.1 节）。**大纲**隐藏和显示左栏，尺寸按钮把查看器停靠到你的工作旁边，就像阅读/编辑的迷你尺寸那样。
+**工具栏。** 在你项目里的一个卷上，**问题**（旁边写着有几个待答）会打开那张让你回答这个卷所问之事的卡片（第 13.7 节）；在 fabulac 上，**构建与编译…**打开它的构建（第 12.7 节）；在 holograph 上，**制作 isograph…**做出它的公开面孔（第 13.8 节）。**透镜…**把卷从这个或那个角度画成图——一棵树、一张一切及其连接方式的地图，或者对 fabula 来说，它的主张——并在 merirmaid 模式（第 23 节）里打开它，在那里同一个选择器就地切换角度，shift-点击一个节点会给出**显示条目**，回到它的卡片。**以原始文本打开**把文件本身当纯文本显示；对 Holotype 这种由一整个文件夹的文件组成的东西，它先把它们列出来。**关于这种格式**在讲这个卷所用格式的那一部分打开规范（第 13.1 节）。**大纲**隐藏和显示左栏，尺寸按钮把查看器停靠到你的工作旁边，就像阅读/编辑的迷你尺寸那样。
 
 **enough 对 Holotype 做什么，不碰什么。** 它读它、浏览它、画它、用 MacroCOSM 自己的检查来检查它，并把它的任何文件以原始文本打开。它不反编译 Holotype，也不写它的 atem：Holotype 在这里是用来浏览的。它也不运行 Comprise 自己的规则。一份公司描述有些检查只有 Comprise 知道怎么做，左栏会明说它留给 Comprise 自己的工具多少项。那一行不是失败；Comprise 的规则归 Comprise。当一个文件根本没法当作卷来读时，查看器会用一句话说明原因，并提供**以原始文本打开**，所以总有东西可看。
 
@@ -1147,50 +1147,52 @@ fabulac 蕴含两类东西，就像任何 fabula 蕴含它的 short 一样。卡
 
 **这一版的限制。** 只有 Lean 4。Lean 是由规则按文本读的：名字按拼写来配，所以偶尔两个声明之间的一条链接可能缺了，或者指到了两个同名声明里错的那一个，而 fabulam 会说它是这样读的。文件夹里的某个文件依靠它的另一个文件里的声明时，fabulam 还会说那个名字是怎样**对应**上的：*full*，文件写出了完整的名称；*last*，文件只写了名称的末尾，其余由 `namespace` 或 `open` 补足；或者 *several*，这个名称可能对应不止一个声明。什么都不构建，也什么都不运行。一份总 fabulam 之下最多六十个文件、一万二千行；超过这些，构建在开始之前就会被拒绝，并附一句话。
 
-### 12.12 A canon's fabulaw, and its rulebook
+### 12.12 一部正典的 fabulaw，以及它的 rulebook
 
-A **fabulaw** is the fabula of a continuity's laws: a bounded world, such as a fictional setting, a game, a ruleset or an institution, taken apart into every law that can bear on someone in it. It's the fifth flavour of a fabula, beside the fabulan, the fabulap, the fabulac and the fabulam. The texts it's taken from are its **canon**. From a fabulaw enough compiles a **rulebook** by rule: the law for reading top to bottom, whole or for one party.
+**fabulaw** 是一个连续世界的法则的 fabula：一个有边界的世界，比如一个虚构的场景、一个游戏、一套规则或一个机构，被拆成每一条可能作用到其中某个人身上的法则。它是 fabula 的第五种，排在 fabulan、fabulap、fabulac 和 fabulam 之后。它所取自的那些文本，就是它的**正典**。enough 按规则从一份 fabulaw 编译出一本 **rulebook**（规则书）：可以从头读到尾的法则，整本的，或者只为某一方的。
 
-What it's for: asking what binds a character, a player or a member in a situation, and getting a whole answer, with each law's exceptions, what follows a breach, and the lines of the canon it came from. A fabulaw can also be the contract a game or a simulation is built to, and taking a canon apart as law shows where it is silent and where it contradicts itself.
+它是做什么用的：问在某个处境里，是什么约束着一个人物、一个玩家或一个成员，并得到一个完整的答案，带着每条法则的例外、违反之后会发生什么，以及它出自正典的哪几行。fabulaw 也可以是建一个游戏或一个模拟时所依的契约；而把一部正典当作法则拆开，会让人看到它在哪里沉默，又在哪里自相矛盾。
 
-**A reading, never legal advice.** A fabulaw and its rulebook are a reading of a canon. They have no legal force and give no legal advice, and every rulebook says so in its first line.
+**是一种读法，绝不是法律意见。** fabulaw 和它的 rulebook 是对一部正典的一种读法。它们没有法律效力，也不提供法律意见，每一本 rulebook 都在第一行这样说，一字不差，用英文："Compiled by rule from the fabulaw. A reading of the law, not legal advice, and it settles nothing."（按规则从 fabulaw 编译而成；是对法则的一种读法，不是法律意见，也不裁决任何事。）
 
-**What it holds.** Nine kinds of item, each with its lines in the canon:
+**它装着什么。** 九种条目，每一种都带着它在正典里的那几行：
 
-- **law** — one law, with its **force**: *must* or *must-not* (a duty), *should* or *should-not* (manners: nothing follows a breach but its own cost), *may* (a liberty), *can* (a power to change something), *cannot*, *counts-as* (a definition) or *holds* (how the world is; every equation is a law that holds). A law also says whom it binds, where and when it applies, what it reads and writes, its exceptions, and what follows a breach.
-- **rank** — a level of authority. A law of a lower-numbered rank prevails.
-- **party** — who can act or be bound: a person, a machine, a body, or a part that someone plays.
-- **reach** — where or when a law applies: a place, a time, a phase, a state or a company. A law of a city holds in its alleys.
-- **quantity** — a number the continuity keeps, with where it starts.
-- **act** — something a party can do.
-- **procedure** — an ordered run of steps, each step with who takes it.
-- **gap** — what the canon leaves unsaid.
-- **conflict** — where two laws, or two passages that state one law, collide.
+- **law**（法则）—— 一条法则，带着它的**效力**：*must* 或 *must-not*（义务），*should* 或 *should-not*（礼数：违反之后只有它自己的代价），*may*（自由），*can*（改变某件事的权力），*cannot*，*counts-as*（定义），或 *holds*（世界是什么样的；每一个等式都是一条成立的法则）。一条法则还会说它约束谁、在哪里和什么时候适用、它读什么写什么、它的例外，以及违反之后会发生什么。
+- **rank**（等级）—— 一层权威。编号较小的等级里的法则优先。
+- **party**（一方）—— 能行动或能被约束的：一个人、一台机器、一个机构，或某人扮演的一个身份。
+- **reach**（适用范围）—— 一条法则在哪里或什么时候适用：一个地方、一段时间、一个阶段、一种状态或一家公司。一座城市的法则在它的小巷里也成立。
+- **quantity**（数量）—— 连续世界记着的一个数，带着它从哪里开始。
+- **act**（行为）—— 一方能做的事。
+- **procedure**（程序）—— 一串有序的步骤，每一步带着由谁来走。
+- **gap**（空白）—— 正典没说的部分。
+- **conflict**（冲突）—— 两条法则，或陈述同一条法则的两段文字，撞在一起的地方。
 
-**Closure.** Every party that acts names its **residual law**: the law that holds for it when no other law speaks. That's what makes the answer to "what bears on this party, here?" whole. When the canon gives no residual law for a party, the fabulaw shows that as a gap.
+**闭合。** 每一个会行动的一方都点名它的**剩余法则**：在没有其他法则说话时对它成立的法则。正是这个让「在这里，什么作用于这一方？」的答案是完整的。当正典没有给某一方剩余法则时，fabulaw 把这一点显示为一个空白。
 
-**Gaps, and supplied laws.** A fabulaw never fills a silence quietly. Where the canon doesn't say something, the field says so and a gap is written, with the laws near it and the residual law it falls to meanwhile. A world that has to run needs its gaps closed, so when you ask for it, and only then, enough writes a **supplied law** for each open gap: a default, marked *assumed*, that names the gap it closes. The rulebook prints **SUPPLIED** on every one.
+**空白，以及补设的法则。** fabulaw 从不悄悄填补沉默。凡是正典没说的地方，那个字段就照实说没说，并写下一个空白，带着它附近的法则，以及在此之前它归于的那条剩余法则。一个要运转的世界需要把空白补上，所以在你要求的时候，也只在那时，enough 会为每一个未补的空白写一条**补设的法则**：一个默认，标为 *assumed*，点名它补上的那个空白。rulebook 在每一条上都印着 **SUPPLIED**。
 
-**Rulings.** The owner of a continuity answers its questions in a **session**, and each answer is written in as a law that stands as the canon does; the rulebook prints **RULED** on it and lists the session's answers. A ruling can open a gap of its own, and that's said too.
+**裁定。** 掌管一个连续世界的人在一次**会话**里回答它的问题，每一个回答都作为一条与正典同样成立的法则写进去；rulebook 在上面印 **RULED**，并列出那次会话的回答。一个裁定可能打开它自己的空白，这一点也会说出来。
 
-**The staged derive.** A fabulaw is taken from one canon text in stages, as a fabulam is from a proof (section 12.11). Each stage is a program of the shipped Thym file `decompile-fabulaw` (section 13.4), and after each one the fabulaw so far is written beside the text, as `<name>.fabulaw.cosm`:
+**读一份。** `.fabulaw.cosm` 在 cosm 查看器里打开（第 12.3 节），在卡片上方，fabulaw 会有一个自己的顶部，按规则画出，不用模型：连续世界的边界、它的时钟和它的计数，照文件里写的那样；空白，未补的在前，每一个带着在此之前它归于什么；冲突，未解决的在前；**适用于某一方的法则**，你在这里选择一方，愿意的话再选要限定的地点和时间，就能看到适用于它的每条法则，按等级排列，其剩余法则排在最后；以及按顺序排列的各等级，数字较小者优先，每条法则在适用时标着 已补设、已裁定、剩余 或 固定。那里点到名的一切都连到它的卡片。
 
-1. **survey**, by rules: the text's sections and their lines. A heading is a line in capitals, or a markdown heading, standing alone; a long section is cut at its blank lines.
-2. **cast**, which asks the model, one section at a time: the continuity's own words, its parties, reaches, things and quantities.
-3. **laws**, which asks the model, one section at a time: the acts, the procedures and their steps, and the laws.
-4. **rank**, which asks the model once: the ranks, each law's rank, and which law makes an exception to which.
-5. **closure**: rules find every party that acts with no residual law, every field the canon left unsaid and every act no law names, and the model words each residual law, or says the canon gives none, and words each gap.
-6. **collide**: rules propose the pairs of laws that share what they're about, read or write, and the model judges each pair. A conflict nothing in the canon settles stays unsettled.
-7. **supply**, which asks the model one gap at a time, and runs only when you ask for defaults.
-8. **ask**, by rules: a question for every open gap and every unsettled conflict, for the continuity's owner to answer in a session (section 13.7).
+**分阶段的推导。** fabulaw 是从一份正典文本里分阶段取出来的，就像 fabulam 从一份证明里取出来那样（第 12.11 节）。每个阶段都是自带的 Thym 文件 `decompile-fabulaw` 里的一个程序（第 13.4 节），每完成一个，到那时为止的 fabulaw 就写到文本旁边，名为 `<name>.fabulaw.cosm`。阶段的名字是 Thym 的词，照原样保留：
 
-**Nothing invented.** Everything the model gives cites lines of the section it was shown, and an answer that cites lines it wasn't shown is refused and asked again. A name the build doesn't hold is dropped, never guessed. The model never settles a conflict by ruling: only the owner rules.
+1. **survey**（勘查），按规则：文本的各节和它们的行。标题是单独成行的一行大写字母，或一个 markdown 标题；一个长的节在它的空行处切开。
+2. **cast**（登场），会问模型，一次一节：连续世界自己的用词、它的各方、适用范围、事物和数量。
+3. **laws**（法则），会问模型，一次一节：行为、程序和它们的步骤，以及法则。
+4. **rank**（等级），问模型一次：各等级、每条法则的等级，以及哪条法则是哪条法则的例外。
+5. **closure**（闭合）：规则找出每一个没有剩余法则的行动方、每一个正典没说的字段，以及每一个没有法则点名的行为，由模型写出每一条剩余法则，或者说正典没有给出，并写出每一个空白。
+6. **collide**（碰撞）：规则提出那些共享所谈之事、所读或所写的法则对，由模型判断每一对。正典里没有任何东西能解决的冲突，就保持未解决。
+7. **supply**（补设），一次问模型一个空白，只在你要求默认时才运行。
+8. **ask**（提问），按规则：为每一个未补的空白和每一个未解决的冲突提一个问题，由掌管这个连续世界的人在一次会话里回答（第 13.7 节）。
 
-**Running it.** In this edition the derive runs from the command line, in the folder that holds the canon: `python -m enough.fabulaw_job rules.txt`. `--rules` runs the survey alone, with no model; `--supply defaults` asks for the supplied laws; `--bounds` takes one sentence saying what's inside the continuity. A build that stops takes up again after the last stage that landed, and a canon that has changed since its survey is built again from the survey. The result lists what the fabulaw's own checks find, so you see where the canon is silent.
+**不编造任何东西。** 模型给出的每样东西都引用它被展示的那一节里的行；一个引用了没给它看的行的回答会被拒绝，重新再问。构建里没有的名字会被丢掉，绝不靠猜。模型从不以裁定来解决一个冲突：只有掌管这个连续世界的人才裁定。
 
-**The rulebook and bearing.** `python -m enough.fabulaw rulebook <name>.fabulaw.cosm` compiles the rulebook, and `--for` a party gives that party's. `bearing` lists the laws that bear on a party, ranked, with its residual law last. With the macrocosm-oes skill on (section 20.5), your readvisor's `fabulaw` tool does the same, and checks a fabulaw.
+**运行它。** 在这一版里，推导从命令行运行，在放着正典的那个文件夹里：`python -m enough.fabulaw_job rules.txt`。`--rules` 只运行勘查，不用模型；`--supply defaults` 要求补设的法则；`--bounds` 接受一句话，说明连续世界里面有什么。停下的构建会从最后一个落地的阶段之后接着走，而自勘查以来改动过的正典会从勘查开始重新构建。结果会列出 fabulaw 自己的检查发现了什么，好让你看到正典在哪里沉默。
 
-**Limits, in this edition.** One canon text a build. A canon of several texts, or one far longer than a few thousand lines, would want a head fabulaw with parts, which isn't made yet. Worked cases aren't derived yet; a fabulaw's cases are written by hand.
+**rulebook 和适用的法则。** `python -m enough.fabulaw rulebook <name>.fabulaw.cosm` 编译 rulebook，`--for` 加上一方，就给出那一方的。`bearing` 列出适用于某一方的法则，按等级排列，其剩余法则排在最后。打开 macrocosm-oes 技能（第 20.5 节）后，你的阅问的 `fabulaw` 工具也能做同样的事，并检查一份 fabulaw。查看器能显示适用于某一方的法则，但还没有 rulebook 的按钮：rulebook 从命令行来，或者从你的阅问那里来。
+
+**这一版的限度。** 一次构建一份正典文本。由几份文本组成的正典，或者远远长过几千行的一份，需要一个带部分的总 fabulaw，而它还没做出来。演算的案例还不会推导；fabulaw 的案例是手写的。
 
 ---
 
@@ -1254,7 +1256,7 @@ enough 有六份文档可读——这份手册；开发者手册，英文的，�
 - **示例** 显示一节所含的示例，而在一个示例自己的卡片上，则是这个示例本身，活的；
 - **被提及** 列出指向这个条目的每一个别的条目：和 short 下页边那个记号是同一个数。
 
-每张卡片最后都是**以此为中心的关系图**：这个条目和它一步之内的邻居，在 merirmaid 模式里画出来（第 22 节），条目本身加粗。按住 shift 点一个节点，选**显示条目**，你就到了那个节点的卡片上。
+每张卡片最后都是**以此为中心的关系图**：这个条目和它一步之内的邻居，在 merirmaid 模式里画出来（第 23 节），条目本身加粗。按住 shift 点一个节点，选**显示条目**，你就到了那个节点的卡片上。
 
 **活的示例。** 规范里每一个装着完整 `.cosm` 文件的代码块都是一个示例，它的卡片会当场把它作为一个独立的卷载入：一行字说明它站不站得住——*cosm/0 · ok — no problems*，或者哪里不对——一个选择器用它的任何一个透镜把它画出来，**在 cosm 查看器里打开**则把它整个打开。所以这些示例没法悄悄烂掉：哪天有一个不再载入了，它的卡片会说出来。
 
@@ -1338,7 +1340,7 @@ end
 
 被拒绝时，卡片会开着，写着原因，这次运行正在做的东西一样都不保留。原因下面，对每个失败的步骤，列出不成立的检查和原因，用的是契约自己的话——`assert … else "…"` 会在这里说出它的那句话——而对一个被问了不止一次模型的步骤，还有**再次询问模型时告诉它的话**：每次尝试之后，拿给它看的那些不成立之处，好让它改对。其余的在**查看轨迹**里。
 
-*轨迹*是一次运行做过的事，写了下来：每个节点一张卡片，写着步骤、它的动作、是什么回答了它（代码、规则，或者叫得出名字的模型）、试了几次、花了多少秒和多少 token，以及每一项检查和它的结论，✓ 成立或 ✗ 不成立，不成立的还写着为什么；被问了不止一次的步骤，会留着每一次失败的尝试，折叠在*失败的尝试*下面。它的标题行用一句话说完整次运行：*ran publish-story on notes.md in 180 s on g40-04: 7 steps, all checks green*。它所遵循的计划折叠在下面，画成一张图，图里每个节点都在它上方、有线和它相连的那些节点之后运行；单独打开的计划（来自一个 `.plan.cosm` 文件）还有**用 plan 透镜画出来**，它会把计划送到 merirmaid（第 22 节）。轨迹保存在 `~/enough/thym/runs/` 里，每次运行一个文件夹，连同模型给出的每一个答案——正是这些，让一次运行可以重放出一模一样的字节。
+*轨迹*是一次运行做过的事，写了下来：每个节点一张卡片，写着步骤、它的动作、是什么回答了它（代码、规则，或者叫得出名字的模型）、试了几次、花了多少秒和多少 token，以及每一项检查和它的结论，✓ 成立或 ✗ 不成立，不成立的还写着为什么；被问了不止一次的步骤，会留着每一次失败的尝试，折叠在*失败的尝试*下面。它的标题行用一句话说完整次运行：*ran publish-story on notes.md in 180 s on g40-04: 7 steps, all checks green*。它所遵循的计划折叠在下面，画成一张图，图里每个节点都在它上方、有线和它相连的那些节点之后运行；单独打开的计划（来自一个 `.plan.cosm` 文件）还有**用 plan 透镜画出来**，它会把计划送到 merirmaid（第 23 节）。轨迹保存在 `~/enough/thym/runs/` 里，每次运行一个文件夹，连同模型给出的每一个答案——正是这些，让一次运行可以重放出一模一样的字节。
 
 **程序也是一份文档。** 点一个 `.thym` 文件——在文件树里、在 Canon 里，或者在一张卡片上——它就在文档查看器里打开（第 13.1 节），用的是这份手册的三种密度。在 **atem** 下：它的名字、它的 `why` 的第一句，以及每一步各一行，要问模型的那几步带着 ◆。在 **short** 下：程序就照它写成的样子，每行带着行号。在 **fabula** 下：cosm 查看器的卡片，先是程序自己的卡片，上面有**运行程序…**，然后是按顺序排列的步骤，每一步下面都挂着它的契约。
 
@@ -1763,7 +1765,7 @@ scaffolder 技能开着时（第 20.8 节），在这里做的 scaffold 被默�
 
 **他们有三个来路**，侧栏那一行会说明是哪一种：
 
-- **自带的**——下面那两位，和其他所有自带部件一样，以链接的形式指向 enough 自己的默认。
+- **自带的**——下面那三位，和其他所有自带部件一样，以链接的形式指向 enough 自己的默认。
 - **全局的**——`~/enough/readvisors/` 里的任何东西，它是你的，这台机器上的每个项目都看得见。它从不会替你创建；第一次有东西往里放了一个阅问，它才出现。（这是可写的那一个。桌面版安装里的 defaults 文件夹是封死的。）
 - **项目的**——这个项目 `rness/readvisors/` 里一个真实的文件夹，只属于这个项目。
 
@@ -1779,9 +1781,13 @@ scaffolder 技能开着时（第 20.8 节），在这里做的 scaffold 被默�
 
 一个「可被说服的悲观派」：在 AI 强的地方是真心热情，在 AI 被吹过头的地方是职业性怀疑。当你正要搭一套工作流、并希望早早把失败模式都点出来时，就召唤它。它会反驳「让 AI 去复刻人类经验」，反驳没有人类审查、误差不断累积的链条，反驳用流利的自信冒充专业——同时为 AI 作为整理引擎、知识义肢和排练搭档叫好。它会随证据更新：给它看一套确实管用的工作流，它会明明白白地说，管用。
 
-### 18.3 造你自己的
+### 18.3 probability-manager
 
-两个例子，一种模式。每一个阅问都是同样的一对 markdown 文件，带着同样的小标题：`AGENT.md`，开头是你在侧栏里看到的那个显示名，接着描述这个人怎么思考；`MOTIVATION.md`，说他在乎什么、防着什么、又会在哪里出错。这个模式是在安装时检查的——不是在载入时，所以你多年前手写的一个阅问，今天照样原样管用。
+Solution To Problem（第 22 节）的阅问，侧栏里显示为 **Probability Manager**，自带但默认关着。它是一个决定中段的声音：争论之后，选择之前。它一次只问一个估计，要低、中、高三个数，用你答得上来的话问（「十次里有九次，它高于多少？」），还会问是什么在限定它。你不知道的时候，它可以提出一个范围：它会说这是它自己的，说它依据的是什么，在你接受或更改之前，这个范围一直标着假定。在运行任何东西之前，它会问「解决」是什么意思；说一个机会时，从不离开它所针对的那条及格线；读一次运行，就像一个人会说的那样（「大约十次里有七次」）。而且它从不替你选择：它问你会选哪个选项、为什么，记下你的原话，并在你的决定成为解决方案之前请你确认。再打开 girraph-merirmaid 技能，它就打开了 Solution To Problem，而那需要 16k 或更大的上下文窗口（第 22.1 节）。
+
+### 18.4 造你自己的
+
+三个例子，一种模式。每一个阅问都是同样的一对 markdown 文件，带着同样的小标题：`AGENT.md`，开头是你在侧栏里看到的那个显示名，接着描述这个人怎么思考；`MOTIVATION.md`，说他在乎什么、防着什么、又会在哪里出错。这个模式是在安装时检查的——不是在载入时，所以你多年前手写的一个阅问，今天照样原样管用。
 
 这两个文件你都可以自己写。受支持的办法是 **`readvisory` 技能**（第 20.7 节），它靠提问，把一个真实的人的判断造成一个阅问——可以是你自己，当场问；也可以是某位你希望随时听得到其建议的人，用一份你发给他的问卷。阅问是补上一种你缺的读法最便宜的办法：一只苏格拉底式的橡皮鸭、一个合规审查员、你的目标读者，或者那位总能看出你自己看不见的问题的编辑。
 
@@ -1896,7 +1902,7 @@ scaffolder 技能开着时（第 20.8 节），在这里做的 scaffold 被默�
 
 ### 20.3 girraph-merirmaid
 
-给 enough 那两种图形原语（第 21 和 22 节）用的功夫技能。girraph 那一半教的是像样的 IBIS 制图：一轮一个问题、不许直接跳到解法、以你的确认作为停下的规则。merirmaid 那一半带着 Mermaid 的写作规矩，比如把节点标签写得短到你能舒服地编辑它。这两个模式不装这个技能也能用；装上之后，你的阅问才真正成为一个有纪律的制图搭档。
+给 enough 那两种图形原语（第 21 和 23 节）用的功夫技能。girraph 那一半教的是像样的 IBIS 制图：一轮一个问题、不许直接跳到解法、以你的确认作为停下的规则。merirmaid 那一半带着 Mermaid 的写作规矩，比如把节点标签写得短到你能舒服地编辑它。这两个模式不装这个技能也能用；装上之后，你的阅问才真正成为一个有纪律的制图搭档。它的第三部分只在阅问 probability-manager 也开着时才起作用（第 18.3 节）：它把一张确认过的地图带到选项、估计、一次运行和你的决定，那就是 Solution To Problem（第 22 节）。
 
 ### 20.4 lexicographer
 
@@ -1997,9 +2003,77 @@ girraph 还能长出一面 **merirmaid 镜子**：在 girraph 工具栏上点一
 
 有三个习惯让 girraph 真正管用。把议题写成问句（「第二年的钱从哪儿来？」，而不是「钱的问题」）。把论据挂在立场上，而不是议题上——理由是支持或反对某个*答案*的理由。以及，在一个分支蔓延开来之前，把它拆进自己的文件。启用 girraph-merirmaid 技能，你的阅问会盯着你把这三条都做到。
 
+**画好之后呢？** 一张确认过的地图可以是你要解决的一个问题的第一步：从地图上取出的选项、你对不确定之事的估计、一次运行，以及你的决定。那就是 Solution To Problem，下一节。
+
 ---
 
-## 22. merirmaid 模式与 `.merirmaid` 扩展名
+## 22. Solution To Problem
+
+一张 girraph 给一个难题画出地图（第 21 节）。**Solution To Problem** 在地图画好之后，陪你走接下来的几步：它把地图变成**选项**，请你对不确定的东西给出**估计**，让每个选项在同样的那些可能的未来里**运行**，并显示每个选项越过你所定的及格线的**机会**。然后它就停下。**决定**由你来做，当你把它**定案**，你选的那个选项就成了这个问题的**解决方案**。
+
+它是为那种「单凭一个最好的猜测会猜错」的决定准备的：要紧的东西不确定，而且短缺的代价大过富余的好处。一次运行不预言任何事。它是对你自己的估计的一种读法：这些估计合在一起说了什么，以及哪一个如果你知道得更清楚，最可能改变答案。
+
+### 22.1 打开它
+
+Solution To Problem 是一种模式，由两个开关组成：阅问 **probability-manager**（第 18.3 节）和技能 **girraph-merirmaid**（第 20.3 节），都在侧栏里打开。两个都开着时，下面有一行会这样说，你的阅问也会拿到能改动问题的工具。阅问开着、技能关着时，那一行会请你把技能也打开。只开技能什么也不变：那就是照常画图。
+
+**它需要 16k 的窗口。** 这个模式需要 16k 个 token 或更大的上下文窗口（第 16 节）。窗口更小时，你发出的消息不会交给模型：聊天会说这个模式需要 16k，以及这个模型的窗口是多少，下面有 **打开模型窗口**，侧栏那一行也会这样说。选一个更大的窗口或换一个模型，或者关掉 probability-manager，不用这个模式来对话。云端模型的窗口在这里不知道，所以模式不会拦它。
+
+**否则只读。** 一张旁边有问题的地图，即使模式关着，也会以只读方式显示三个步骤：每个选项、每个机会都可以看，面板会说打开哪两个开关就能改动它。
+
+### 22.2 三个步骤：地图、选项、机会
+
+在模式打开时打开一个 `.girraph`，girraph 的工具栏上会多出一条 **地图 · 选项 · 机会**，以及一个显示问题**阶段**的标签：地图、选项、估计、运行、决定或已解决。从文件树里打开一个 `.stp.cosm`，会在「机会」处打开它的地图。
+
+**地图** 就是第 21 节的那棵树，和以前一样，上面多了一行。在你说地图画完之前，那里写着 **地图尚未确认。**，旁边是 **确认地图**。确认是一道门：在那之前写不了任何选项，你的阅问也不会提出一个。如果你确认之后地图又变了，那一行会说 **地图在确认之后有了变化。**，并带着 **再次确认**。对地图的改动从不会被拒绝；问题只是会知道这件事。
+
+**选项** 把穿过地图的几条路并排摆出来。**采纳** 底下是一个选项从地图上采纳的立场，每个议题最多一个（同一个议题上的两个立场就是两个选项）；**保留的反对** 底下是它没有回应的反对。**+ 选项** 新增一个。第一个永远是基准，预先填好为 **维持现状**：事情保持原样。每个机会都拿它来比，它不能被删掉。其他每个选项都有 **重命名**、**合并** 和 **删除**，删除之前会先问。名字很长的选项可以有一个给表格用的短名（**简称**）；没有的话，长名字会用省略号截短。表格下面，**没有选项采纳的立场** 显示也许是死路的东西，**由估计回答的未决问题** 显示地图上将由一个数字来回答的未决问题。
+
+**机会** 装着其余的一切，分两栏，面板窄的时候上下叠放：一边是进去的东西，另一边是出来的东西。
+
+### 22.3 及格线和估计
+
+**及格线** 说明怎样算通过。一条及格线有 **名称**（「一年内回本」）、**针对**（它衡量的数量）和 **检验**：关于这个数量的一个条件，比如 `gain >= 0`。没有及格线就什么也运行不了，因为机会永远是某件有名字的事的机会。
+
+**估计** 是你的范围，每个不确定的数量一行：**低**、**中**、**高**，读作十分之一低于它、一半、十分之一高于它。十次里有九次结果高于低的那个数；它高于中间数和低于中间数的可能一样大；十次里有九次结果低于高的那个数。**给出** 写下一个，**更改** 改它。顺序不对的范围，或者偏得没有一条平滑曲线能贴合的范围，不会被收下：面板会用一句话说明原因，通常给一个界限（计数不会低于零，比例待在 0 和 1 之间）就能修好。当只有某个选项涉及它时，一个估计可以只在那个选项下成立：第二台烤炉的价格，就是买一台的那个选项下的估计。
+
+**数字是谁给的。** 每个数字都带一个标记，屏幕上是两种之一：**已给出**，是你的数字；或 **假定**，是因为你不知道而由你的阅问提出的数字。假定的数字会说明是谁提出的，在你按下 **接受** 或改动它之前一直是假定，每次运行都会说它用了多少个假定的数字。在文件里，标记一共四种。除了 `given` 和 `assumed`，还有 `observed`（观测），一个按数据拟合的估计，必须注明数据从哪里来（一个来源，以及在其中何处）：对标为 observed 却只是个范围、或没有引用任何数据的估计，检查会给出警告；任何其他形式的引用都会被拒绝。还有 `derived`（推导），由公式算出的数字，公式一并显示。你的阅问可以用引用的数据拟合一个估计；面板自己的表单只收低、中、高。
+
+**关联** 说明两个估计是 **同向变动** 还是 **反向变动**，以及 **弱**、**中等** 或 **强**：销量高的时候，退货也高吗？**+ 关联** 新增一个。**已知数字** 列出不确定以外的东西：文件里定好的一个值，或来自账簿的一个数字。
+
+### 22.4 运行
+
+**运行** 让每个选项都走同样的试验，除非问题另有规定，就是 1,000 次：从你的估计里抽出来的可能的未来，于是第 37 次试验对每个选项都是同一个未来，选项之间的差别是选项自己的差别，不是运气的差别。在按钮旁边，运行会说明它是什么：试验，每个选项都相同，日期，以及估计里有多少是假定的。同一个文件再运行一次，得到同样的数字。
+
+表格把选项和及格线对起来。每一格都是那个选项越过那条及格线的**机会**：它越过的试验所占的比例。基准那一行里的短横，表示那条及格线不为它计分，因为让事情保持原样，就把那条及格线衡量的东西定住了。
+
+打开一个选项（起初是决定所选的那个），你会看到它对每条及格线所衡量之物的**范围**，低 · 中 · 高；在 **影响最大的** 底下，是最多三个估计，它们的试验与这项衡量涨落得最紧，同涨处标 +，一涨一落处标 −。只点名在那个选项下这项衡量据以算出的数量。
+
+**接下来值得问的** 为每条及格线点出那些估计：它们的答案最常改变领先的选项，以及多常改变。把其中一个弄得更清楚，比把别的任何东西弄得更清楚都值得。如果没有哪个估计的答案会改变领先者，这个标题就不出现。
+
+**过时。** 一次运行建立在它读过的一切之上：选项、估计、地图和库。其中任何一样变了，面板就会说这次运行已过时，请你再运行一次；建立在它之上的决定也一起过时。运行之后新增的选项，在选项表和表格里都显示 **尚未运行**；新的运行要等到那个选项需要的一切都有了值，面板会说缺的是什么。
+
+### 22.5 决定和解决方案
+
+**决定由你做出。面板从不替你选择。** 这一行就在 **记录决定** 上方，它就是全部的规则：面板和你的阅问会告诉你，运行在每条及格线上对每个选项说了什么，但谁都不会告诉你该选哪个。
+
+记录一个决定时会问：**选择了**（哪个选项，胜过其他所有选项）、**因为**（为什么，用你自己的话）和 **什么会改变它**（一个数量，如果结果不同，你就会改主意）。**再看** 填你想什么时候回头再看。你在「因为」里用数字写下的数（71%、十次里 7 次、17,890）必须是运行显示过的数，否则决定不会保存；用文字写的数只属于你自己。决定建立在最近的一次运行之上，所以必须先有一次。今天之前做出的决定，在 **决定日期（如早于今天）** 里填它的日期：某一天（2026-11-30）或某个月（2026-11），绝不晚于今天。
+
+记录下来的决定还不是解决方案。**定案** 会再问一次，**定案这个决定？**，并带着 **定案日期（如早于今天）**，用于早于现在的定案（绝不早于决定做出之时）。定案之后，它的选项就是 **解决方案**，阶段显示为已解决。定案过的决定绝不会再定案一次；除了删除这个决定，没有任何办法撤销定案，而删除之前会先问。
+
+在屏幕上，做决定的人是 **你**；文件里写的是 "the person"。你的阅问提出的数字会显示 **Probability Manager**。
+
+### 22.6 问题存放在哪里
+
+一个问题是并排放着的三个普通文件，按它的地图命名：地图本身，比如 `plan.girraph`，它的格式不因这一切而改变（第 21 节）；问题，`plan.stp.cosm`，用 MacroCOSM OES 写成（第 13 节），装着选项、估计、关联、及格线、运行和决定；以及它的库，`plan.SIPmath`，装着试验的配方，每当估计改变就从估计重新做出来。问题文件是源头，库是从它做出来的。
+
+两者都只能通过面板和你的阅问的工具来改：每次改动在写入之前都会检查，如果会让问题坏掉，就会被拒绝，并用一句话说明原因。编辑器不会覆盖保存其中任何一个。
+
+**在任何系统上都是同样的字节。** enough 为库算出的每个数字都写到十二位有效数字，而一个已经放在文件旁边的库，不会因为只有另一台机器的算术才会造成的差别而被重写。所以一个带到另一台机器上的问题，会逐字节保住它的库，它的运行和决定在那里依然是最新的，运行也会重算出同样的数字。
+
+---
+
+## 23. merirmaid 模式与 `.merirmaid` 扩展名
 
 girraph 画的是一场论证，**merirmaid** 描的是一个结构。一个 `.merirmaid` 文件就是一张 [Mermaid](https://mermaid.js.org/) 图——流程图、时序图、状态机、ER 图，Mermaid 画得出来的都行——带一小段 frontmatter 头部，在浏览器里实时渲染。当然是本地渲染；和 enough 里的一切一样，不走 CDN。
 
@@ -2016,7 +2090,7 @@ girraph-merirmaid 技能（第 20.3 节）带着这两种文件的写作纪律�
 
 ---
 
-## 23. 接下来往哪儿走
+## 24. 接下来往哪儿走
 
 让 enough 变成你的，最快的路：
 

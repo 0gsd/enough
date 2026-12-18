@@ -132,7 +132,7 @@ A project whose folder isn't there right now — an unplugged external drive, a 
 
 ### 2.2 Clicking a project: the map
 
-A single click doesn't open a project. It draws you a **map** of it: a read-only merirmaid diagram (section 22) of the folder's visible contents, with a small information node at the top carrying the path, the file count, the ¶ and W totals, and when the project was created, last opened and last edited. It's the same kind of picture Canon draws of a volume when you click the little diagram button on its tile (section 12.1), pointed at a project instead.
+A single click doesn't open a project. It draws you a **map** of it: a read-only merirmaid diagram (section 23) of the folder's visible contents, with a small information node at the top carrying the path, the file count, the ¶ and W totals, and when the project was created, last opened and last edited. It's the same kind of picture Canon draws of a volume when you click the little diagram button on its tile (section 12.1), pointed at a project instead.
 
 The map is for the moment when you have four folders with plausible names and you want to know which one has the chapters in it. Look, and then decide.
 
@@ -453,7 +453,7 @@ Here's the part that changes how you work: your readvisors can see them. The `re
 - **Markdown (`.md`)** renders formatted in the read face and as source in the edit face. Markdown is enough's native tongue — nearly everything the system itself writes is markdown.
 - **Plain text**, and anything text-like, opens in read/edit as text.
 - **`.girraph`** files open in girraph mode instead (section 21).
-- **`.merirmaid`** files open in merirmaid mode instead (section 22).
+- **`.merirmaid`** files open in merirmaid mode instead (section 23).
 - **Saved Wikipedia articles** (`article.html` inside a `wiki/` folder) open in the wikisink reader at full fidelity (section 11.2).
 - **Word documents, PDFs, ebooks, decks, workbooks** open as an editable markdown **twin** — one row in the tree, one click, and an **export** button in the chrome for writing your changes back. That's section 7, and it's the whole story.
 - **Images** (`.png`, `.jpg`, `.gif`, `.webp`, `.bmp`, `.svg`) open in a plain viewer (section 7.9). Images *inside* a document render in the read face like any other picture in markdown.
@@ -829,7 +829,7 @@ Every volume carries a **catalog**: `canon.cosm`, at its root, which enough keep
 
 The catalog is **read-only**, the way the old cachebox chart was, and for the same reason: it reflects the volume, so to change the catalog, change the volume. An edit from the editor or from a readvisor is refused with a sentence saying so, and an edit made by some other program is simply rewritten the next time enough looks. What you *can* do is read it. Its tile wears a **catalog** tag; double-click it and it opens in the cosm viewer (section 12.3), one card per item, every file a link that opens the file. And because it's a `.cosm` file — plain text, in the grammar of section 13 — it's as readable outside enough as anything else you keep.
 
-For the shape of a volume at a glance there's still a picture: the **little diagram button** on a volume's tile draws its folders and files as a merirmaid diagram (section 22). It's drawn fresh each time you ask rather than kept as a file, so it's never out of date, and there's nothing in the volume to tidy up after it.
+For the shape of a volume at a glance there's still a picture: the **little diagram button** on a volume's tile draws its folders and files as a merirmaid diagram (section 23). It's drawn fresh each time you ask rather than kept as a file, so it's never out of date, and there's nothing in the volume to tidy up after it.
 
 **The project catalog.** A project gets a catalog too: `rness/canon.cosm`, the same kind of list for everything the project's own file tree shows — `rness/` itself aside — with the same note of each file's twins and atem. It's written when the project opens and brought up to date whenever Canon or the cosm viewer looks at it, and it's read-only like a volume's. It records structure and nothing else: no sizes, no dates, nothing that moves when you merely edit a file, so a project you keep under git doesn't churn every time you save. It stops at 5,000 items; past that, the folders it has no room for are listed without their contents, each with an open question telling you to open that folder in Canon instead. To browse it, use the **project catalog** button at the top of Canon's project pane, or click the file in the sidebar under `rness/`.
 
@@ -870,7 +870,7 @@ Double-click any of them in Canon — a catalog's tile says **catalog**, a Holot
 
 **The cards.** The column beside the rail is the volume itself, module by module and kind by kind, one card per item: a line with its id, kind, status and who may see it; its name and summary; then every other field. An id that points at another item is a link — click it and the column carries you to that card and flashes it, with the **↩ back to where you were** pill to take you back. A path is a link too, and opens the thing in its own mode: a folder in Canon, an article in the wiki reader, a text in read/edit, another volume in the viewer. A big volume shows forty cards per kind at first, with **show all** for the rest; ⌘F finds words in the cards on screen, so show all before you search a kind that's folded.
 
-**The toolbar.** **questions**, on a volume in your project, with how many are open beside it, opens the card where you answer what the volume asks (section 13.7); on a fabulac, **build and compile…** opens its build (section 12.7); on a holograph, **the isograph…** makes its public face (section 13.8). **lens…** draws the volume as a diagram from one angle or another — a tree, a map of everything and how it connects, or, for a fabula, its claims — and opens it in merirmaid mode (section 22), where the same picker switches the angle in place and shift-clicking a node offers **show item**, back to its card. **open raw** shows the file itself as plain text; for a Holotype, which is a whole folder of files, it lists them first. **about this format** opens the specification at the part about this volume's format (section 13.1). **outline** hides and shows the rail, and the size button docks the viewer beside your work, the way read/edit's mini size does.
+**The toolbar.** **questions**, on a volume in your project, with how many are open beside it, opens the card where you answer what the volume asks (section 13.7); on a fabulac, **build and compile…** opens its build (section 12.7); on a holograph, **the isograph…** makes its public face (section 13.8). **lens…** draws the volume as a diagram from one angle or another — a tree, a map of everything and how it connects, or, for a fabula, its claims — and opens it in merirmaid mode (section 23), where the same picker switches the angle in place and shift-clicking a node offers **show item**, back to its card. **open raw** shows the file itself as plain text; for a Holotype, which is a whole folder of files, it lists them first. **about this format** opens the specification at the part about this volume's format (section 13.1). **outline** hides and shows the rail, and the size button docks the viewer beside your work, the way read/edit's mini size does.
 
 **What enough does with a Holotype, and what it leaves alone.** It reads one, browses it, draws it, checks it with MacroCOSM's own checks, and opens any of its files raw. It doesn't decompile a Holotype or write its atem: a Holotype is for browsing here. And it doesn't run Comprise's own rules. A company description has checks only Comprise knows how to make, and the rail says plainly how many it leaves to Comprise's own tools. That line isn't a failure; Comprise's rules belong to Comprise. When a file can't be read as a volume at all, the viewer says why in a sentence and offers **open raw**, so there's always something to look at.
 
@@ -1153,7 +1153,7 @@ A **fabulaw** is the fabula of a continuity's laws: a bounded world, such as a f
 
 What it's for: asking what binds a character, a player or a member in a situation, and getting a whole answer, with each law's exceptions, what follows a breach, and the lines of the canon it came from. A fabulaw can also be the contract a game or a simulation is built to, and taking a canon apart as law shows where it is silent and where it contradicts itself.
 
-**A reading, never legal advice.** A fabulaw and its rulebook are a reading of a canon. They have no legal force and give no legal advice, and every rulebook says so in its first line.
+**A reading, never legal advice.** A fabulaw and its rulebook are a reading of a canon. They have no legal force and give no legal advice, and every rulebook says so in its first line, word for word: "Compiled by rule from the fabulaw. A reading of the law, not legal advice, and it settles nothing."
 
 **What it holds.** Nine kinds of item, each with its lines in the canon:
 
@@ -1173,6 +1173,8 @@ What it's for: asking what binds a character, a player or a member in a situatio
 
 **Rulings.** The owner of a continuity answers its questions in a **session**, and each answer is written in as a law that stands as the canon does; the rulebook prints **RULED** on it and lists the session's answers. A ruling can open a gap of its own, and that's said too.
 
+**Reading one.** A `.fabulaw.cosm` opens in the cosm viewer (section 12.3), and above its cards a fabulaw gets a top of its own, drawn by rule, with no model: the continuity's bounds, its clock and its counts as the file writes them; the gaps, open ones first, each with what it falls to meanwhile; the conflicts, unsettled first; **what bears on a party**, where you choose a party, and if you like the places and times to narrow it to, and see every law that bears on it, by rank, with its residual law last; and the ranks in order, a lower number prevailing, each law marked SUPPLIED, RULED, residual or fixed where it is one. Everything named there links to its card.
+
 **The staged derive.** A fabulaw is taken from one canon text in stages, as a fabulam is from a proof (section 12.11). Each stage is a program of the shipped Thym file `decompile-fabulaw` (section 13.4), and after each one the fabulaw so far is written beside the text, as `<name>.fabulaw.cosm`:
 
 1. **survey**, by rules: the text's sections and their lines. A heading is a line in capitals, or a markdown heading, standing alone; a long section is cut at its blank lines.
@@ -1188,7 +1190,7 @@ What it's for: asking what binds a character, a player or a member in a situatio
 
 **Running it.** In this edition the derive runs from the command line, in the folder that holds the canon: `python -m enough.fabulaw_job rules.txt`. `--rules` runs the survey alone, with no model; `--supply defaults` asks for the supplied laws; `--bounds` takes one sentence saying what's inside the continuity. A build that stops takes up again after the last stage that landed, and a canon that has changed since its survey is built again from the survey. The result lists what the fabulaw's own checks find, so you see where the canon is silent.
 
-**The rulebook and bearing.** `python -m enough.fabulaw rulebook <name>.fabulaw.cosm` compiles the rulebook, and `--for` a party gives that party's. `bearing` lists the laws that bear on a party, ranked, with its residual law last. With the macrocosm-oes skill on (section 20.5), your readvisor's `fabulaw` tool does the same, and checks a fabulaw.
+**The rulebook and bearing.** `python -m enough.fabulaw rulebook <name>.fabulaw.cosm` compiles the rulebook, and `--for` a party gives that party's. `bearing` lists the laws that bear on a party, ranked, with its residual law last. With the macrocosm-oes skill on (section 20.5), your readvisor's `fabulaw` tool does the same, and checks a fabulaw. The viewer shows bearing, but it has no button for the rulebook yet: a rulebook comes from the command line or from your readvisor.
 
 **Limits, in this edition.** One canon text a build. A canon of several texts, or one far longer than a few thousand lines, would want a head fabulaw with parts, which isn't made yet. Worked cases aren't derived yet; a fabulaw's cases are written by hand.
 
@@ -1254,7 +1256,7 @@ At the **fabula** the document becomes cards, one per item, drawn the way the co
 - **examples** shows the examples a section holds, or, on an example's own card, the example itself, live;
 - **mentioned in** lists every other item that points at this one: the same count as the margin mark at the short.
 
-Every card ends with **graph around this**: the item and its neighbours, one step out, drawn in merirmaid mode (section 22) with the item itself in bold. Shift-click a node for **show item** and you're on that node's card.
+Every card ends with **graph around this**: the item and its neighbours, one step out, drawn in merirmaid mode (section 23) with the item itself in bold. Shift-click a node for **show item** and you're on that node's card.
 
 **Live examples.** Every block in the specification that holds a complete `.cosm` file is an example, and its card loads it as a volume of its own, there and then: a line says whether it holds together — *cosm/0 · ok — no problems*, or what's wrong — a picker draws it with any of its lenses, and **open in the cosm viewer** opens it whole. So the examples can't quietly rot: if one ever stopped loading, its card would say so.
 
@@ -1338,7 +1340,7 @@ When it lands, the card stays open and says *what it made*: each output by its n
 
 When it's refused, the card stays open with the reason, and nothing the run was making is kept. Under the reason, for each step that failed, the checks that failed and why, in the contract's own words — `assert … else "…"` says its sentence here — and, for a step that asked the model more than once, **what the model was told when it was asked again**: after each attempt, the failures it was shown so it could put them right. **show the trace** has the rest.
 
-A *trace* is what a run did, written down: one card per node, with the step, its move, what answered it (code, rules, or the model by name), how many tries, the seconds and tokens it took, and every check with its verdict, ✓ held or ✗ failed, and why a failure failed; a step that was asked more than once keeps each failed try, folded under *attempts that failed*. Its title line says the whole run in one: *ran publish-story on notes.md in 180 s on g40-04: 7 steps, all checks green*. The plan it followed is folded in underneath, drawn as a graph in which each node runs after the nodes above it that a line joins it to; a plan opened on its own, from a `.plan.cosm` file, also has **draw it with the plan lens**, which sends it to merirmaid (section 22). Traces are kept in `~/enough/thym/runs/`, a folder for each run, with every answer the model gave, which is what lets a run be replayed to the very same bytes.
+A *trace* is what a run did, written down: one card per node, with the step, its move, what answered it (code, rules, or the model by name), how many tries, the seconds and tokens it took, and every check with its verdict, ✓ held or ✗ failed, and why a failure failed; a step that was asked more than once keeps each failed try, folded under *attempts that failed*. Its title line says the whole run in one: *ran publish-story on notes.md in 180 s on g40-04: 7 steps, all checks green*. The plan it followed is folded in underneath, drawn as a graph in which each node runs after the nodes above it that a line joins it to; a plan opened on its own, from a `.plan.cosm` file, also has **draw it with the plan lens**, which sends it to merirmaid (section 23). Traces are kept in `~/enough/thym/runs/`, a folder for each run, with every answer the model gave, which is what lets a run be replayed to the very same bytes.
 
 **A program is a document too.** Click a `.thym` file — in the tree, in Canon or on a card — and it opens in the docs viewer (section 13.1) at the three densities of this manual. At the **atem**: its name, the first sentence of its `why`, and each step as a one-liner, ◆ on the ones that ask. At the **short**: the program just as it was written, its lines numbered. At the **fabula**: the cosm viewer's cards, the program's own card with **run with…** on it, then its steps in order, each with its contracts hanging beneath it.
 
@@ -1762,7 +1764,7 @@ The one at the top of the readvisor panel is your **chief readvisor**, and out o
 
 **Three places they come from**, and the sidebar row says which:
 
-- **shipped** — the two below, arriving as links into enough's own defaults, like every other shipped component.
+- **shipped** — the three below, arriving as links into enough's own defaults, like every other shipped component.
 - **global** — anything in `~/enough/readvisors/`, which is yours and which every project on this machine can see. It is never created for you; it appears the first time something puts a readvisor in it. (This is the writable one. The defaults folder inside a desktop install is sealed.)
 - **project** — a real folder in this project's `rness/readvisors/`, belonging to this project alone.
 
@@ -1778,9 +1780,13 @@ A writing-block specialist, distilled from a real writer's answers about how the
 
 An "enlightenable doomer": genuinely enthusiastic about AI where it's strong, professionally suspicious where it's oversold. Summon it when you're about to build a workflow and want the failure modes named early. It pushes back on asking AI to replicate human experience, on compounding-error chains with no human review, and on fluent confidence doing the work of expertise — while cheering for AI as collation engine, knowledge prosthesis, and rehearsal partner. It updates on evidence: show it a workflow that works and it says so, plainly.
 
-### 18.3 Making your own
+### 18.3 probability-manager
 
-Two examples, one shape. Every readvisor is the same pair of markdown files with the same headings: `AGENT.md`, which opens with the display name you see in the sidebar and then describes how this person thinks, and `MOTIVATION.md`, which says what they care about, what they protect against, and where they go wrong. That shape is checked when one is installed — not when one is loaded, so a readvisor you wrote by hand years ago still works exactly as it did.
+The readvisor of Solution To Problem (section 22), shown in the sidebar as **Probability Manager**, and shipped off. It's a voice for the middle of a decision, after the arguing and before the choosing. It asks for one estimate at a time, as a low, a middle and a high in words you can answer ("nine times in ten it's above what?"), and asks what bounds it. When you don't know, it may propose a range: it says the range is its own and what it rests on, and the range stays marked assumed until you accept it or change it. It asks what solved means before anything is run, never says a chance without the passmark it's a chance of, and reads a run back as a person would say it ("about seven in ten"). And it never chooses: it asks which option you'd choose and why, records your words, and asks you to confirm before your decision becomes the solution. With the girraph-merirmaid skill on too, it turns Solution To Problem on, which needs a model window of 16k or more (section 22.1).
+
+### 18.4 Making your own
+
+Three examples, one shape. Every readvisor is the same pair of markdown files with the same headings: `AGENT.md`, which opens with the display name you see in the sidebar and then describes how this person thinks, and `MOTIVATION.md`, which says what they care about, what they protect against, and where they go wrong. That shape is checked when one is installed — not when one is loaded, so a readvisor you wrote by hand years ago still works exactly as it did.
 
 You can write both files yourself. The supported way is the **`readvisory` skill** (section 20.7), which builds one out of a real person's judgment by asking them questions — you, live, or someone whose advice you'd like on hand, by a questionnaire you send them. Readvisors are the cheapest way to add a reading you're missing: a Socratic rubber duck, a compliance reviewer, your target reader, the editor who always caught the thing you couldn't see.
 
@@ -1894,7 +1900,7 @@ Output goes to `rness/io/output/anything-finder/`. Everything it fetches goes th
 
 ### 20.3 girraph-merirmaid
 
-The discipline skill for enough's two diagram primitives (sections 21 and 22). The girraph half teaches proper IBIS mapping: one question per turn, no solution-jumping, your confirmation as the stopping rule. The merirmaid half carries the Mermaid-authoring rules, like keeping node labels short enough that you can comfortably edit them. The modes work without the skill; with it, your readvisor becomes a genuinely disciplined mapping partner.
+The discipline skill for enough's two diagram primitives (sections 21 and 23). The girraph half teaches proper IBIS mapping: one question per turn, no solution-jumping, your confirmation as the stopping rule. The merirmaid half carries the Mermaid-authoring rules, like keeping node labels short enough that you can comfortably edit them. The modes work without the skill; with it, your readvisor becomes a genuinely disciplined mapping partner. Its third part holds only with the probability-manager readvisor on too (section 18.3): it takes a confirmed map on to options, estimates, a run and your decision, which is Solution To Problem (section 22).
 
 ### 20.4 lexicographer
 
@@ -1995,9 +2001,77 @@ A girraph can also grow a **merirmaid mirror**: one click on the merirmaid butto
 
 Three habits make girraphs work. Phrase issues as questions ("How do we fund year two?", not "the money problem"). Attach arguments to positions, not issues — reasons are reasons for or against an *answer*. And split a branch into its own file before it sprawls. Enable the girraph-merirmaid skill and your readvisor will hold you to all three.
 
+**And once it's mapped?** A confirmed map can be the first step of a problem you solve: options taken from the map, your estimates of what's uncertain, a run, and your decision. That's Solution To Problem, the next section.
+
 ---
 
-## 22. Merirmaid mode and the `.merirmaid` extension
+## 22. Solution To Problem
+
+A girraph maps a hard question (section 21). **Solution To Problem** takes the next steps with you once the map is done: it turns the map into **options**, asks you for **estimates** of what's uncertain, **runs** every option through the same possible futures, and shows each option's **chance** of passing the marks you set. Then it stops. The **decision** is yours, and when you **Settle** it, the option you chose becomes the problem's **solution**.
+
+It's for the decisions a single best guess gets wrong: where what matters is uncertain, and where coming up short costs more than coming out ahead saves. A run forecasts nothing. It's a reading of your own estimates: what they say taken together, and which of them, if you knew it better, would most likely change the answer.
+
+### 22.1 Turning it on
+
+Solution To Problem is a mode, and two switches make it: the **probability-manager** readvisor (section 18.3) and the **girraph-merirmaid** skill (section 20.3), both on in the sidebar. With both on, a line under them says so, and your readvisor gets the tools that change a problem. With the readvisor on and the skill off, the line asks for the skill too. With the skill alone nothing changes: that's mapping, as ever.
+
+**It needs a 16k window.** The mode needs a model window of 16k tokens or more (section 16). On a smaller one, a message you send isn't passed to the model: the chat says the mode needs 16k and what this model's window is, with **open the model window** under it, and the sidebar's line says the same. Choose a larger window or another model, or turn probability-manager off to talk without the mode. A cloud model's window isn't known here, so the mode doesn't stop it.
+
+**Read only, otherwise.** A map with a problem beside it shows the three steps even with the mode off, read only: every option and every chance is there to look at, and the panel says which two switches would let you change it.
+
+### 22.2 The three steps: Map, Options, Chances
+
+Open a `.girraph` with the mode on and the girraph toolbar grows a strip, **Map · Options · Chances**, and a chip with the problem's **Stage**: map, options, estimates, run, decision or solved. A `.stp.cosm` opened from the tree opens its map at Chances.
+
+**Map** is the tree of section 21, as it always was, with one line over it. Until you say the map is done, it reads **The map is not confirmed yet.**, beside **Confirm the map**. Confirming is the door: no option can be written before it, and your readvisor won't propose one. If the map changes after you've confirmed it, the line says **The map has changed since it was confirmed.**, with **Confirm again**. A change to the map is never refused; the problem just knows about it.
+
+**Options** sets the ways through the map side by side. Each option **Takes** positions from the map, at most one on each issue (two positions on one issue are two options), and **Leaves standing** the objections it doesn't answer. **+ option** adds one. The first is always the baseline, filled in as **As it is**: things kept as they are. Every chance is compared with it, and it can't be dropped. Every other option has **rename**, **merge** and **drop**, and drop asks first. An option with a long name can have a **Short name** for the grid; without one, a long name is cut short with an ellipsis. Under the table, **Positions no option takes** shows what may be a dead end, and **Open issues answered by an estimate** shows the map's open questions that a figure will answer.
+
+**Chances** holds the rest, in two columns, stacked when the panel is narrow: what goes in on one side, what comes out on the other.
+
+### 22.3 Passmarks and estimates
+
+**Passmarks** say what passing means. A passmark has a **Name** ("pays for itself in a year"), the quantity it's **Of**, and a **Test**, one condition on that quantity, such as `gain >= 0`. Nothing can be run without a passmark, because a chance is always a chance of something named.
+
+**Estimates** are your ranges, a row for each uncertain quantity: **low**, **middle** and **high**, read as 1 in 10 below, half, 1 in 10 above. Nine times in ten it comes out above the low figure; it's as likely above the middle as below it; nine times in ten it comes out below the high one. **Give** writes one, **Change** changes it. A range that's out of order, or so lopsided that no smooth curve fits it, isn't taken: the panel says which, in a sentence, and a bound (a count can't go below zero, a share stays between 0 and 1) usually mends it. An estimate can hold under one option alone, when only that option has it: the price of a second oven is an estimate under the option that buys one.
+
+**Who gave the figure.** Every figure carries a mark, and on screen it's one of two: **given**, a figure that's yours, or **assumed**, one your readvisor proposed because you didn't know. An assumed figure says who proposed it and stays assumed until you press **Accept** or change it, and every run says how many assumed figures it used. In the file the marks are four. Beside given and assumed there's **observed**, an estimate fitted from data, which has to cite where the data came from (a source, and where in it): the check warns about an estimate marked observed that is only a range or cites no data, and refuses a citation in any other shape. And there's **derived**, a figure worked out by a formula, with the formula shown. Your readvisor can fit an estimate from cited data; the panel's own form takes a low, a middle and a high.
+
+**Links** say that two estimates **move together** or **move apart**, **weak**, **medium** or **strong**: when sales are high, are returns high too? **+ link** adds one. **Known figures** lists what isn't uncertain: a value fixed in the file, or a figure cited from the books.
+
+### 22.4 The run
+
+**Run** runs every option on the same trials, 1,000 of them unless the problem says otherwise: possible futures drawn from your estimates, so that trial 37 is the same future for every option, and the differences between options are the options' own, not luck's. Beside the button the run says what it was: the trials, the same for every option, the date, and how many of the estimates were assumed. The same file, run again, gives the same figures.
+
+The grid sets the options against the passmarks. Each cell is the **chance** that option passes that passmark: the share of the trials in which it did. A dash in the baseline's row means that passmark isn't scored for it, because keeping things as they are fixes what the passmark measures.
+
+Open an option (the decision's, to begin with) and you see its **range** for what each passmark measures, low · middle · high, and what **moves it most**: up to three estimates whose trials rise and fall most closely with that measure, with + where they rise together and − where one rises as the other falls. Only quantities the measure is worked out from under that option are named.
+
+**worth asking next** names, for each passmark, the estimates whose answers would most often change which option leads, and how often: learning one of those better is worth more than learning anything else better. When no estimate's answer would change the lead, the heading doesn't show.
+
+**Out of date.** A run rests on everything it read: the options, the estimates, the map and the library. When any of it changes, the panel says the run is out of date and asks you to run it again, and a decision resting on it is out of date too. An option added after a run says **Not run yet**, in the options table and in the grid; a new run waits until everything that option needs has a value, and the panel says what's missing.
+
+### 22.5 Decision and solution
+
+**The decision is yours. The panel never chooses.** That line sits over **Record a decision**, and it's the whole rule: the panel, and your readvisor, will tell you what the run says about each option on each passmark, and neither will tell you which to pick.
+
+Recording one asks what you **Chose** (over all the others), **Because**, which is why, in your own words, and **What would change it**: a quantity that, coming out otherwise, would change your mind. **Look again** takes when you'd want to. A figure you write in digits in your because (71%, 7 in 10, 17,890) has to be one the run shows, or the decision isn't saved; figures written in words are yours alone. A decision rests on the latest run, so there has to be one. A decision you made before today takes its date in **Decided on (if earlier)**: a day (2026-11-30) or a month (2026-11), never after today.
+
+A recorded decision isn't a solution yet. **Settle** asks once more, **Settle this decision?**, with **Settled on (if earlier)** for a settling that happened before now (never before the decision was made). Once it's settled, its option is the **Solution** and the stage reads solved. A settled decision is never settled again, and nothing un-settles it short of removing the decision, which asks first.
+
+On screen, the person deciding is **you**; the file writes "the person". A figure your readvisor proposed says **Probability Manager**.
+
+### 22.6 Where a problem is kept
+
+A problem is three plain files side by side, named for its map: the map itself, say `plan.girraph`, whose format doesn't change for any of this (section 21); the problem, `plan.stp.cosm`, written in MacroCOSM OES (section 13), which holds the options, estimates, links, passmarks, runs and decisions; and its library, `plan.SIPmath`, which holds the recipe for the trials and is made again from the estimates whenever they change. The problem file is the source, and the library is made from it.
+
+Both are changed only through the panel and your readvisor's tools: each change is checked before it's written, and refused, with a sentence saying why, when it would leave the problem broken. The editor won't save over either of them.
+
+**The same bytes on any system.** Every figure enough works out for the library is written to twelve significant digits, and a library already beside its file isn't written again for a difference only another machine's arithmetic would make. So a problem carried to another machine keeps its library byte for byte, its run and its decision stay current there, and the run recomputes to the same figures.
+
+---
+
+## 23. Merirmaid mode and the `.merirmaid` extension
 
 Where a girraph maps an argument, a **merirmaid** depicts a structure. A `.merirmaid` file is a [Mermaid](https://mermaid.js.org/) diagram — flowchart, sequence diagram, state machine, ER diagram, anything Mermaid draws — with a small frontmatter header, rendered live in the browser. Locally, of course; no CDN, like everything in enough.
 
@@ -2014,7 +2088,7 @@ The girraph-merirmaid skill (section 20.3) carries the authoring discipline for 
 
 ---
 
-## 23. Where to go from here
+## 24. Where to go from here
 
 The fastest way to make enough yours:
 

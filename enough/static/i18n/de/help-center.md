@@ -132,7 +132,7 @@ Ein Projekt, dessen Ordner gerade nicht da ist — ein abgestecktes externes Lau
 
 ### 2.2 Ein Projekt anklicken: die Karte
 
-Ein einzelner Klick öffnet kein Projekt. Er zeichnet dir eine **Karte** davon: ein nur lesbares merirmaid-Diagramm (Abschnitt 22) des sichtbaren Inhalts des Ordners, mit einem kleinen Info-Knoten oben, der den Pfad, die Dateizahl, die ¶- und W-Summen trägt, sowie wann das Projekt erstellt, zuletzt geöffnet und zuletzt bearbeitet wurde. Es ist dieselbe Art von Bild, die Canon von einem Band zeichnet, wenn du auf seiner Kachel den kleinen Diagramm-Button anklickst (Abschnitt 12.1), nur auf ein Projekt gerichtet.
+Ein einzelner Klick öffnet kein Projekt. Er zeichnet dir eine **Karte** davon: ein nur lesbares merirmaid-Diagramm (Abschnitt 23) des sichtbaren Inhalts des Ordners, mit einem kleinen Info-Knoten oben, der den Pfad, die Dateizahl, die ¶- und W-Summen trägt, sowie wann das Projekt erstellt, zuletzt geöffnet und zuletzt bearbeitet wurde. Es ist dieselbe Art von Bild, die Canon von einem Band zeichnet, wenn du auf seiner Kachel den kleinen Diagramm-Button anklickst (Abschnitt 12.1), nur auf ein Projekt gerichtet.
 
 Die Karte ist für den Moment gedacht, in dem du vier Ordner mit plausiblen Namen hast und wissen willst, in welchem die Kapitel stecken. Hinschauen, dann entscheiden.
 
@@ -453,7 +453,7 @@ Und hier kommt der Teil, der ändert, wie du arbeitest: deine Readvisors können
 - **Markdown (`.md`)** rendert formatiert in der Leseseite und als Quelltext in der Bearbeitungsseite. Markdown ist enoughs Muttersprache — fast alles, was das System selbst schreibt, ist Markdown.
 - **Klartext**, und alles Textartige, öffnet in Lesen/Bearbeiten als Text.
 - **`.girraph`**-Dateien öffnen stattdessen im girraph-Modus (Abschnitt 21).
-- **`.merirmaid`**-Dateien öffnen stattdessen im merirmaid-Modus (Abschnitt 22).
+- **`.merirmaid`**-Dateien öffnen stattdessen im merirmaid-Modus (Abschnitt 23).
 - **Gespeicherte Wikipedia-Artikel** (`article.html` in einem `wiki/`-Ordner) öffnen im wikisink-Reader in voller Wiedergabetreue (Abschnitt 11.2).
 - **Word-Dokumente, PDFs, E-Books, Präsentationen, Arbeitsmappen** öffnen als bearbeitbarer Markdown-**Zwilling** — eine Zeile im Baum, ein Klick, und ein **Export**-Button im Rahmen, um deine Änderungen zurückzuschreiben. Das ist Abschnitt 7, und das ist die ganze Geschichte.
 - **Bilder** (`.png`, `.jpg`, `.gif`, `.webp`, `.bmp`, `.svg`) öffnen in einem schlichten Betrachter (Abschnitt 7.9). Bilder *innerhalb* eines Dokuments rendern in der Leseseite wie jedes andere Bild in Markdown.
@@ -829,7 +829,7 @@ Jeder Band trägt einen **Katalog**: `canon.cosm`, im Wurzelordner des Bandes, d
 
 Der Katalog ist **nur lesbar**, wie es das alte Cachebox-Diagramm war, und aus demselben Grund: Er spiegelt den Band wider; um den Katalog zu ändern, ändere also den Band. Eine Bearbeitung aus dem Editor oder durch einen Readvisor wird mit einem Satz abgelehnt, der das sagt, und eine Änderung durch ein anderes Programm wird beim nächsten Hinsehen von enough schlicht überschrieben. Was du *kannst*, ist ihn lesen. Seine Kachel trägt ein **Katalog**-Etikett; Doppelklick darauf, und er öffnet im cosm-Betrachter (Abschnitt 12.3), eine Karte pro Eintrag, jede Datei ein Link, der die Datei öffnet. Und weil er eine `.cosm`-Datei ist — schlichter Text, in der Grammatik von Abschnitt 13 —, ist er außerhalb von enough so lesbar wie alles andere, was du aufbewahrst.
 
-Für die Form eines Bandes auf einen Blick gibt es weiterhin ein Bild: Der **kleine Diagramm-Button** auf der Kachel eines Bandes zeichnet seine Ordner und Dateien als merirmaid-Diagramm (Abschnitt 22). Es wird jedes Mal frisch gezeichnet, wenn du fragst, statt als Datei aufbewahrt zu werden, ist also nie veraltet, und im Band gibt es nichts, was man hinterher aufräumen müsste.
+Für die Form eines Bandes auf einen Blick gibt es weiterhin ein Bild: Der **kleine Diagramm-Button** auf der Kachel eines Bandes zeichnet seine Ordner und Dateien als merirmaid-Diagramm (Abschnitt 23). Es wird jedes Mal frisch gezeichnet, wenn du fragst, statt als Datei aufbewahrt zu werden, ist also nie veraltet, und im Band gibt es nichts, was man hinterher aufräumen müsste.
 
 **Der Projektkatalog.** Auch ein Projekt bekommt einen Katalog: `rness/canon.cosm`, dieselbe Art Liste für alles, was der eigene Dateibaum des Projekts zeigt — `rness/` selbst ausgenommen —, mit demselben Vermerk zu den Zwillingen und dem atem jeder Datei. Er wird geschrieben, wenn das Projekt öffnet, und aktualisiert, wann immer Canon oder der cosm-Betrachter ihn ansieht, und er ist, wie der eines Bandes, nur lesbar. Er hält Struktur fest und sonst nichts: keine Größen, keine Daten, nichts, was sich bewegt, wenn du bloß eine Datei bearbeitest, sodass ein Projekt, das du unter git hältst, nicht bei jedem Speichern Unruhe in der Versionsgeschichte stiftet. Bei 5.000 Einträgen hört er auf; darüber hinaus werden die Ordner, für die kein Platz mehr ist, ohne ihren Inhalt aufgeführt, jeder mit einer offenen Frage, die dir sagt, diesen Ordner stattdessen in Canon zu öffnen. Zum Durchsehen nimm den Button **Projektkatalog** oben auf der Projektseite von Canon oder klick die Datei in der Seitenleiste unter `rness/` an.
 
@@ -870,7 +870,7 @@ Jedes davon öffnet per Doppelklick in Canon — auf der Kachel eines Katalogs s
 
 **Die Karten.** Die Spalte neben der Gliederungsleiste ist der Band selbst, Modul für Modul und Art für Art, eine Karte pro Eintrag: eine Zeile mit seiner ID, Art, seinem Status und wer ihn sehen darf; sein Name und seine Zusammenfassung; dann jedes andere Feld. Eine ID, die auf einen anderen Eintrag zeigt, ist ein Link — klick darauf, und die Spalte trägt dich zu dieser Karte und lässt sie kurz aufleuchten, mit der Pille **↩ zurück, wo du warst**, die dich zurückbringt. Ein Pfad ist auch ein Link und öffnet die Sache in ihrem eigenen Modus: einen Ordner in Canon, einen Artikel im Wiki-Reader, einen Text in Lesen/Bearbeiten, einen anderen Band im Betrachter. Ein großer Band zeigt zunächst vierzig Karten pro Art, mit **alle zeigen** für den Rest; ⌘F sucht Wörter in den Karten auf dem Bildschirm, also zeig erst alle, bevor du eine zugeklappte Art durchsuchst.
 
-**Die Werkzeugleiste.** **Fragen**, auf einem Band in deinem Projekt, mit der Zahl der offenen daneben, öffnet die Karte, auf der du beantwortest, was der Band wissen will (Abschnitt 13.7); auf einem fabulac öffnet **bauen und kompilieren …** seinen Bau (Abschnitt 12.7); auf einem holograph macht **der isograph …** sein öffentliches Gesicht (Abschnitt 13.8). **Linse…** zeichnet den Band als Diagramm aus dem einen oder anderen Blickwinkel — als Baum, als Karte von allem und davon, wie es zusammenhängt, oder, bei einer Fabula, als Bild ihrer Aussagen — und öffnet es im merirmaid-Modus (Abschnitt 22), wo dieselbe Auswahl den Blickwinkel an Ort und Stelle wechselt und ein Shift-Klick auf einen Knoten **Eintrag zeigen** anbietet, zurück zu seiner Karte. Mit **als Rohtext öffnen** siehst du die Datei selbst als reinen Text; bei einem Holotype, der ein ganzer Ordner voller Dateien ist, bekommst du zuerst die Liste dieser Dateien. Mit **über dieses Format** öffnest du die Spezifikation an der Stelle über das Format dieses Bandes (Abschnitt 13.1). **Gliederung** blendet die Gliederungsleiste aus und ein, und der Größen-Button dockt den Betrachter neben deine Arbeit, so wie es die Mini-Größe von Lesen/Bearbeiten tut.
+**Die Werkzeugleiste.** **Fragen**, auf einem Band in deinem Projekt, mit der Zahl der offenen daneben, öffnet die Karte, auf der du beantwortest, was der Band wissen will (Abschnitt 13.7); auf einem fabulac öffnet **bauen und kompilieren …** seinen Bau (Abschnitt 12.7); auf einem holograph macht **der isograph …** sein öffentliches Gesicht (Abschnitt 13.8). **Linse…** zeichnet den Band als Diagramm aus dem einen oder anderen Blickwinkel — als Baum, als Karte von allem und davon, wie es zusammenhängt, oder, bei einer Fabula, als Bild ihrer Aussagen — und öffnet es im merirmaid-Modus (Abschnitt 23), wo dieselbe Auswahl den Blickwinkel an Ort und Stelle wechselt und ein Shift-Klick auf einen Knoten **Eintrag zeigen** anbietet, zurück zu seiner Karte. Mit **als Rohtext öffnen** siehst du die Datei selbst als reinen Text; bei einem Holotype, der ein ganzer Ordner voller Dateien ist, bekommst du zuerst die Liste dieser Dateien. Mit **über dieses Format** öffnest du die Spezifikation an der Stelle über das Format dieses Bandes (Abschnitt 13.1). **Gliederung** blendet die Gliederungsleiste aus und ein, und der Größen-Button dockt den Betrachter neben deine Arbeit, so wie es die Mini-Größe von Lesen/Bearbeiten tut.
 
 **Was enough mit einem Holotype macht, und was es lässt.** Es liest ihn, durchstöbert ihn, zeichnet ihn, prüft ihn mit MacroCOSMs eigenen Prüfungen und öffnet jede seiner Dateien als Rohtext. Es dekompiliert keinen Holotype und schreibt kein atem dazu: Ein Holotype ist hier zum Durchsehen da. Und es führt Comprises eigene Regeln nicht aus. Eine Firmenbeschreibung hat Prüfungen, die nur Comprise zu machen versteht, und die Gliederungsleiste sagt unumwunden, wie viele sie Comprises eigenen Werkzeugen überlässt. Diese Zeile ist kein Fehlschlag; Comprises Regeln gehören Comprise. Lässt sich eine Datei gar nicht als Band lesen, sagt der Betrachter in einem Satz, warum, und bietet **als Rohtext öffnen** an, damit es immer etwas zu sehen gibt.
 
@@ -1147,50 +1147,52 @@ Dein Readvisor bietet die drei an, und du wählst.
 
 **Grenzen, in dieser Ausgabe.** Nur Lean 4. Das Lean wird nach Regeln als Text gelesen: Namen werden nach ihrer Schreibweise zugeordnet, sodass hin und wieder ein Link zwischen zwei Deklarationen fehlen kann oder auf die falsche von zwei Deklarationen mit demselben Namen zeigt, und das fabulam sagt, dass es so gelesen wurde. Wo eine Datei in einem Ordner sich auf eine Deklaration in einer anderen seiner Dateien stützt, sagt das fabulam auch, wie der Name **zugeordnet** wurde: *full*, wenn die Datei den ganzen Namen schreibt; *last*, wenn sie nur das Ende schreibt und ein `namespace` oder ein `open` den Rest liefert; oder *several*, wenn der Name mehr als eine Deklaration sein könnte. Nichts wird gebaut oder ausgeführt. Bis zu sechzig Dateien und zwölftausend Zeilen unter einem Kopf-fabulam; darüber wird der Bau abgelehnt, bevor er beginnt, mit einem Satz.
 
-### 12.12 A canon's fabulaw, and its rulebook
+### 12.12 Das fabulaw eines Kanons und sein Regelbuch
 
-A **fabulaw** is the fabula of a continuity's laws: a bounded world, such as a fictional setting, a game, a ruleset or an institution, taken apart into every law that can bear on someone in it. It's the fifth flavour of a fabula, beside the fabulan, the fabulap, the fabulac and the fabulam. The texts it's taken from are its **canon**. From a fabulaw enough compiles a **rulebook** by rule: the law for reading top to bottom, whole or for one party.
+Ein **fabulaw** ist die Fabula der Gesetze einer Kontinuität: einer abgegrenzten Welt, etwa eines erfundenen Schauplatzes, eines Spiels, eines Regelwerks oder einer Institution, auseinandergenommen in jedes Gesetz, das für jemanden in ihr gelten kann. Es ist die fünfte Spielart einer Fabula, neben dem fabulan, dem fabulap, dem fabulac und dem fabulam. Die Texte, aus denen es genommen wird, sind sein **Kanon**. Aus einem fabulaw kompiliert enough nach Regeln ein **Regelbuch**: das Gesetz zum Lesen von oben nach unten, ganz oder für eine Partei.
 
-What it's for: asking what binds a character, a player or a member in a situation, and getting a whole answer, with each law's exceptions, what follows a breach, and the lines of the canon it came from. A fabulaw can also be the contract a game or a simulation is built to, and taking a canon apart as law shows where it is silent and where it contradicts itself.
+Wozu es da ist: zu fragen, was eine Figur, einen Spieler oder ein Mitglied in einer Lage bindet, und eine ganze Antwort zu bekommen, mit den Ausnahmen jedes Gesetzes, mit dem, was auf einen Verstoß folgt, und mit den Zeilen des Kanons, aus denen es kommt. Ein fabulaw kann auch der Vertrag sein, nach dem ein Spiel oder eine Simulation gebaut wird, und einen Kanon als Gesetz auseinanderzunehmen zeigt, wo er schweigt und wo er sich selbst widerspricht.
 
-**A reading, never legal advice.** A fabulaw and its rulebook are a reading of a canon. They have no legal force and give no legal advice, and every rulebook says so in its first line.
+**Eine Lesart, nie Rechtsberatung.** Ein fabulaw und sein Regelbuch sind eine Lesart eines Kanons. Sie haben keine Rechtskraft und geben keine Rechtsberatung, und jedes Regelbuch sagt das in seiner ersten Zeile, Wort für Wort und auf Englisch: "Compiled by rule from the fabulaw. A reading of the law, not legal advice, and it settles nothing." (Nach Regeln aus dem fabulaw kompiliert; eine Lesart des Gesetzes, keine Rechtsberatung, und es entscheidet nichts.)
 
-**What it holds.** Nine kinds of item, each with its lines in the canon:
+**Was es enthält.** Neun Arten von Elementen, jedes mit seinen Zeilen im Kanon:
 
-- **law** — one law, with its **force**: *must* or *must-not* (a duty), *should* or *should-not* (manners: nothing follows a breach but its own cost), *may* (a liberty), *can* (a power to change something), *cannot*, *counts-as* (a definition) or *holds* (how the world is; every equation is a law that holds). A law also says whom it binds, where and when it applies, what it reads and writes, its exceptions, and what follows a breach.
-- **rank** — a level of authority. A law of a lower-numbered rank prevails.
-- **party** — who can act or be bound: a person, a machine, a body, or a part that someone plays.
-- **reach** — where or when a law applies: a place, a time, a phase, a state or a company. A law of a city holds in its alleys.
-- **quantity** — a number the continuity keeps, with where it starts.
-- **act** — something a party can do.
-- **procedure** — an ordered run of steps, each step with who takes it.
-- **gap** — what the canon leaves unsaid.
-- **conflict** — where two laws, or two passages that state one law, collide.
+- **law** (Gesetz) — ein Gesetz, mit seiner **Kraft**: *must* oder *must-not* (eine Pflicht), *should* oder *should-not* (Umgangsformen: auf einen Verstoß folgen nur seine eigenen Kosten), *may* (eine Freiheit), *can* (eine Befugnis, etwas zu ändern), *cannot*, *counts-as* (eine Definition) oder *holds* (wie die Welt ist; jede Gleichung ist ein Gesetz, das gilt). Ein Gesetz sagt auch, wen es bindet, wo und wann es gilt, was es liest und schreibt, seine Ausnahmen und was auf einen Verstoß folgt.
+- **rank** (Rang) — eine Stufe der Autorität. Ein Gesetz eines Rangs mit kleinerer Nummer hat Vorrang.
+- **party** (Partei) — wer handeln oder gebunden sein kann: eine Person, eine Maschine, ein Gremium oder ein Part, den jemand spielt.
+- **reach** (Geltungsbereich) — wo oder wann ein Gesetz gilt: ein Ort, eine Zeit, eine Phase, ein Zustand oder eine Gesellschaft. Ein Gesetz einer Stadt gilt in ihren Gassen.
+- **quantity** (Größe) — eine Zahl, die die Kontinuität führt, mit ihrem Anfangswert.
+- **act** (Handlung) — etwas, das eine Partei tun kann.
+- **procedure** (Verfahren) — eine geordnete Folge von Schritten, jeder Schritt mit dem, der ihn geht.
+- **gap** (Lücke) — was der Kanon ungesagt lässt.
+- **conflict** (Konflikt) — wo zwei Gesetze, oder zwei Passagen, die ein Gesetz aussagen, zusammenstoßen.
 
-**Closure.** Every party that acts names its **residual law**: the law that holds for it when no other law speaks. That's what makes the answer to "what bears on this party, here?" whole. When the canon gives no residual law for a party, the fabulaw shows that as a gap.
+**Geschlossenheit.** Jede Partei, die handelt, nennt ihr **Restgesetz**: das Gesetz, das für sie gilt, wenn kein anderes Gesetz spricht. Das macht die Antwort auf „was gilt hier für diese Partei?“ ganz. Gibt der Kanon für eine Partei kein Restgesetz her, zeigt das fabulaw das als Lücke.
 
-**Gaps, and supplied laws.** A fabulaw never fills a silence quietly. Where the canon doesn't say something, the field says so and a gap is written, with the laws near it and the residual law it falls to meanwhile. A world that has to run needs its gaps closed, so when you ask for it, and only then, enough writes a **supplied law** for each open gap: a default, marked *assumed*, that names the gap it closes. The rulebook prints **SUPPLIED** on every one.
+**Lücken und ergänzte Gesetze.** Ein fabulaw füllt ein Schweigen nie stillschweigend. Wo der Kanon etwas nicht sagt, sagt das Feld es, und eine Lücke wird geschrieben, mit den Gesetzen in ihrer Nähe und dem Restgesetz, unter das sie bis dahin fällt. Eine Welt, die laufen soll, braucht geschlossene Lücken; also schreibt enough, wenn du darum bittest, und nur dann, für jede offene Lücke ein **ergänztes Gesetz**: eine Vorgabe, als *assumed* markiert, die die Lücke nennt, die sie schließt. Das Regelbuch druckt auf jedes **SUPPLIED**.
 
-**Rulings.** The owner of a continuity answers its questions in a **session**, and each answer is written in as a law that stands as the canon does; the rulebook prints **RULED** on it and lists the session's answers. A ruling can open a gap of its own, and that's said too.
+**Entscheide.** Wer eine Kontinuität verantwortet, beantwortet ihre Fragen in einer **Sitzung**, und jede Antwort wird als Gesetz eingeschrieben, das gilt, wie der Kanon gilt; das Regelbuch druckt **RULED** darauf und listet die Antworten der Sitzung auf. Ein Entscheid kann eine eigene Lücke öffnen, und auch das wird gesagt.
 
-**The staged derive.** A fabulaw is taken from one canon text in stages, as a fabulam is from a proof (section 12.11). Each stage is a program of the shipped Thym file `decompile-fabulaw` (section 13.4), and after each one the fabulaw so far is written beside the text, as `<name>.fabulaw.cosm`:
+**Eines lesen.** Eine `.fabulaw.cosm` öffnet im cosm-Betrachter (Abschnitt 12.3), und über seinen Karten bekommt ein fabulaw einen eigenen Kopf, nach Regeln gezeichnet, ohne Modell: die Grenzen der Kontinuität, ihre Uhr und ihre Zählungen, wie die Datei sie schreibt; die Lücken, die offenen zuerst, jede mit dem, worunter sie bis dahin fällt; die Konflikte, die nicht beigelegten zuerst; **was für eine Partei gilt**, wo du eine Partei wählst, und wenn du willst die Orte und Zeiten, auf die sie eingeschränkt wird, und jedes Gesetz siehst, das für sie gilt, nach Rang, mit ihrem Restgesetz zuletzt; und die Ränge der Reihe nach, wobei die kleinere Zahl Vorrang hat, jedes Gesetz markiert mit ERGÄNZT, ENTSCHIEDEN, Restgesetz oder fest, wo es eines ist. Alles, was dort genannt wird, führt zu seiner Karte.
 
-1. **survey**, by rules: the text's sections and their lines. A heading is a line in capitals, or a markdown heading, standing alone; a long section is cut at its blank lines.
-2. **cast**, which asks the model, one section at a time: the continuity's own words, its parties, reaches, things and quantities.
-3. **laws**, which asks the model, one section at a time: the acts, the procedures and their steps, and the laws.
-4. **rank**, which asks the model once: the ranks, each law's rank, and which law makes an exception to which.
-5. **closure**: rules find every party that acts with no residual law, every field the canon left unsaid and every act no law names, and the model words each residual law, or says the canon gives none, and words each gap.
-6. **collide**: rules propose the pairs of laws that share what they're about, read or write, and the model judges each pair. A conflict nothing in the canon settles stays unsettled.
-7. **supply**, which asks the model one gap at a time, and runs only when you ask for defaults.
-8. **ask**, by rules: a question for every open gap and every unsettled conflict, for the continuity's owner to answer in a session (section 13.7).
+**Die Ableitung in Stufen.** Ein fabulaw wird in Stufen aus einem Kanontext genommen, wie ein fabulam aus einem Beweis (Abschnitt 12.11). Jede Stufe ist ein Programm der mitgelieferten Thym-Datei `decompile-fabulaw` (Abschnitt 13.4), und nach jeder wird das bisherige fabulaw neben den Text geschrieben, als `<name>.fabulaw.cosm`. Die Namen der Stufen sind Thyms Wörter und bleiben, wie sie sind:
 
-**Nothing invented.** Everything the model gives cites lines of the section it was shown, and an answer that cites lines it wasn't shown is refused and asked again. A name the build doesn't hold is dropped, never guessed. The model never settles a conflict by ruling: only the owner rules.
+1. **survey** (Erhebung), nach Regeln: die Abschnitte des Textes und ihre Zeilen. Eine Überschrift ist eine Zeile in Großbuchstaben oder eine Markdown-Überschrift, die allein steht; ein langer Abschnitt wird an seinen Leerzeilen geteilt.
+2. **cast** (Besetzung), das das Modell fragt, einen Abschnitt nach dem anderen: die eigenen Wörter der Kontinuität, ihre Parteien, Geltungsbereiche, Dinge und Größen.
+3. **laws** (Gesetze), das das Modell fragt, einen Abschnitt nach dem anderen: die Handlungen, die Verfahren und ihre Schritte, und die Gesetze.
+4. **rank** (Rang), das das Modell einmal fragt: die Ränge, den Rang jedes Gesetzes und welches Gesetz eine Ausnahme zu welchem macht.
+5. **closure** (Geschlossenheit): Regeln finden jede handelnde Partei ohne Restgesetz, jedes Feld, das der Kanon ungesagt ließ, und jede Handlung, die kein Gesetz nennt, und das Modell formuliert jedes Restgesetz, oder sagt, dass der Kanon keines hergibt, und formuliert jede Lücke.
+6. **collide** (Zusammenstoß): Regeln schlagen die Paare von Gesetzen vor, die teilen, worum es ihnen geht, was sie lesen oder schreiben, und das Modell beurteilt jedes Paar. Ein Konflikt, den nichts im Kanon beilegt, bleibt unbeigelegt.
+7. **supply** (Ergänzung), das das Modell eine Lücke nach der anderen fragt und nur läuft, wenn du um Vorgaben bittest.
+8. **ask** (Fragen), nach Regeln: eine Frage für jede offene Lücke und jeden unbeigelegten Konflikt, die der, der die Kontinuität verantwortet, in einer Sitzung beantwortet (Abschnitt 13.7).
 
-**Running it.** In this edition the derive runs from the command line, in the folder that holds the canon: `python -m enough.fabulaw_job rules.txt`. `--rules` runs the survey alone, with no model; `--supply defaults` asks for the supplied laws; `--bounds` takes one sentence saying what's inside the continuity. A build that stops takes up again after the last stage that landed, and a canon that has changed since its survey is built again from the survey. The result lists what the fabulaw's own checks find, so you see where the canon is silent.
+**Nichts erfunden.** Alles, was das Modell liefert, zitiert Zeilen des Abschnitts, der ihm gezeigt wurde, und eine Antwort, die Zeilen zitiert, die ihm nicht gezeigt wurden, wird abgelehnt und noch einmal erfragt. Ein Name, den der Bau nicht kennt, wird fallen gelassen, nie geraten. Das Modell legt nie einen Konflikt per Entscheid bei: Entscheiden tut nur, wer die Kontinuität verantwortet.
 
-**The rulebook and bearing.** `python -m enough.fabulaw rulebook <name>.fabulaw.cosm` compiles the rulebook, and `--for` a party gives that party's. `bearing` lists the laws that bear on a party, ranked, with its residual law last. With the macrocosm-oes skill on (section 20.5), your readvisor's `fabulaw` tool does the same, and checks a fabulaw.
+**Es laufen lassen.** In dieser Ausgabe läuft die Ableitung von der Kommandozeile, in dem Ordner, der den Kanon enthält: `python -m enough.fabulaw_job rules.txt`. `--rules` führt nur die Erhebung aus, ohne Modell; `--supply defaults` bittet um die ergänzten Gesetze; `--bounds` nimmt einen Satz, der sagt, was innerhalb der Kontinuität liegt. Ein Bau, der anhält, macht nach der letzten gelandeten Stufe weiter, und ein Kanon, der sich seit seiner Erhebung geändert hat, wird von der Erhebung an neu gebaut. Das Ergebnis listet, was die eigenen Prüfungen des fabulaw finden, sodass du siehst, wo der Kanon schweigt.
 
-**Limits, in this edition.** One canon text a build. A canon of several texts, or one far longer than a few thousand lines, would want a head fabulaw with parts, which isn't made yet. Worked cases aren't derived yet; a fabulaw's cases are written by hand.
+**Das Regelbuch und was gilt.** `python -m enough.fabulaw rulebook <name>.fabulaw.cosm` kompiliert das Regelbuch, und `--for` mit einer Partei gibt das Regelbuch dieser Partei. `bearing` listet die Gesetze, die für eine Partei gelten, nach Rang, mit ihrem Restgesetz zuletzt. Mit dem Skill macrocosm-oes an (Abschnitt 20.5) tut das Werkzeug `fabulaw` deines Readvisors dasselbe und prüft ein fabulaw. Der Betrachter zeigt, was für eine Partei gilt, hat aber noch keinen Knopf für das Regelbuch: Ein Regelbuch kommt von der Kommandozeile oder von deinem Readvisor.
+
+**Grenzen in dieser Ausgabe.** Ein Kanontext pro Bau. Ein Kanon aus mehreren Texten, oder einer, der weit länger ist als ein paar tausend Zeilen, bräuchte ein Kopf-fabulaw mit Teilen, das es noch nicht gibt. Durchgerechnete Fälle werden noch nicht abgeleitet; die Fälle eines fabulaw werden von Hand geschrieben.
 
 ---
 
@@ -1254,7 +1256,7 @@ In der **fabula** wird das Dokument zu Karten, eine pro Eintrag, gezeichnet so, 
 - **Beispiele** zeigt die Beispiele, die ein Abschnitt enthält, oder, auf der eigenen Karte eines Beispiels, das Beispiel selbst, lebendig;
 - **erwähnt in** listet jeden anderen Eintrag, der auf diesen zeigt: dieselbe Zahl wie die Randmarke im Short.
 
-Jede Karte endet mit **Graph um diesen Eintrag**: der Eintrag und seine Nachbarn, einen Schritt weit, im merirmaid-Modus gezeichnet (Abschnitt 22), mit dem Eintrag selbst in Fett. Shift-Klick auf einen Knoten für **Eintrag zeigen**, und du bist auf der Karte dieses Knotens.
+Jede Karte endet mit **Graph um diesen Eintrag**: der Eintrag und seine Nachbarn, einen Schritt weit, im merirmaid-Modus gezeichnet (Abschnitt 23), mit dem Eintrag selbst in Fett. Shift-Klick auf einen Knoten für **Eintrag zeigen**, und du bist auf der Karte dieses Knotens.
 
 **Lebendige Beispiele.** Jeder Block in der Spezifikation, der eine vollständige `.cosm`-Datei enthält, ist ein Beispiel, und seine Karte lädt es als eigenen Band, an Ort und Stelle: Eine Zeile sagt, ob es zusammenhält — *cosm/0 · ok — keine Probleme* oder was nicht stimmt —, eine Auswahl zeichnet es mit jeder seiner Linsen, und **im cosm-Betrachter öffnen** öffnet es ganz. So können die Beispiele nicht still verrotten: Würde eines je nicht mehr laden, sagte seine Karte es.
 
@@ -1339,7 +1341,7 @@ Wenn er landet, bleibt die Karte offen und sagt *was es gemacht hat*: jede Ausga
 
 Wird er abgelehnt, bleibt die Karte offen, mit dem Grund, und nichts von dem, was der Lauf gerade machte, wird behalten. Unter dem Grund stehen, für jeden Schritt, der fehlschlug, die Prüfungen, die fehlschlugen, und warum, in den eigenen Worten des Vertrags — `assert … else "…"` sagt hier seinen Satz —, und, bei einem Schritt, der das Modell mehr als einmal gefragt hat, **was dem Modell gesagt wurde, als es erneut gefragt wurde**: nach jedem Versuch die Fehlschläge, die ihm gezeigt wurden, damit es sie richtigstellen konnte. **die Spur zeigen** hat den Rest.
 
-Eine *Spur* ist das, was ein Lauf getan hat, aufgeschrieben: eine Karte pro Knoten, mit dem Schritt, seinem Handgriff, dem, was ihn beantwortet hat (Code, Regeln oder das Modell mit Namen), der Zahl der Versuche, den Sekunden und Tokens, die er brauchte, und jeder Prüfung mit ihrem Urteil, ✓ bestanden oder ✗ fehlgeschlagen, und warum ein Fehlschlag fehlschlug; ein Schritt, der mehr als einmal gefragt wurde, behält jeden gescheiterten Versuch, eingeklappt unter *fehlgeschlagene Versuche*. Ihre Titelzeile sagt den ganzen Lauf in einer Zeile: *ran publish-story on notes.md in 180 s on g40-04: 7 steps, all checks green*. Der Plan, dem er folgte, ist darunter eingefaltet, als Graph gezeichnet, in dem jeder Knoten nach den Knoten darüber läuft, mit denen ihn eine Linie verbindet; ein Plan, den du für sich öffnest, aus einer `.plan.cosm`-Datei, hat außerdem **mit der Linse plan zeichnen**, das ihn zu merirmaid schickt (Abschnitt 22). Spuren werden in `~/enough/thym/runs/` aufbewahrt, ein Ordner pro Lauf, mit jeder Antwort, die das Modell gegeben hat, und genau das erlaubt es, einen Lauf bis aufs letzte Byte gleich noch einmal abzuspielen.
+Eine *Spur* ist das, was ein Lauf getan hat, aufgeschrieben: eine Karte pro Knoten, mit dem Schritt, seinem Handgriff, dem, was ihn beantwortet hat (Code, Regeln oder das Modell mit Namen), der Zahl der Versuche, den Sekunden und Tokens, die er brauchte, und jeder Prüfung mit ihrem Urteil, ✓ bestanden oder ✗ fehlgeschlagen, und warum ein Fehlschlag fehlschlug; ein Schritt, der mehr als einmal gefragt wurde, behält jeden gescheiterten Versuch, eingeklappt unter *fehlgeschlagene Versuche*. Ihre Titelzeile sagt den ganzen Lauf in einer Zeile: *ran publish-story on notes.md in 180 s on g40-04: 7 steps, all checks green*. Der Plan, dem er folgte, ist darunter eingefaltet, als Graph gezeichnet, in dem jeder Knoten nach den Knoten darüber läuft, mit denen ihn eine Linie verbindet; ein Plan, den du für sich öffnest, aus einer `.plan.cosm`-Datei, hat außerdem **mit der Linse plan zeichnen**, das ihn zu merirmaid schickt (Abschnitt 23). Spuren werden in `~/enough/thym/runs/` aufbewahrt, ein Ordner pro Lauf, mit jeder Antwort, die das Modell gegeben hat, und genau das erlaubt es, einen Lauf bis aufs letzte Byte gleich noch einmal abzuspielen.
 
 **Auch ein Programm ist ein Dokument.** Klick eine `.thym`-Datei an — im Baum, in Canon oder auf einer Karte —, und sie öffnet im Dokumentbetrachter (Abschnitt 13.1), in den drei Dichten dieses Handbuchs. Im **atem**: sein Name, der erste Satz seines `why` und jeder Schritt als Einzeiler, ◆ an denen, die fragen. Im **short**: das Programm genau so, wie es geschrieben wurde, mit nummerierten Zeilen. In der **fabula**: die Karten des cosm-Betrachters, die eigene Karte des Programms mit **ausführen mit…** darauf, dann seine Schritte der Reihe nach, jeder mit seinen Verträgen darunter.
 
@@ -1763,7 +1765,7 @@ Der oben im Readvisor-Panel ist dein **Chef-Readvisor**, und ab Werk heißt er *
 
 **Drei Orte, aus denen sie kommen**, und die Zeile in der Seitenleiste sagt, welcher:
 
-- **mitgeliefert** — die beiden unten, die als Links in enoughs eigene Defaults ankommen, wie jeder andere mitgelieferte Baustein.
+- **mitgeliefert** — die drei unten, die als Links in enoughs eigene Defaults ankommen, wie jeder andere mitgelieferte Baustein.
 - **global** — alles in `~/enough/readvisors/`, was dir gehört und was jedes Projekt auf dieser Maschine sieht. Der Ordner wird nie für dich angelegt; er erscheint, sobald etwas zum ersten Mal einen Readvisor hineinlegt. (Das ist der beschreibbare. Der defaults-Ordner in einer Desktop-Installation ist versiegelt.)
 - **Projekt** — ein echter Ordner im `rness/readvisors/` dieses Projekts, der allein zu diesem Projekt gehört.
 
@@ -1779,9 +1781,13 @@ Ein Spezialist für Schreibblockaden, destilliert aus den Antworten einer echten
 
 Ein „erleuchtbarer Schwarzseher“: echt begeistert von KI, wo sie stark ist, professionell misstrauisch, wo sie überverkauft wird. Herbeirufen, wenn du gerade einen Workflow bauen willst und die Fehlerarten früh benannt haben willst. Er wehrt sich dagegen, KI menschliche Erfahrung nachbilden zu lassen, gegen sich aufschaukelnde Fehlerketten ohne menschliche Prüfung, und gegen flüssige Zuversicht, die die Arbeit von Fachwissen übernimmt — während er KI als Zusammenstellungs-Maschine, Wissens-Prothese und Probepartner bejubelt. Er aktualisiert sich an Belegen: zeig ihm einen Workflow, der funktioniert, und er sagt das, unverblümt.
 
-### 18.3 Eigene bauen
+### 18.3 probability-manager
 
-Zwei Beispiele, eine Form. Jeder Readvisor ist dasselbe Paar Markdown-Dateien mit denselben Überschriften: `AGENT.md`, die mit dem Anzeigenamen beginnt, den du in der Seitenleiste siehst, und dann beschreibt, wie diese Person denkt, und `MOTIVATION.md`, die sagt, was ihr wichtig ist, wovor sie schützt, und wo sie danebenliegt. Diese Form wird geprüft, wenn einer installiert wird — nicht, wenn einer geladen wird, ein Readvisor, den du vor Jahren von Hand geschrieben hast, funktioniert also noch genau wie damals.
+Der Readvisor von Solution To Problem (Abschnitt 22), in der Seitenleiste als **Probability Manager** angezeigt und ausgeschaltet mitgeliefert. Er ist eine Stimme für die Mitte einer Entscheidung, nach dem Streiten und vor dem Wählen. Er fragt nach einer Schätzung nach der anderen, als niedrig, Mitte und hoch, in Worten, auf die du antworten kannst („neun von zehn Malen liegt es über was?“), und fragt, was sie begrenzt. Wenn du es nicht weißt, darf er eine Spanne vorschlagen: Er sagt, dass sie seine ist und worauf sie ruht, und sie bleibt als angenommen markiert, bis du sie annimmst oder änderst. Er fragt, was gelöst heißt, bevor irgendetwas ausgeführt wird, nennt nie eine Chance ohne die Messlatte, deren Chance sie ist, und liest einen Lauf so vor, wie ein Mensch es sagen würde („ungefähr sieben von zehn“). Und er wählt nie: Er fragt, welche Option du wählen würdest und warum, hält deine Worte fest und bittet dich um Bestätigung, bevor deine Entscheidung zur Lösung wird. Mit dem Skill girraph-merirmaid dazu schaltet er Solution To Problem ein, das ein Kontextfenster von 16k oder mehr braucht (Abschnitt 22.1).
+
+### 18.4 Eigene bauen
+
+Drei Beispiele, eine Form. Jeder Readvisor ist dasselbe Paar Markdown-Dateien mit denselben Überschriften: `AGENT.md`, die mit dem Anzeigenamen beginnt, den du in der Seitenleiste siehst, und dann beschreibt, wie diese Person denkt, und `MOTIVATION.md`, die sagt, was ihr wichtig ist, wovor sie schützt, und wo sie danebenliegt. Diese Form wird geprüft, wenn einer installiert wird — nicht, wenn einer geladen wird, ein Readvisor, den du vor Jahren von Hand geschrieben hast, funktioniert also noch genau wie damals.
 
 Du kannst beide Dateien selbst schreiben. Der unterstützte Weg ist der **`readvisory`-Skill** (Abschnitt 20.7), der einen aus dem Urteil eines echten Menschen baut, indem er ihm Fragen stellt — dir, live, oder jemandem, dessen Rat du gern zur Hand hättest, über einen Fragebogen, den du ihm schickst. Readvisors sind der günstigste Weg, eine Lesart hinzuzufügen, die dir fehlt: eine sokratische Gummiente, ein Compliance-Prüfer, deine Zielleserin, die Lektorin, die immer das gefunden hat, was du selbst nicht sehen konntest.
 
@@ -1895,7 +1901,7 @@ Output geht nach `rness/io/output/anything-finder/`. Alles, was es abruft, läuf
 
 ### 20.3 girraph-merirmaid
 
-Der Disziplin-Skill für enoughs zwei Diagramm-Grundformen (Abschnitte 21 und 22). Die girraph-Hälfte lehrt richtiges IBIS-Mapping: eine Frage pro Zug, kein Lösungssprung, deine Bestätigung als Stopp-Regel. Die merirmaid-Hälfte trägt die Mermaid-Schreibregeln, etwa Knotenbezeichnungen kurz genug zu halten, dass du sie bequem bearbeiten kannst. Die Modi funktionieren ohne den Skill; mit ihm wird dein Readvisor zu einem wirklich disziplinierten Mapping-Partner.
+Der Disziplin-Skill für enoughs zwei Diagramm-Grundformen (Abschnitte 21 und 23). Die girraph-Hälfte lehrt richtiges IBIS-Mapping: eine Frage pro Zug, kein Lösungssprung, deine Bestätigung als Stopp-Regel. Die merirmaid-Hälfte trägt die Mermaid-Schreibregeln, etwa Knotenbezeichnungen kurz genug zu halten, dass du sie bequem bearbeiten kannst. Die Modi funktionieren ohne den Skill; mit ihm wird dein Readvisor zu einem wirklich disziplinierten Mapping-Partner. Sein dritter Teil gilt nur, wenn auch der Readvisor probability-manager an ist (Abschnitt 18.3): Er führt eine bestätigte Karte weiter zu Optionen, Schätzungen, einem Lauf und deiner Entscheidung, und das ist Solution To Problem (Abschnitt 22).
 
 ### 20.4 lexicographer
 
@@ -1996,9 +2002,77 @@ Ein girraph kann auch einen **merirmaid-Spiegel** wachsen lassen: ein Klick auf 
 
 Drei Gewohnheiten lassen girraphs funktionieren. Fragen als Fragen formulieren („Wie finanzieren wir Jahr zwei?“, nicht „das Geldproblem“). Argumente an Positionen hängen, nicht an Fragen — Gründe sind Gründe für oder gegen eine *Antwort*. Und einen Zweig in eine eigene Datei aufspalten, bevor er ausufert. Den Skill girraph-merirmaid aktivieren, und dein Readvisor wird dich an alle drei halten.
 
+**Und wenn sie kartiert ist?** Eine bestätigte Karte kann der erste Schritt eines Problems sein, das du löst: Optionen aus der Karte, deine Schätzungen für das Ungewisse, ein Lauf und deine Entscheidung. Das ist Solution To Problem, der nächste Abschnitt.
+
 ---
 
-## 22. Merirmaid-Modus und die Dateiendung `.merirmaid`
+## 22. Solution To Problem
+
+Ein girraph kartiert eine schwierige Frage (Abschnitt 21). **Solution To Problem** geht die nächsten Schritte mit dir, sobald die Karte fertig ist: Es macht aus der Karte **Optionen**, fragt dich nach **Schätzungen** für das, was ungewiss ist, **führt** jede Option durch dieselben möglichen Zukünfte **aus** und zeigt die **Chance** jeder Option, die Messlatten zu bestehen, die du setzt. Dann hält es an. Die **Entscheidung** liegt bei dir, und wenn du sie **festlegst**, wird die Option, die du gewählt hast, zur **Lösung** des Problems.
+
+Es ist für die Entscheidungen da, bei denen eine einzige beste Schätzung danebenliegt: wo ungewiss ist, worauf es ankommt, und wo zu wenig mehr kostet, als zu viel einbringt. Ein Lauf sagt nichts voraus. Er ist eine Lesart deiner eigenen Schätzungen: was sie zusammengenommen sagen, und welche von ihnen, wüsstest du sie besser, die Antwort am ehesten ändern würde.
+
+### 22.1 Es einschalten
+
+Solution To Problem ist ein Modus, und zwei Schalter machen ihn aus: der Readvisor **probability-manager** (Abschnitt 18.3) und der Skill **girraph-merirmaid** (Abschnitt 20.3), beide in der Seitenleiste an. Sind beide an, sagt eine Zeile darunter das, und dein Readvisor bekommt die Werkzeuge, die ein Problem ändern. Ist der Readvisor an und der Skill aus, bittet die Zeile auch um den Skill. Der Skill allein ändert nichts: Das ist Kartieren, wie immer.
+
+**Es braucht ein 16k-Fenster.** Der Modus braucht ein Kontextfenster von 16k Tokens oder mehr (Abschnitt 16). Bei einem kleineren wird eine Nachricht, die du schickst, nicht an das Modell weitergegeben: Der Chat sagt, dass der Modus 16k braucht und wie groß das Fenster dieses Modells ist, mit **Modell-Fenster öffnen** darunter, und die Zeile in der Seitenleiste sagt dasselbe. Wähle ein größeres Fenster oder ein anderes Modell, oder schalte probability-manager aus, um ohne den Modus zu sprechen. Das Fenster eines Cloud-Modells ist hier nicht bekannt, also hält der Modus es nicht auf.
+
+**Sonst nur lesen.** Eine Karte mit einem Problem daneben zeigt die drei Schritte auch bei ausgeschaltetem Modus, nur zum Lesen: Jede Option und jede Chance ist zum Ansehen da, und das Panel sagt, welche zwei Schalter dich sie ändern ließen.
+
+### 22.2 Die drei Schritte: Karte, Optionen, Chancen
+
+Öffne eine `.girraph` bei eingeschaltetem Modus, und die girraph-Werkzeugleiste bekommt einen Streifen, **Karte · Optionen · Chancen**, und ein Schild mit der **Stufe** des Problems: Karte, Optionen, Schätzungen, Lauf, Entscheidung oder gelöst. Eine `.stp.cosm`, aus dem Baum geöffnet, öffnet ihre Karte bei Chancen.
+
+**Karte** ist der Baum aus Abschnitt 21, wie er immer war, mit einer Zeile darüber. Bis du sagst, dass die Karte fertig ist, steht dort **Die Karte ist noch nicht bestätigt.**, neben **Karte bestätigen**. Das Bestätigen ist die Tür: Vorher lässt sich keine Option schreiben, und dein Readvisor schlägt keine vor. Ändert sich die Karte, nachdem du sie bestätigt hast, sagt die Zeile **Die Karte hat sich seit der Bestätigung geändert.**, mit **Erneut bestätigen**. Eine Änderung an der Karte wird nie abgelehnt; das Problem weiß nur davon.
+
+**Optionen** stellt die Wege durch die Karte nebeneinander. Unter **Nimmt** stehen die Positionen, die eine Option aus der Karte nimmt, höchstens eine zu jeder Frage (zwei Positionen zu einer Frage sind zwei Optionen), und unter **Lässt stehen** die Einwände, die sie nicht beantwortet. **+ Option** fügt eine hinzu. Die erste ist immer die Grundlinie, vorausgefüllt als **So wie es ist**: die Dinge so belassen, wie sie sind. Jede Chance wird mit ihr verglichen, und sie lässt sich nicht entfernen. Jede andere Option hat **umbenennen**, **zusammenführen** und **entfernen**, und Entfernen fragt vorher. Eine Option mit langem Namen kann einen Kurznamen für das Raster haben (**Kurzname**); ohne einen wird ein langer Name mit Auslassungspunkten gekürzt. Unter der Tabelle zeigt **Positionen, die keine Option nimmt**, was eine Sackgasse sein könnte, und **Offene Fragen, die eine Schätzung beantwortet** zeigt die offenen Fragen der Karte, die eine Zahl beantworten wird.
+
+**Chancen** hält den Rest, in zwei Spalten, untereinander, wenn das Panel schmal ist: was hineingeht auf der einen Seite, was herauskommt auf der anderen.
+
+### 22.3 Messlatten und Schätzungen
+
+**Messlatten** sagen, was Bestehen heißt. Eine Messlatte hat **Name** („macht sich in einem Jahr bezahlt“), **Von** (die Größe, die sie misst) und **Test**: eine Bedingung an diese Größe, etwa `gain >= 0`. Ohne Messlatte lässt sich nichts ausführen, denn eine Chance ist immer die Chance von etwas Benanntem.
+
+**Schätzungen** sind deine Spannen, eine Zeile für jede ungewisse Größe: **niedrig**, **Mitte** und **hoch**, zu lesen als 1 von 10 darunter, die Hälfte, 1 von 10 darüber. Neun von zehn Malen kommt sie über der niedrigen Zahl heraus; sie liegt genauso wahrscheinlich über der Mitte wie darunter; neun von zehn Malen kommt sie unter der hohen heraus. **Angeben** schreibt eine, **Ändern** ändert sie. Eine Spanne, die nicht in der Reihe ist, oder so schief, dass keine glatte Kurve zu ihr passt, wird nicht genommen: Das Panel sagt in einem Satz, woran es liegt, und eine Grenze (eine Anzahl kann nicht unter null fallen, ein Anteil bleibt zwischen 0 und 1) behebt es meistens. Eine Schätzung kann allein unter einer Option gelten, wenn nur diese Option sie hat: Der Preis eines zweiten Ofens ist eine Schätzung unter der Option, die einen kauft.
+
+**Wer die Zahl gab.** Jede Zahl trägt ein Zeichen, und auf dem Bildschirm ist es eines von zweien: **gegeben**, eine Zahl, die deine ist, oder **angenommen**, eine, die dein Readvisor vorgeschlagen hat, weil du es nicht wusstest. Eine angenommene Zahl sagt, wer sie vorgeschlagen hat, und bleibt angenommen, bis du **Annehmen** drückst oder sie änderst, und jeder Lauf sagt, wie viele angenommene Zahlen er benutzt hat. In der Datei sind es vier Zeichen. Neben `given` und `assumed` gibt es `observed` (beobachtet), eine Schätzung, die aus Daten angepasst ist und angeben muss, woher die Daten kommen (eine Quelle, und wo darin): Die Prüfung warnt bei einer als observed markierten Schätzung, die nur eine Spanne ist oder keine Daten zitiert, und lehnt eine Quellenangabe in jeder anderen Form ab. Und es gibt `derived` (abgeleitet), eine Zahl, die eine Formel ausrechnet, mit der Formel dazu. Dein Readvisor kann eine Schätzung aus zitierten Daten anpassen; das eigene Formular des Panels nimmt niedrig, Mitte und hoch.
+
+**Verknüpfungen** sagen von zwei Schätzungen, ob sie sich gemeinsam oder gegenläufig bewegen (**bewegen sich gemeinsam**, **bewegen sich gegenläufig**), **schwach**, **mittel** oder **stark**: Wenn die Verkäufe hoch sind, sind dann auch die Rücksendungen hoch? **+ Verknüpfung** fügt eine hinzu. **Bekannte Zahlen** listet, was nicht ungewiss ist: einen Wert, der in der Datei feststeht, oder eine Zahl, die aus der Buchhaltung zitiert ist.
+
+### 22.4 Der Lauf
+
+**Ausführen** lässt jede Option auf denselben Durchgängen laufen, 1.000 davon, sofern das Problem nichts anderes sagt: mögliche Zukünfte, aus deinen Schätzungen gezogen, sodass Durchgang 37 für jede Option dieselbe Zukunft ist und die Unterschiede zwischen den Optionen die der Optionen selbst sind, nicht die des Glücks. Neben dem Knopf sagt der Lauf, was er war: die Durchgänge, für jede Option dieselben, das Datum und wie viele der Schätzungen angenommen waren. Dieselbe Datei, noch einmal ausgeführt, gibt dieselben Zahlen.
+
+Das Raster stellt die Optionen gegen die Messlatten. Jede Zelle ist die **Chance**, dass diese Option diese Messlatte besteht: der Anteil der Durchgänge, in denen sie es tat. Ein Strich in der Zeile der Grundlinie heißt, dass diese Messlatte für sie nicht gewertet wird, weil das Belassen der Dinge festlegt, was die Messlatte misst.
+
+Öffne eine Option (zu Beginn die der Entscheidung), und du siehst ihre **Spanne** für das, was jede Messlatte misst, niedrig · Mitte · hoch, und unter **bewegt es am meisten** bis zu drei Schätzungen, deren Durchgänge am engsten mit diesem Maß steigen und fallen, mit + wo sie gemeinsam steigen und − wo das eine steigt, während das andere fällt. Genannt werden nur Größen, aus denen das Maß unter dieser Option ausgerechnet wird.
+
+**als Nächstes zu fragen** nennt für jede Messlatte die Schätzungen, deren Antworten am häufigsten ändern würden, welche Option vorn liegt, und wie oft: Eine davon besser zu kennen ist mehr wert, als irgendetwas anderes besser zu kennen. Würde die Antwort keiner Schätzung die Führung ändern, erscheint die Überschrift nicht.
+
+**Veraltet.** Ein Lauf ruht auf allem, was er gelesen hat: den Optionen, den Schätzungen, der Karte und der Bibliothek. Ändert sich davon etwas, sagt das Panel, dass der Lauf veraltet ist, und bittet dich, ihn erneut auszuführen, und eine Entscheidung, die auf ihm ruht, ist dann auch veraltet. Eine Option, die nach einem Lauf dazukommt, sagt **Noch nicht ausgeführt**, in der Optionstabelle und im Raster; ein neuer Lauf wartet, bis alles, was diese Option braucht, einen Wert hat, und das Panel sagt, was fehlt.
+
+### 22.5 Entscheidung und Lösung
+
+**Die Entscheidung liegt bei dir. Das Panel wählt nie.** Diese Zeile steht über **Entscheidung festhalten**, und sie ist die ganze Regel: Das Panel, und dein Readvisor, sagen dir, was der Lauf über jede Option bei jeder Messlatte sagt, und keiner von beiden sagt dir, welche du nehmen sollst.
+
+Beim Festhalten wird gefragt: **Gewählt** (die Option, vor allen anderen), **Weil** (warum, in deinen eigenen Worten) und **Was sie ändern würde** (eine Größe, die, käme sie anders heraus, deine Meinung ändern würde). **Erneut prüfen** nimmt, wann du wieder hinsehen willst. Eine Zahl, die du in Ziffern in dein Weil schreibst (71%, 7 von 10, 17.890), muss eine sein, die der Lauf zeigt, sonst wird die Entscheidung nicht gespeichert; Zahlen in Worten gehören dir allein. Eine Entscheidung ruht auf dem jüngsten Lauf, also muss es einen geben. Eine Entscheidung, die du vor heute getroffen hast, nimmt ihr Datum in **Entschieden am (falls früher)**: ein Tag (2026-11-30) oder ein Monat (2026-11), nie nach heute.
+
+Eine festgehaltene Entscheidung ist noch keine Lösung. **Festlegen** fragt noch einmal, **Diese Entscheidung festlegen?**, mit **Festgelegt am (falls früher)** für ein Festlegen, das vor jetzt geschah (nie bevor die Entscheidung getroffen wurde). Ist sie festgelegt, ist ihre Option die **Lösung**, und die Stufe lautet gelöst. Eine festgelegte Entscheidung wird nie noch einmal festgelegt, und nichts hebt das Festlegen auf, außer die Entscheidung zu entfernen, was vorher fragt.
+
+Wer entscheidet, bist auf dem Bildschirm du („von **dir**“); die Datei schreibt „the person“. Eine Zahl, die dein Readvisor vorgeschlagen hat, sagt **Probability Manager**.
+
+### 22.6 Wo ein Problem aufbewahrt wird
+
+Ein Problem sind drei schlichte Dateien nebeneinander, nach seiner Karte benannt: die Karte selbst, etwa `plan.girraph`, deren Format sich für all das nicht ändert (Abschnitt 21); das Problem, `plan.stp.cosm`, in MacroCOSM OES geschrieben (Abschnitt 13), das die Optionen, Schätzungen, Verknüpfungen, Messlatten, Läufe und Entscheidungen hält; und seine Bibliothek, `plan.SIPmath`, die das Rezept für die Durchgänge hält und aus den Schätzungen neu gemacht wird, wann immer sie sich ändern. Die Problemdatei ist die Quelle, und die Bibliothek wird aus ihr gemacht.
+
+Beide werden nur über das Panel und die Werkzeuge deines Readvisors geändert: Jede Änderung wird geprüft, bevor sie geschrieben wird, und abgelehnt, mit einem Satz, der sagt, warum, wenn sie das Problem kaputt zurückließe. Der Editor speichert über keine von beiden.
+
+**Dieselben Bytes auf jedem System.** Jede Zahl, die enough für die Bibliothek ausrechnet, wird auf zwölf signifikante Stellen geschrieben, und eine Bibliothek, die schon neben ihrer Datei liegt, wird nicht neu geschrieben für einen Unterschied, den nur die Arithmetik eines anderen Rechners machen würde. So behält ein Problem, das auf einen anderen Rechner getragen wird, seine Bibliothek Byte für Byte, sein Lauf und seine Entscheidung bleiben dort aktuell, und der Lauf rechnet sich zu denselben Zahlen nach.
+
+---
+
+## 23. Merirmaid-Modus und die Dateiendung `.merirmaid`
 
 Wo ein girraph ein Argument kartiert, bildet ein **merirmaid** eine Struktur ab. Eine `.merirmaid`-Datei ist ein [Mermaid](https://mermaid.js.org/)-Diagramm — Flussdiagramm, Sequenzdiagramm, Zustandsautomat, ER-Diagramm, alles, was Mermaid zeichnet — mit einem kleinen Frontmatter-Header, live im Browser gerendert. Lokal, natürlich; kein CDN, wie alles in enough.
 
@@ -2015,7 +2089,7 @@ Der Skill girraph-merirmaid (Abschnitt 20.3) trägt die Schreibdisziplin für be
 
 ---
 
-## 23. Wo es von hier aus weitergeht
+## 24. Wo es von hier aus weitergeht
 
 Der schnellste Weg, dir enough zu eigen zu machen:
 
