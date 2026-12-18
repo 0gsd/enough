@@ -705,7 +705,7 @@ def _name(data: dict) -> str:
 
 def test_the_draft_holds_the_fabulas_examples():
     datas = [M.yaml_load(b) for b in _draft_blocks()]
-    assert len(datas) == 11
+    assert len(datas) == 12                                                 # 0.9.4: the stp/1 bakery (18.9)
     flavours = [d.get("flavour") for d in datas if d.get("oes") == "fabula/1"]
     assert {"fabulan", "fabulap", "fabulac"} <= set(flavours)
     assert sum(1 for d in datas if d.get("oes") == "emf/1") == 1
@@ -722,6 +722,20 @@ def test_every_draft_block_loads_and_passes(index, tmp_path):
     assert v.refused is None, v.refused
     if data.get("oes") == "emf/1":
         assert v.oes == "fabula/1" and v.declaration.how == "old"
+    if data.get("oes") == "stp/1":
+        # 0.9.4: a problem is linted by stp's own checks, with the map and the library its header names beside it
+        # (the spec shows the map; both are the bakery fixtures, byte for byte). stp and the fabula share the check
+        # name `formula-names` by design (18.8's grammar, each over its own fields), so the fabula's lint is not asked.
+        from enough import stp
+        import shutil
+        own = tmp_path / "stp" / f"{str(data['id']).split('/', 1)[-1]}.stp.cosm"
+        own.parent.mkdir()
+        own.write_text(text, encoding="utf-8")
+        for side in (data["map"]["path"], data["library"]["path"]):
+            shutil.copyfile(REPO / "tests" / "fixtures" / "stp" / side, own.parent / side)
+        srep = stp.lint(stp.load(own))
+        assert srep.ok and not srep.warnings and not srep.not_run, [str(f) for f in srep.findings] + srep.not_run
+        return
     rep = ascribe.lint_holograph(v) if data.get("oes") == "ascribe/1" else fabula.lint(v)
     assert rep.ok and not rep.warnings and not rep.notes, [str(p) for p in rep.problems()]
     assert not (set(rep.not_run) & (set(fabula.OWN_CHECKS) | set(M.CORE_CHECKS)))
@@ -735,7 +749,7 @@ def test_the_overlay_reads_the_draft_shapes():
     from enough import docoes as D
     t = D.spec_tables(_text(DRAFT))
     # 18.1's `Format … Enumerates` and 19's `MiniCOSM … Enumerates`: all seven formats
-    assert sorted(t.minicosms) == ["ascribe", "canon", "comprise", "cosm", "doc", "fabula", "thym"]
+    assert sorted(t.minicosms) == ["ascribe", "canon", "comprise", "cosm", "doc", "fabula", "stp", "thym"]
     assert t.minicosms["fabula"].startswith("one input decompiled")
     # 14.5's `Format | Lens | Draws`
     assert ("fabula", "claims") in t.lenses and ("ascribe", "graph") in t.lenses
@@ -761,13 +775,13 @@ def test_the_reference_built_from_the_draft_says_built_in_or_minicosm(tmp_path):
     assert [(n["id"].split("/")[1], n["core"]) for n in formats] == [
         ("comprise", False), ("cosm", True), ("canon", True), ("fabula", True), ("doc", True), ("ascribe", False),
         ("stp", True), ("thym", True)]
-    assert by["R:minicosm/fabula"]["atem"] == ("one input decompiled, a text, a poem, a folder of code or a formal "
-                                               "proof")                 # the fourth flavour, 0.9
+    assert by["R:minicosm/fabula"]["atem"] == ("one input decompiled, a text, a poem, code, a formal proof or a "
+                                               "continuity's canon")    # the fourth flavour, 0.9; the fifth, 0.9.4
     assert by["R:minicosm/fabula"]["old"] == ["emf/1"]
     assert by["R:kind/ascribe.A.affinity"]["atem"] == "something the person is drawn to, or turns from"
     examples = [n for n in nodes if n.get("type") == "example"]
     old = [n for n in examples if n["body"].startswith("oes: emf/1\n")]
     assert old and old[0]["declaration"] == "fabula/1"                      # the format the reader identified
-    assert len(examples) == 11 and len(old) == 1
+    assert len(examples) == 12 and len(old) == 1
     assert old[0]["declares"] == "R:minicosm/fabula"                         # the old spelling declares the fabula
     assert all(n["declares"] in by for n in examples)

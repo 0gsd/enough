@@ -716,12 +716,12 @@ The moves `thym 1` adds or extends. Every move in this table carries `since: 1` 
 
 | move | signature | asks | contract | scaffold |
 |---|---|---|---|---|
-| `derive` | text \| folder → fabula; `as` prose \| verse \| code \| proof; `with` fabula | yes | a text as prose or verse: as above, with `fabula-checks` · a text as verse with a fabulap: the same, with `nothing-lost` · a text as code: `code-span` `outline-cited` `coverage` `terms-grounded` `stance-closed` `fabula-checks` `provenance` · a text as proof: `lines-resolve` `nothing-invented` `nothing-carried` `stance-closed` `fabula-checks` `provenance` · a folder: `fold-grounded` `atem-shape` `licence-recorded` `fabula-checks` `provenance` | a text: the rules twin · as code: `file-outline` · as proof: none · a folder: none |
+| `derive` | text \| folder → fabula; `as` prose \| verse \| code \| proof \| law; `with` fabula | yes | a text as prose or verse: as above, with `fabula-checks` · a text as verse with a fabulap: the same, with `nothing-lost` · a text as code: `code-span` `outline-cited` `coverage` `terms-grounded` `stance-closed` `fabula-checks` `provenance` · a text as proof: `lines-resolve` `nothing-invented` `nothing-carried` `stance-closed` `fabula-checks` `provenance` · a text as law: `nothing-lost` `ids-unique` `fabula-checks` `provenance` · a folder: `fold-grounded` `atem-shape` `licence-recorded` `fabula-checks` `provenance` | a text: the rules twin · as code: `file-outline` · as proof: none · as law: none · a folder: none |
 | `entail` | fabula \| item \| volume → short; `as` an order, `code`, `line`, `overview`, `manual`, `cases`, `layout`, or a pshort's density, `expert`, `student` or `everyone`; `by` order; `in` a language (a string), with `as layout` or `as code`; `with` morph, or, for `as code in` a language, a layout (a short), or, for `as everyone`, the student pshort of the same fabulam (a short); in that order; `as code` gives a folder, `as cases` a text | yes; `as cases` no | as an order: as above · as code: `parses` `interfaces-present` `files-present` `footer` `cases-entailed` `provenance` · as line, overview or manual: `coverage` `no-invention` `quotes-held` `uses-told` `footer` `provenance` · as cases: `cases-whole` `provenance` · as layout in a language: `target-confirmed` `surface-answered` `no-invention` `footer` `provenance` · as code in a language: `target-confirmed` `files-present` `surface-answered` `apart` `footer` `provenance` · as expert, student or everyone: `cites-resolve` `every-sentence-cited` `yield-cited` `teaching-followed` `spine-cited` `no-up-to` `example-worked` `nothing-added` `checking-told` `part-told` `confidence-told` `symbols-worded` `apart` `length` `footer` `provenance` | an order: the outline · code: none · a catem: `uses-outline` · cases: the call itself, by rules · layout: none · a pshort: none |
-| `survey` | folder \| text → fabula (an outline: a fabulac's, or, of Lean, a fabulam's); `with` fabula (a text's head) | no | a folder: `files-found` `code-span` `licence-recorded` `fabula-checks` `provenance` · a text: `declarations-found` `comments-covered` `reach-agrees` `code-span` `licence-recorded` `fabula-checks` `provenance` | — |
+| `survey` | folder \| text → fabula (an outline: a fabulac's, or, of Lean, a fabulam's, or, `as` law, a fabulaw's parts); `as` law; `with` fabula (a text's head) | no | a folder: `files-found` `code-span` `licence-recorded` `fabula-checks` `provenance` · a text: `declarations-found` `comments-covered` `reach-agrees` `code-span` `licence-recorded` `fabula-checks` `provenance` · a text as law: `fabula-checks` `provenance` | — |
 | `history` | folder → fabula; `with` fabula | no | `history-grounded` `fabula-checks` `provenance` | — |
 | `scan` | text → fabula (a fabulap); `as` rhyme \| sound \| recurrence \| form; `with` fabula | no | with no `as`: `lines-found` `scansion-grounded` `span-resolves` `fabula-checks` `provenance` · as rhyme, sound or recurrence: `sound-grounded` `nothing-lost` `fabula-checks` `provenance` · as form: `form-grounded` `nothing-lost` `fabula-checks` `provenance` | — |
-| `construe` | text → fabula; of a poem (a fabulap), `as` figure \| image \| allusion \| voice \| turn \| meaning \| ambiguity; of a proof (a fabulam), `as` comments \| fit \| yield \| stages; `with` fabula | yes | a poem's axes: `span-resolves` `no-invention` `stance-kept` `coverage` `terms-grounded` `nothing-lost` `fabula-checks` `provenance` · as comments: `comments-covered` `lines-resolve` `nothing-lost` `fabula-checks` `provenance` · as fit: `nothing-lost` `fabula-checks` `provenance` · as yield: `lines-resolve` `nothing-invented` `nothing-lost` `fabula-checks` `provenance` · as stages: `lines-resolve` `atem-shape` `nothing-lost` `fabula-checks` `provenance` | none |
+| `construe` | text → fabula; of a poem (a fabulap), `as` figure \| image \| allusion \| voice \| turn \| meaning \| ambiguity; of a proof (a fabulam), `as` comments \| fit \| yield \| stages; of a canon (a fabulaw), `as` cast \| rank \| closure \| collide \| supply; `with` fabula | yes | a poem's axes: `span-resolves` `no-invention` `stance-kept` `coverage` `terms-grounded` `nothing-lost` `fabula-checks` `provenance` · as comments: `comments-covered` `lines-resolve` `nothing-lost` `fabula-checks` `provenance` · as fit: `nothing-lost` `fabula-checks` `provenance` · as yield: `lines-resolve` `nothing-invented` `nothing-lost` `fabula-checks` `provenance` · as stages: `lines-resolve` `atem-shape` `nothing-lost` `fabula-checks` `provenance` · as cast or collide: `nothing-lost` `ids-unique` `fabula-checks` `provenance` · as rank, closure or supply: `ids-unique` `fabula-checks` `provenance` | none |
 | `gather` | list of fabula \| list of item \| folder \| text → the type of `with`; `with` fabula \| volume; a folder (a recorder's record) gives a text (the cases file); a text (a runner's verdict) gives a fabula, `with` fabula | no | a list: `nothing-lost` `ids-unique` `fabula-checks` `provenance` · a folder: `cases-whole` `source-named` `provenance` · a text: `evidence-stated` `provenance` | — |
 | `ground` | folder → fabula; `with` fabula | no | `ground-cited` `code-span` `nothing-lost` `fabula-checks` `provenance` | — |
 | `weigh` | fabula → fabula (with one `N:target`); `in` a language (a string) | yes | `target-weighed` `no-invention` `fabula-checks` `provenance` | none |
@@ -765,7 +765,9 @@ transconception has to hold (section 22.3). A proof takes no move of its own: `s
 Lean, `derive … as proof`, `construe` on a proof's four axes and `entail` at a pshort's density build a fabulam and
 entail its pshorts (section 20.13). `survey` and `derive` of a folder of Lean keep the folder's contract, since a
 contract cannot tell two folders apart by their language; a fabulam's own checks, `parts-resolve` among them, are the
-host's, at each landing (section 20.13). The compiler picks the `gives`, the contract and the scaffold of a call from
+host's, at each landing (section 20.13). A canon's law takes no move of its own either: `survey … as law` by rule,
+`derive … as law`, `construe` on a fabulaw's five words and `question` of a fabulaw, by rule, build a fabulaw in stages
+(section 20.14). The compiler picks the `gives`, the contract and the scaffold of a call from
 the call as written (its `as` word, or its first operand's type), and the plan's `P:contract` item lists the chosen
 contract, so a plan says exactly which checks a node keeps. A call whose scaffold is `none` has no scaffold, and
 `--rules` refuses it at plan time (section 19). Sections 20, 21 and 22 say what these moves do.
@@ -3427,6 +3429,134 @@ program entail-the-pshorts
 end
 ```
 
+### 20.14 Decompiling a canon: the fabulaw
+
+A fabulaw is the fabula of a continuity's laws, and a rulebook is the short it gives, told by rule (MacroCOSM OES, its
+section 18.4.11). In this edition the canon is one text. A fabulaw is built as a fabulam is: in stages, each one atomic
+run, so that a build that stops takes up again after the last stage that landed, and a build whose canon has changed
+starts again from the survey. No move is new. Three standard moves take a canon by new `as` words, and a fourth,
+`question`, raises a fabulaw's questions by rule:
+
+| call | stage | asks | what it gives, and what its contract holds |
+|---|---|---|---|
+| `survey t as law with h`, `h` the fabulaw of the catalog alone, which the host wrote by rule; rules only | 1 survey | no | `source.texts`, and a `C:part` for each section of the text with its lines. `fabula-checks` |
+| `construe t as cast with f` | 2 cast | yes, once for each part | the terms, parties, reaches, things and quantities. `nothing-lost`, `ids-unique` |
+| `derive t as law with f` | 3 laws | yes, once for each part | the acts, the procedures and their steps, and the laws with the lines they rest on. `nothing-lost`, `ids-unique` |
+| `construe t as rank with f` | 4 rank | yes | the ranks, each law's rank, and the `unless` links. `ids-unique` |
+| `construe t as closure with f` | 5 closure | yes | each party's residual law, and a gap from every pending field and from every act no law governs. `ids-unique` |
+| `construe t as collide with f` | 6 collide | yes, once for each pair | the conflicts, each settled or asked. `nothing-lost`, `ids-unique` |
+| `construe t as supply with f`, only when the person asks for `supply: defaults` | 7 supply | yes, once for each open gap | one supplied law for each open gap, `assumed`, naming its gap. `ids-unique` |
+| `question f`, landed with `gather` | 9 ask | declared so (section 6.3); of a fabulaw it asks nothing, and the questions are made by rule | a question for every open gap and every conflict that nothing settles (section 22) |
+
+Every contract here ends with `fabula-checks` and `provenance`, as section 6.3 lists them. The fabulaw's own checks
+(MacroCOSM OES, its section 18.4.8) are run by the host each time a program lands; before it reads them the host writes
+the catalog's `counts` and `closure`, by rule. A build by rules alone lands the survey and stops at the first program
+that asks, and the fabulaw is then the canon's parts. Stage 8, the worked cases, and stage 10, the session that settles
+the answers, have no program in this edition: a person writes the cases, and a session is settled as the dialectic
+settles one (section 22).
+
+**A derive never invents law.** Every item a model gives cites lines inside the part it was shown, and an answer that
+cites other lines is refused and asked again. Outside the supply stage a model's item is `observed` or `deduced`, never
+`assumed`. A field the canon leaves unsaid stays pending, and every pending field becomes a gap and then a question. A
+name the build does not hold is dropped, never guessed. A conflict is never settled by `ruling`: a ruling is the owner's.
+At the closure stage a party's residual law may be a law already read, rather than a new one, so that two laws never
+say one thing. A party that names none falls to its nearest kin's through `is` (MacroCOSM OES, its section 18.4.11).
+
+The file `decompile-fabulaw` holds the eight programs. A host runs them in the order they are written, as one job:
+
+```thym
+thym 1
+
+-- The fabulaw of one canon text, built in stages. A host runs the programs of this file in the order they are
+-- written, as one job: each lands the fabulaw so far, and a job that stops takes up again after the last one that
+-- landed. supply-the-defaults runs only when the person asks for a world that can run (supply: defaults). A derive
+-- never invents law: where the canon gives nothing, the fabulaw shows a gap.
+
+program survey-the-canon
+  why: the canon's sections and their lines are found by rule, before any model reads a line.
+  must: the text is read as it was given; every later stage cites the lines of one of these parts.
+
+  takes t: text, h: fabula
+  gives f: fabula
+
+  give survey t as law with h                      -- source.texts, a part for every section, with its lines
+end
+
+program cast-the-continuity
+  why: each part is read for who can act and be bound, where and when laws apply, the things and the numbers the
+       continuity keeps, and the words it uses in its own sense.
+  must: every item cites lines of the part it was read from; what a part does not say is left pending.
+
+  takes t: text, f: fabula
+  gives g: fabula
+
+  give construe t as cast with f                   -- terms, parties, reaches, things, quantities
+end
+
+program read-the-laws
+  why: each part is read, with the cast, for what a party can do, the procedures and their steps, and the laws.
+  must: every law cites the lines it rests on; a duty whose breach the canon does not say has its breach pending.
+
+  takes t: text, f: fabula
+  gives g: fabula
+
+  give derive t as law with f                      -- acts, procedures and steps, laws with their lines
+end
+
+program rank-the-laws
+  why: the laws are set in ranks, a lower number prevailing, and each exception names the law that makes it.
+
+  takes t: text, f: fabula
+  gives g: fabula
+
+  give construe t as rank with f                   -- the ranks, each law's rank, the unless links
+end
+
+program close-the-laws
+  why: every party that acts names the law that holds when no other law speaks, and what the canon leaves unsaid
+       becomes a gap.
+  decided 2026-12-16: rule finds them and a model words them; a residual law the canon does not give is a gap.
+
+  takes t: text, f: fabula
+  gives g: fabula
+
+  give construe t as closure with f                -- residual laws, and gaps from every pending field and act
+end
+
+program collide-the-laws
+  why: two laws that share what they are about, read or write may collide; rule proposes the pairs and a model
+       judges each.
+
+  takes t: text, f: fabula
+  gives g: fabula
+
+  give construe t as collide with f                -- conflicts, each settled or asked
+end
+
+program supply-the-defaults
+  why: a world that has to run needs every gap closed, so a default is supplied for each open gap, marked.
+  must: run only when the person asks for supply: defaults; every supplied law is assumed and names its gap.
+  decided 2026-12-16: a fabulaw may hold supplied laws, marked, and only when the person asks for them.
+
+  takes t: text, f: fabula
+  gives g: fabula
+
+  give construe t as supply with f                 -- one supplied law for each open gap
+end
+
+program raise-the-questions
+  why: every open gap and every conflict nothing settles becomes a question for the owner of the continuity.
+  decided 2026-12-16: the answers come back in a session, settle; nothing waits inside a run.
+
+  takes f: fabula
+  gives g: fabula
+  keeps fabula-checks
+
+  let asked = question f
+  give gather asked with f
+end
+```
+
 ---
 
 ## 21. Editing
@@ -3823,6 +3953,14 @@ section it touched.
 ## 25. Changes
 
 <!-- atem: what each edition changed, newest first -->
+
+**Edition 0.9.4.**
+
+1. **A canon is decompiled into its fabulaw** (sections 6.3 and 20.14). `survey … as law` by rule, `derive … as law`,
+   and `construe` as `cast`, `rank`, `closure`, `collide` and `supply` build a fabulaw in stages, and `question` of a
+   fabulaw raises its questions by rule. No move is new. The text carries the eight programs of `decompile-fabulaw`
+   as shipped: `survey-the-canon`, `cast-the-continuity`, `read-the-laws`, `rank-the-laws`, `close-the-laws`,
+   `collide-the-laws`, `supply-the-defaults` and `raise-the-questions`.
 
 **Edition 0.9.3 · 2026-12-13.** A web app's programs are carried, serving is refused from a program, and a pshort for everyone is shown the student pshort.
 

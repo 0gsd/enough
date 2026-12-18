@@ -317,13 +317,14 @@ def test_the_spec_examples_are_items_that_load(built, tmp_path):
     examples = [it for it in vol.items.values() if it.data.get("type") == "example"]
     # 0.6: the fabula's three flavours, its old spelling, the dialectic's question and the holograph joined the
     # examples (18.4.5 to 18.4.7, 18.6.9, 19.2)
-    assert len(examples) == len(blocks) == 11
+    # 0.9.4: the stp/1 bakery (18.9) joined the examples
+    assert len(examples) == len(blocks) == 12
     assert [it.data["body"] for it in examples] == blocks
     # an `emf/1` example declares the fabula, the format its old spelling names (0.6)
     assert [it.data["declares"] for it in examples] == ["R:minicosm/cosm", "R:minicosm/canon", "R:minicosm/canon",
                                                         "R:minicosm/fabula", "R:minicosm/fabula", "R:minicosm/fabula",
                                                         "R:minicosm/fabula", "R:minicosm/doc", "R:minicosm/fabula",
-                                                        "R:minicosm/thym", "R:minicosm/ascribe"]
+                                                        "R:minicosm/thym", "R:minicosm/stp", "R:minicosm/ascribe"]
     assert sum(1 for it in examples if it.data["body"].startswith("oes: emf/1\n")) == 1
     assert vol.item("S:example/8").data["in"] == "S:section/18.5.5"
     for it in examples:
@@ -383,27 +384,28 @@ def test_the_spec_terms_and_decisions(built):
     # 0.9.0 adds 8 (the fabulam); 0.9.2 adds 7 (the fabulam's revision). An edition's head carries no day until the
     # release writes one: the edition is read, the date is not there yet.
     # 0.9.3 adds 7 (a web app, serving, the shown student pshort and the part of an archive, the hub's words)
-    assert len(decisions) == 92
+    # 0.9.4 adds 7 (the fabulaw, Solution To Problem); its head is undated until the release writes its day
+    assert len(decisions) == 99
     assert decisions[-1].data["name"] == "All rights reserved for the specification and the manifests;"
-    assert decisions[66].data["name"] == "A document is enumerated in its own grammar"
-    assert Counter(d.data.get("edition") for d in decisions) == {"0.9.3": 7, "0.9.2": 7, "0.9.0": 8, "0.8.0": 9, "0.7.0": 8, "0.6.0": 15,
+    assert decisions[73].data["name"] == "A document is enumerated in its own grammar"
+    assert Counter(d.data.get("edition") for d in decisions) == {"0.9.4": 7, "0.9.3": 7, "0.9.2": 7, "0.9.0": 8, "0.8.0": 9, "0.7.0": 8, "0.6.0": 15,
                                                                  "0.5.4": 8, "0.0.2": 3, "0.0.1": 27}
     first = decisions[0].data
     assert (first["id"], first["name"], first.get("edition"), first.get("dated")) == \
-        ("S:decision/1", "A web app is read", "0.9.3", "2026-12-13")
-    hinge = decisions[7].data
+        ("S:decision/1", "The fabulaw", "0.9.4", None)
+    hinge = decisions[14].data
     assert (hinge["id"], hinge["name"], hinge.get("edition"), hinge.get("dated")) == \
-        ("S:decision/8", "The hinge", "0.9.2", "2026-12-03")
-    fabulam = decisions[14].data
+        ("S:decision/15", "The hinge", "0.9.2", "2026-12-03")
+    fabulam = decisions[21].data
     assert (fabulam["id"], fabulam["name"], fabulam.get("edition"), fabulam.get("dated")) == \
-        ("S:decision/15", "The fabulam", "0.9.0", "2026-11-22")
-    authored = decisions[22].data
+        ("S:decision/22", "The fabulam", "0.9.0", "2026-11-22")
+    authored = decisions[29].data
     assert (authored["id"], authored["name"], authored.get("edition"), authored.get("dated")) == \
-        ("S:decision/23", "The authored fabulac", "0.8.0", "2026-11-20")
-    entail = decisions[31].data
+        ("S:decision/30", "The authored fabulac", "0.8.0", "2026-11-20")
+    entail = decisions[38].data
     assert (entail["id"], entail["name"], entail["edition"], entail["dated"]) == \
-        ("S:decision/32", "Entailment", "0.7.0", "2026-11-13")
-    assert [d.data["number"] for d in decisions] == [str(i) for i in range(1, 93)]
+        ("S:decision/39", "Entailment", "0.7.0", "2026-11-13")
+    assert [d.data["number"] for d in decisions] == [str(i) for i in range(1, 100)]
     assert decisions[-1].data["in"] == decisions[0].data["in"] == "S:section/21"           # 0.6: Changes is 21
 
 
@@ -655,7 +657,8 @@ def test_the_three_minicosm_specifications_enumerate(built):
     # 0.9.2: Ascribe's and Comprise OES's entries say no change of substance (1 each), as at 0.9.0
     # 0.9.3: Comprise OES states the hub and the wheel and comprise-paratype/1 (sections 5.1-5.5, 11.4.1; its Changes entry, 14 items)
     # 0.9.3, the texts of cosmoes-site 8484ec7: Thym's Changes entry (5 items); Comprise OES's entry gains 3 (17 items)
-    for slug, counts in (("thym", {"section": 116, "term": 21, "example": 1, "decision": 82}),
+    # 0.9.4: Thym 20.14 (the fabulaw's derive) and its Changes entry (1 item)
+    for slug, counts in (("thym", {"section": 117, "term": 21, "example": 1, "decision": 83}),
                          ("ascribe", {"section": 55, "term": 24, "example": 1, "decision": 38}),
                          ("comprise-oes", {"section": 106, "term": 25, "example": 0, "decision": 53})):
         vol = built["vols"][(slug, "en")]

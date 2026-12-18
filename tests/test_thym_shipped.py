@@ -32,7 +32,9 @@ ROUND = ("compile-python", "decompile-prose", "decompile-python", "decompile-ver
          "decompile-lean", "decompile-lean-archive", "entail-pshort",
          # 0.9.3, Thym 20.6 and 20.7: a web app's six programs
          "decompile-html", "decompile-javascript", "decompile-css", "compile-html", "compile-javascript",
-         "compile-css")
+         "compile-css",
+         # 0.9.4, Thym 20.14: the fabulaw's staged derive
+         "decompile-fabulaw")
 
 
 def scratch_decls() -> dc.Declarations:
@@ -152,7 +154,9 @@ def test_the_draft_holds_the_blocks_this_round_names():
                             "its-own-file", "survey-the-archive", "entail-the-pshorts",
                             # 0.9.3, a web app (20.6, 20.7): each decompile block opens on its contract block
                             "its-own-file", "its-own-file", "its-own-file", "compile-html", "compile-javascript",
-                            "compile-css"]), names
+                            "compile-css",
+                            # 0.9.4, the fabulaw's derive (20.14): one block, opening on survey-the-canon
+                            "survey-the-canon"]), names
 
 
 SHIPPED_FILES = [SHIPPED / f"{n}.thym" for n in ROUND]
@@ -183,10 +187,9 @@ def test_the_shipped_programs_are_the_six_of_the_design_and_the_three_of_0_5_0()
     # the web's six (0.9.3: decompile- and compile- for html, javascript and css) joined ROUND when the 0.9.3 texts
     # were synced (cosmoes-site 8484ec7: Thym 20.6 and 20.7 carry their blocks)
     assert sorted(p.stem for p in SHIPPED.glob("*.thym")) == sorted(ROUND + (
-        "open-house", "publish-story", "read-my-way", "author-python", "entail-authored-python",
-        # 0.9.4: the fabulaw's staged derive (tests/test_fabulaw_derive.py); it joins ROUND when the Thym text
-        # gives its block
-        "decompile-fabulaw"))
+        "open-house", "publish-story", "read-my-way", "author-python", "entail-authored-python"))
+    # 0.9.4: the fabulaw's staged derive (tests/test_fabulaw_derive.py) joined ROUND when the texts of cosmoes-site
+    # 51e29ae were synced (Thym 20.14 carries its block)
 
 
 def test_the_shipped_programs_plan_as_the_text_says():

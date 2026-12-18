@@ -10,9 +10,9 @@ read, how a volume names the format it is written in, what an item is and which 
 item points at another, how an unknown value is written down, how anything is addressed, which checks every volume can
 be held to, how a manifest declares a format, and how a renderer draws one. It is the grammar that Comprise OES worked
 out for companies, read out of it and written down on its own, so that nothing in it says "company". The core holds
-five built-ins, written in the grammar and declared by manifests that ship with every reader: the product tree
-(`cosm`), Canon, the home file system (`canon`), the fabula (`fabula`), documents (`doc`) and Thym's volumes (`thym`),
-with the densities and the dialectic (section 18). Two MiniCOSMs, Comprise OES for companies and Ascribe for a person,
+six built-ins, written in the grammar and declared by manifests that ship with every reader: the product tree
+(`cosm`), Canon, the home file system (`canon`), the fabula (`fabula`), documents (`doc`), Thym's volumes (`thym`) and
+Solution To Problem (`stp`), with the densities and the dialectic (section 18). Two MiniCOSMs, Comprise OES for companies and Ascribe for a person,
 are written in it with specifications of their own (section 19).
 
 **Status.** This text is normative. Its reference implementation is enough (https://github.com/0gsd/enough), which
@@ -45,7 +45,7 @@ tree written under an earlier version reads unchanged.
 15. Versions and signatures (by reference)
 16. The private/public split (by reference)
 17. MicroCOSMs
-18. The core: the registry, the product tree, Canon, the fabula, documents, the dialectic, Thym's volumes
+18. The core: the registry, the product tree, Canon, the fabula, documents, the dialectic, Thym's volumes, formulas, Solution To Problem
 19. The MiniCOSMs: Comprise OES and Ascribe
 20. Conformance
 21. Changes
@@ -187,13 +187,13 @@ references, and the checks. A format may keep a local database beside its files 
 | **MicroCOSM** | one organization's extension on top of a MiniCOSM: the extra kinds, fields, checks or renderers it needs | reserved for a later edition (section 17) |
 
 <!-- term: core -->
-The **core** is what MacroCOSM holds built in: the grammar's parts, five built-ins, the three densities and the
+The **core** is what MacroCOSM holds built in: the grammar's parts, six built-ins, the three densities and the
 dialectic (section 18).
 
 <!-- term: built-in -->
 A **built-in** is a kind of volume the core defines, declared by a manifest that ships with
 every reader and says `core: true` (section 13.3): `cosm/0` the product tree, `canon/1` Canon, the home file system,
-`fabula/1` the fabula, `doc/1` documents and `thym/1` Thym's volumes. A built-in is never a MiniCOSM, and a MiniCOSM is
+`fabula/1` the fabula, `doc/1` documents, `thym/1` Thym's volumes and `stp/1` Solution To Problem. A built-in is never a MiniCOSM, and a MiniCOSM is
 never built in.
 
 <!-- term: format -->
@@ -337,7 +337,7 @@ means needs a new format (section 11.3).
 ### 5.2 Identifying a catalog
 
 The reader keeps a registry of the manifests it knows (section 13.6), in order: `comprise`, `cosm`, `canon`, `fabula`,
-`doc`, then any other in name order (`ascribe`, `thym`).
+`doc`, then any other in name order (`ascribe`, `stp`, `thym`).
 Given a catalog, it decides which format the catalog is written in by these steps, in order. The first that applies
 decides, and the reader reports which step it was: `oes`, `old`, `legacy` or `absent`.
 
@@ -395,6 +395,7 @@ The core's built-ins:
 | `fabula` | `oes: fabula/1` | `oes: emf/1`, read as a fabula whose flavour is `fabulan` (section 18.4) | nothing | refused |
 | `doc` | `oes: doc/1` | none | nothing | refused |
 | `thym` | `oes: thym/1` | none | nothing | refused |
+| `stp` | `oes: stp/1` | none | nothing | refused |
 
 The MiniCOSMs:
 
@@ -434,7 +435,7 @@ A **volume** is one database of a format. It has one of two shapes, and the mani
 | Shape | What it is | Its items | Formats |
 |---|---|---|---|
 | a folder volume | a folder with the catalog at its root and module files below it, in the places the manifest's `volume` block names | in module files, under `nodes:` (and, where a format says so, a named block such as `brand:`) | built in: `cosm` (a product tree); MiniCOSMs: `comprise` (a Holotype), `ascribe` (a holograph) |
-| a single-file volume (`volume.single-file: true`) | one file: the catalog is the whole volume | under the catalog's own `nodes:` | built in: `canon` (a Canon volume's `canon.cosm`), `fabula` (a text's twin, or the fabula beside a folder of code), `doc` (one telling of a document), `thym` (a program's volume, a morph, a context, a plan, a trace or a package) |
+| a single-file volume (`volume.single-file: true`) | one file: the catalog is the whole volume | under the catalog's own `nodes:` | built in: `canon` (a Canon volume's `canon.cosm`), `fabula` (a text's twin, or the fabula beside a folder of code), `doc` (one telling of a document), `thym` (a program's volume, a morph, a context, a plan, a trace or a package), `stp` (one problem, beside its map and its library) |
 
 A fabula of code describes a folder, but the fabula itself is one file beside it: the folder is its source, not its
 volume.
@@ -549,6 +550,7 @@ inherits the core's (section 18.6).
 | `fabula` (built in) | I Inspiration · L Lexicon · E Entities · K Concepts · N Intent · C Construction · R Production · P Propositions · T Transitions · X Atems |
 | `doc` (built in) | S Structure · T Terms · R Reference · B Bubbles |
 | `thym` (built in) | P Programs · M Morphs · C Contexts · R Runs · K Packages |
+| `stp` (built in) | O Options · E Estimates · R Runs · S Solution |
 | `comprise` (MiniCOSM) | C Corporation · O Organizations · M Markets · P Products · R Representations · I Inventories · S Stacks · E Employees |
 | `ascribe` (MiniCOSM) | A Affinities · B Beliefs · C Concerns · E Experiences · I Interests · O Opinions · Q Qualia · S Skills · U Understandings · Y Yearnings · F Forms |
 | every format | D Dialectic, inherited from the core unless the format declares a D of its own |
@@ -623,6 +625,7 @@ that is missing fails the check `identity-min`; only presence is checked, as in 
 | `fabula` (built in) | `id type name summary provenance`; most kinds add `stance`, and some kinds fields of their own (section 18.4) |
 | `doc` (built in) | `id type name summary` |
 | `thym` (built in) | `id type name summary` |
+| `stp` (built in) | `id type`; each kind adds its own (section 18.9.2) |
 | `comprise` (MiniCOSM) | `id type name summary provenance`; in P, `id type name summary owner` |
 | `ascribe` (MiniCOSM) | `id type name summary provenance` |
 
@@ -633,7 +636,8 @@ A format may add fields to its envelope (`envelope.fields`) and say which of the
 `attributed-to`, `template`, `instances`, `counterparty`, `series` and `shared-with`, and checks `owner`, `at`,
 `attributed-to`, `counterparty`, `shared-with` and `links` as references. Canon adds `path`, `parent`, `parts`,
 `size`, `mtime`, `kind`, `twin`, `fabula` and `atem`. The fabula adds `span`, `salience` and `withheld`. DocOES adds
-`atem`, `body`, `lines`, `order` and `chapter`, and checks `chapter` as a reference. Thym adds `made`. Ascribe adds
+`atem`, `body`, `lines`, `order` and `chapter`, and checks `chapter` as a reference. Thym adds `made`. Solution To
+Problem adds `stance` and `says`. Ascribe adds
 `span`, `form`, `of`, `parts`, `when`, `valence`, `strength` and `made`.
 
 MacroCOSM's envelope has no `owner`. An owner is Comprise's addition, a role that answers for an item, and a format
@@ -838,6 +842,7 @@ A path is an id respelled as a location, through the levels the manifest's `path
 | `fabula` (built in) | module, kind, item, field | `<module>/<kind>/<slug>` |
 | `doc` (built in) | module, kind, item, field | `<module>/<kind>/<slug>` |
 | `thym` (built in) | module, kind, item, field | `<module>/<kind>/<slug>` |
+| `stp` (built in) | module, kind, item, field | `<module>/<kind>/<slug>` |
 | `comprise` (MiniCOSM) | concern, module, kind, item, field | `<concern>/<module>/<kind>/<slug>` |
 | `ascribe` (MiniCOSM) | module, kind, item, field | `<module>/<kind>/<slug>` |
 
@@ -1123,7 +1128,7 @@ file it read before still reads.
 
 A reader loads every `*.manifest.cosm` in its manifest folders into a **registry**. enough ships its manifests
 read-only; a folder for a person's own manifests is reserved for a later edition. The registry order is `comprise`,
-`cosm`, `canon`, `fabula`, `doc`, then any other in name order (`ascribe`, then `thym`). A manifest that does not load,
+`cosm`, `canon`, `fabula`, `doc`, then any other in name order (`ascribe`, `stp`, then `thym`). A manifest that does not load,
 or that names a format already in the registry, is skipped and reported; the first one wins. The registry keeps two
 lists, the built-ins (the manifests that say `core: true`) and the MiniCOSMs (every other); which list a
 manifest is in changes nothing about the order in which catalogs are identified. The registry is what step 1 of
@@ -1242,6 +1247,8 @@ The core's built-ins first, then the MiniCOSMs.
 | `thym` | `program` | the program as written, compiled back from its items: its short density (a short, not a drawing) |
 | `thym` | `plan` | a plan's nodes in the order they run, joined by what each runs after |
 | `thym` | `trace` | every record of a run as one row (a table, not a drawing) |
+| `stp` | `options` | every option as one row, with the positions it takes and leaves (a table, not a drawing) |
+| `stp` | `model` | the quantities, their estimates and links, and the passmarks that read them |
 | `comprise` | `map` (the generic lens) | every module, every reference field and typed link, `parts` and `parent` |
 | `comprise` | `tree` (the generic lens) | the items joined by `parts` or `parent` |
 | `ascribe` | `self` | the self at a glance: a branch for each of the ten modules and a leaf for each node, as a mindmap |
@@ -1249,10 +1256,12 @@ The core's built-ins first, then the MiniCOSMs.
 | `ascribe` | `timeline` | every node that carries a `when`, one row each, in order (a table, not a drawing) |
 
 In the reader's order, a volume has these lenses: a cosm tree, `tree` and `map`; a Canon volume, `tree` and `map`; a
-fabula, `claims` and `map`; a doc volume, `map`, `graph` and `tree`; a Thym volume, `plan` and `map`; a Holotype, `map`
+fabula, `claims` and `map`; a doc volume, `map`, `graph` and `tree`; a Thym volume, `plan` and `map`; a Solution To
+Problem, `model` and `map`; a Holotype, `map`
 and `tree` (the `tree` only when its items carry `parts` or `parent`); a holograph, `self`, `graph` and `map`. The
 fabula's own `map`, the mindmap, takes the place of the generic one, and so does DocOES's; its `manual` and `inventory`
-are drawn by its own renderers, as Ascribe's `timeline` and Thym's `program` and `trace` are by theirs.
+are drawn by its own renderers, as Ascribe's `timeline`, Thym's `program` and `trace`, and Solution To Problem's
+`options` are by theirs.
 ---
 
 ## 15. Versions and signatures (by reference)
@@ -1300,7 +1309,7 @@ A MiniCOSM with a split declares its public projection in its manifest (Comprise
 `public-projection`), and the rules of the projection are its own.
 
 The core's built-ins have no split. They declare no public projection: a product tree, a Canon volume, a fabula, a doc
-volume and Thym's volumes are the owner's own files, and no reader sends them anywhere.
+volume, Thym's volumes and a Solution To Problem are the owner's own files, and no reader sends them anywhere.
 
 ---
 
@@ -1329,15 +1338,17 @@ How a volume says that it uses a MicroCOSM, and how a reader loads one, are rese
 
 ## 18. The core
 
-<!-- atem: what MacroCOSM holds built in: five formats, the densities, the dialectic -->
+<!-- atem: what MacroCOSM holds built in: six formats, the densities, the dialectic, formulas -->
 The core (section 3) is specified here: its registry and the model its built-ins share (section 18.1), each of the
-five built-ins (sections 18.2 to 18.5, and 18.7 for Thym's volumes, which Thym's own text specifies), and the
-dialectic, the one way any volume asks a person what its source means (section 18.6).
+six built-ins (sections 18.2 to 18.5, 18.7 for Thym's volumes, which Thym's own text specifies, and 18.9 for Solution
+To Problem), the
+dialectic, the one way any volume asks a person what its source means (section 18.6), and the one grammar for
+arithmetic that formats which keep quantities cite (section 18.8).
 
 ### 18.1 The core and its registry
 
-<!-- atem: the five built-ins, their declarations, and the model they share -->
-**What is built in.** Every reader ships the five manifests of the built-ins, each saying `core: true`, and the file of
+<!-- atem: the six built-ins, their declarations, and the model they share -->
+**What is built in.** Every reader ships the six manifests of the built-ins, each saying `core: true`, and the file of
 modules that holds the dialectic's module D (section 13.4). They are read like any other manifest. Being built in means
 that a reader always has them, and that reading their volumes needs no specification beyond this one and Thym's.
 
@@ -1345,9 +1356,10 @@ that a reader always has them, and that reading their volumes needs no specifica
 |---|---|---|---|---|---|---|
 | `cosm` | `oes: cosm/0`; in the files, `cosm: 0.2` · `0.3`, `opi:` | one whole's product tree, outside any Holotype | a folder of `.cosm` files | the file holding `brand:` | P | 18.2 |
 | `canon` | `oes: canon/1` | Canon, the home file system: a volume or a project, its folders, files and articles, and what has been derived from them | one file | `canon.cosm` | V | 18.3 |
-| `fabula` | `oes: fabula/1`; old spelling `oes: emf/1` | one input decompiled, a text, a poem, a folder of code or a formal proof: everything found in it or derived from it, item by item | one file, beside its input | `<text>.fabulan.cosm`, `<text>.fabulap.cosm`, `<folder>.fabulac.cosm`, `<name>.fabulam.cosm`; an older twin's `<text>.cosm` | I L E K N C R P T X | 18.4 |
+| `fabula` | `oes: fabula/1`; old spelling `oes: emf/1` | one input decompiled, a text, a poem, code, a formal proof or a continuity's canon: everything found in it or derived from it, item by item | one file, beside its input | `<text>.fabulan.cosm`, `<text>.fabulap.cosm`, `<folder>.fabulac.cosm`, `<name>.fabulam.cosm`, `<name>.fabulaw.cosm`; an older twin's `<text>.cosm` | I L E K N C R P T X | 18.4 |
 | `doc` | `oes: doc/1` | one document: its sections, terms, examples and decisions, joined to the reference | one file per telling, built at runtime | `<doc>.<lang>.doc.cosm` | S T R B | 18.5 |
 | `thym` | `oes: thym/1` | Thym's programs, morphs, contexts, plans, traces and packages, and a run's snapshots of the folders it took | one file, one of seven kinds | `<name>.thym.cosm`, `<name>.morph.cosm` … | P M C R K | 18.7 |
+| `stp` | `oes: stp/1` | one problem carried from its map to its solution: its options, quantities, estimates, links and passmarks, its runs over shared trials, and the decision a person settles | one file, beside its map and its library | `<slug>.stp.cosm` | O E R S | 18.9 |
 
 Every format, built in or not, has the dialectic's module D: the core's, merged in where its manifest does not
 declare it (sections 13.4 and 18.6).
@@ -1363,16 +1375,16 @@ Where a program or a trace names the move `tell`, it names `entail` by its earli
 derived from it, enumerated item by item. To compile is to make a short of a fabula, its items said again in an
 order. The plainest thing that can be said of either is an atem. These are three densities of one meaning: the fabula is the material, a
 short is one arrangement of it, and an atem is a reduction, with a hermeneutic shape of its own (section 18.3.5). For
-code and for a proof each density has a form of its own:
+code, for a proof and for law each density has a form of its own:
 
-| Density | Prose and verse | Code | Proof |
-|---|---|---|---|
-| the input | a text: an essay, a story, a poem, a song | a folder of source, or none, when the fabulac is authored | one file of a formal proof's source, read as text |
-| fabula | a `fabulan` (narrative and non-fiction prose) or a `fabulap` (poetry, metered verse, song lyrics) | a `fabulac`: the program's specification, item by item | a `fabulam`: the proof taken apart, each item tied to the source by name and lines |
-| short | a short: an entailment of the fabula in markdown, its items in an order (section 18.4.4) | a `cshort`: source code rebuilt from the fabulac, to be read and never run; or, from an authored fabulac, its entailment, source code meant to run, which may be run only in a sandbox (section 18.4.7) | a `pshort`: a guide to the proof in markdown, written for an expert, a student or everyone, each run of its sentences citing the fabulam's items (section 18.4.10) |
-| atem | the atem: a line, with its focus, push and pull | the atem, as for any fabula; and a `catem`, a text saying everything a user can do with the program, at the depth `line`, `overview` or `manual` | the atem, its line restating one statement of the proof |
+| Density | Prose and verse | Code | Proof | Law |
+|---|---|---|---|---|
+| the input | a text: an essay, a story, a poem, a song | a folder of source, or none, when the fabulac is authored | one file of a formal proof's source, read as text | a continuity's canon: the texts its law is read from |
+| fabula | a `fabulan` (narrative and non-fiction prose) or a `fabulap` (poetry, metered verse, song lyrics) | a `fabulac`: the program's specification, item by item | a `fabulam`: the proof taken apart, each item tied to the source by name and lines | a `fabulaw`: the continuity's laws, each tied to its passage, with a residual law for every party that acts |
+| short | a short: an entailment of the fabula in markdown, its items in an order (section 18.4.4) | a `cshort`: source code rebuilt from the fabulac, to be read and never run; or, from an authored fabulac, its entailment, source code meant to run, which may be run only in a sandbox (section 18.4.7) | a `pshort`: a guide to the proof in markdown, written for an expert, a student or everyone, each run of its sentences citing the fabulam's items (section 18.4.10) | a `rulebook`: the law told by rule for reading, whole or for one party (section 18.4.11) |
+| atem | the atem: a line, with its focus, push and pull | the atem, as for any fabula; and a `catem`, a text saying everything a user can do with the program, at the depth `line`, `overview` or `manual` | the atem, its line restating one statement of the proof | the atem, as for any fabula |
 
-The flavour is a property of the fabula, named in its catalog; one format, `fabula/1`, holds all four (section 18.4).
+The flavour is a property of the fabula, named in its catalog; one format, `fabula/1`, holds all five (section 18.4).
 A running program is outside the model: nothing in the core runs a cshort, imports it or installs it. The one exception
 is the entailment of a fabulac a person authored, which an implementation may run in a sandbox, under the rule of
 section 18.4.7. A proof's source is read as text, and nothing of it is installed, built or run (section 18.4.10).
@@ -1381,7 +1393,7 @@ section 18.4.7. A proof's source is read as text, and nothing of it is installed
 An **entailment** is the step that expands meaning by reducing data, and it is also what that step makes. The whole
 entails what is made from it: an input entails its fabula, a fabula a short, and a short an atem; a codebase or an
 application entails its fabulac, and a fabulac a cshort or a catem; a formal proof entails its fabulam, and a fabulam a
-pshort; a Holotype entails its isotype and its paratype, and a holograph its isograph and its allograph. What is made
+pshort; a continuity's canon entails its fabulaw, and a fabulaw a rulebook; a Holotype entails its isotype and its paratype, and a holograph its isograph and its allograph. What is made
 says nothing its whole does not hold. It says it at a smaller size, or in another order or voice. An entailment made by
 rule, a projection (section 16), holds by construction. An entailment made by a model holds only because the contract's
 checks hold it: `no-invention` (it names nothing its whole lacks), `stance-kept` (it says no claim more strongly than
@@ -1734,8 +1746,8 @@ nodes:
 ### 18.4 fabula: the fabula
 
 <!-- atem: one input decompiled into everything it holds, item by item -->
-**What it enumerates.** One input, a text, a poem, a folder of source code or a formal proof, taken apart into
-everything found in it or derived from it.
+**What it enumerates.** One input, a text, a poem, a folder of source code, a formal proof or a continuity's canon,
+taken apart into everything found in it or derived from it.
 
 <!-- term: fabula -->
 A **fabula** enumerates all the inspiration, meaning, intent, construction, production and assertions that can be found
@@ -1751,19 +1763,20 @@ entails it, and it entails its shorts and its atem:
 
 - **decompiling** an input makes its fabula;
 - **compiling** a fabula makes a short, an entailment of it (section 18.4.4), for code a cshort, source rebuilt
-  from it (section 18.4.7), and for a proof a pshort, a guide to it (section 18.4.10);
+  from it (section 18.4.7), for a proof a pshort, a guide to it (section 18.4.10), and for law a rulebook
+  (section 18.4.11);
 - an **atem** says it most plainly (section 18.3.5), and for code a catem says at depth everything a user can do
   (section 18.4.7).
 
 In a Thym program the two acts are the moves `derive` and `entail` (Thym (https://thym.cosmoes.org/), its section 6; for
 a folder of code and for a proof, its section 20).
 
-**Four flavours.** One format serves four kinds of input. A fabula's flavour says which, in the catalog's `flavour`
+**Five flavours.** One format serves five kinds of input. A fabula's flavour says which, in the catalog's `flavour`
 key, and every module and kind of section 18.4.2 says which flavours may hold it.
 
 <!-- term: flavour -->
-A fabula's **flavour** is the kind of input it is the fabula of, from a closed list of four: `fabulan`, `fabulap`,
-`fabulac` and `fabulam`. A fabula that names no flavour is a fabulan.
+A fabula's **flavour** is the kind of input it is the fabula of, from a closed list of five: `fabulan`, `fabulap`,
+`fabulac`, `fabulam` and `fabulaw`. A fabula that names no flavour is a fabulan.
 
 <!-- term: fabulan -->
 A **fabulan** is the fabula of narrative or non-fiction prose: an essay, a guide, a story, a report, a page of notes.
@@ -1779,6 +1792,10 @@ program not yet written, authored as its specification (section 18.4.7).
 The fourth flavour, the **fabulam**, is the fabula of a formal proof: one file of the proof's source, enumerated as
 the argument it holds. Section 18.4.10 defines it, with the pshort it entails.
 
+The fifth flavour, the **fabulaw**, is the fabula of a continuity's laws: a fictional world, a game, a ruleset or an
+institution, its canon enumerated as the laws that bind its parties. Section 18.4.11 defines it, with the rulebook it
+entails.
+
 **Its declaration.** `oes: fabula/1`. The fabula is one of the built-ins of the core (section 18.1), and its manifest
 ships with every reader. There is no legacy form, and a catalog without the key is refused. The fabula was first
 published under the declaration `oes: emf/1`. That value is an old spelling of `fabula/1`: a reader identifies it as a
@@ -1791,7 +1808,8 @@ it did not write: a file that declares `oes: emf/1` keeps saying so until its te
 to the text's whole name: `close.md` and `close.md.fabulan.cosm`, a poem `rose.txt` and `rose.txt.fabulap.cosm`. A
 folder's fabulac sits beside the folder: `tool/` and `tool.fabulac.cosm`. A proof's fabulam takes a name of its own,
 `<name>.fabulam.cosm`, and sits beside the root folder of the proof's source, never inside it (section 18.4.10). A
-twin's `source:` names its input.
+continuity's fabulaw takes a name of its own too, `<name>.fabulaw.cosm`, beside its canon's folder or file
+(section 18.4.11). A twin's `source:` names its input.
 
 - **A fabula is identified by its declaration, never by its file name.** A twin named as the first edition named it,
   the text's whole name with `.cosm` added (`close.md.cosm`), is read forever.
@@ -1801,7 +1819,7 @@ twin's `source:` names its input.
 - **Two names at once.** If both `close.md.fabulan.cosm` and `close.md.cosm` exist, the one named with its flavour is
   the twin, and the old one is listed as an ordinary file with a note saying so. A text may have one twin per flavour.
 - **A standalone fabula** has no `source:` and is named `<name>.fabulan.cosm`, `<name>.fabulap.cosm`,
-  `<name>.fabulac.cosm` or `<name>.fabulam.cosm`; an old standalone `<name>.cosm` reads. It is read the same way as a
+  `<name>.fabulac.cosm`, `<name>.fabulam.cosm` or `<name>.fabulaw.cosm`; an old standalone `<name>.cosm` reads. It is read the same way as a
   twin.
 - **One file, however large.** A fabulac is one file whatever the size of its folder. A program too large for one
   fabulac is told as several, each one file, under a head fabulac that names them (section 18.4.7). A proof of several
@@ -1813,7 +1831,8 @@ twin's `source:` names its input.
 - **The flavour of a text** is the person's choice when the text is decompiled. An implementation may suggest
   `fabulap` for a text that looks like verse (short lines, stanza breaks, no headings) and `fabulan` otherwise. It
   never offers `fabulam` for a text: a fabulam is made only from a file in a proof language the implementation reads
-  (section 18.4.10).
+  (section 18.4.10). It offers `fabulaw` only for a canon the person names as one, and only where it can build a
+  fabulaw (section 18.4.11).
 
 #### 18.4.1 The catalog
 
@@ -1823,13 +1842,14 @@ The catalog's keys, in this order:
 |---|---|---|
 | `oes` | all | `fabula/1`; `emf/1` is read and never written |
 | `macrocosm` | all | reserved (section 5.6) |
-| `flavour` | all | `fabulan`, `fabulap`, `fabulac` or `fabulam`; absent, `fabulan` |
+| `flavour` | all | `fabulan`, `fabulap`, `fabulac`, `fabulam` or `fabulaw`; absent, `fabulan` |
 | `purpose` | fabulac | `transconception`, when the fabulac is kept so that the program can be entailed into another language (section 18.4.9); absent, the fabulac is kept for its own sake |
 | `written-for` | fabulac | `{assumes}`: a list of *text*, what a reader of the fabulac is taken to know already (section 18.4.9); absent, the manifest's default |
 | `ruled-by` | fabulac | `none`, when nobody could rule the transconception (section 18.4.9); absent otherwise |
 | `id` | all | `fabula/<slug>`, the slug being the input's path in its volume or project, respelled by the Canon rule (section 18.3.3): the twin of `guides/close.md` is `fabula/guides--close-md`, and the fabulac of the folder `tool/` is `fabula/tool`. A twin written as `emf/<slug>` is read as it is |
-| `name` | all | the text's title, or its file name when it has none; a folder's name |
-| `source` | all | the input, in one of the four forms below; absent for a standalone fabula |
+| `name` | all | the text's title, or its file name when it has none; a folder's name; a continuity's name |
+| `continuity` | fabulaw | what the continuity holds and its clock: `{bounds, clock}` (section 18.4.11) |
+| `source` | all | the input, in one of the five forms below; absent for a standalone fabula |
 | `derived` | all | how the fabula was made (below) |
 | `program` | fabulac | what kind of program the fabulac specifies, and how it is started: `{kind, start, serve}` (section 18.4.7); absent, not said |
 | `head` | fabulac, fabulam | for a part, the URI of its head fabulac (section 18.4.7) or its head fabulam (section 18.4.10) |
@@ -1837,14 +1857,15 @@ The catalog's keys, in this order:
 | `atem` | all | the whole input's atem: `{line, focus, push, pull}` (section 18.3.5). Every fabula has one, a fabulac too. A fabulam's also carries `of`, *ref* the `C:statement` its line restates, or, in a part that holds no statement, one of the part's own declaration items |
 | `teaching` | fabulam | the teaching order: the ids of the argument's stages, in the order a teacher would tell them (section 18.4.10) |
 | `audit` | fabulam | the comment table: one row for each comment of the source (section 18.4.10) |
-| `counts` | fabulam | what was read, counted by rule each time a stage lands: ten whole numbers (section 18.4.10); absent from a fabulam an earlier edition built |
+| `closure` | fabulaw | the ids of the residual laws, by rule (section 18.4.11) |
+| `counts` | fabulam, fabulaw | what was read, counted by rule each time a stage lands: in a fabulam ten whole numbers (section 18.4.10), absent from a fabulam an earlier edition built; in a fabulaw nineteen (section 18.4.11) |
 | `shorts` | all | the shorts compiled from the fabula, one entry per compile, appended (section 18.4.4); absent until the first |
 | `catems` | fabulac | the catems compiled from the fabulac, one entry per compile, appended (section 18.4.7); absent until the first |
 | `cases` | fabulac | the file of outside cases kept beside the fabulac, `<folder>.cases.json` (section 18.4.9); absent when there is none |
 | `entailed` | fabulac | for an authored fabulac, what its last entailment wrote, file by file (below); absent until the first |
 | `nodes` | all | the items |
 
-**`source`**, in one of four forms:
+**`source`**, in one of five forms:
 
 | Form | Fields | Example |
 |---|---|---|
@@ -1852,12 +1873,13 @@ The catalog's keys, in this order:
 | a folder (fabulac only) | `path`, the folder relative to the fabula, ending `/`; `kind: folder`; `language`, the folder's leading language: `python`, or for a web app the first of `html`, `javascript` and `css` it holds; `files`, `bytes` and `skipped`, the counts of the files read; `tree`, the tree digest (below); `commit`, the hash of the commit checked out, when the folder is a clean git clone, and absent otherwise; `origin`, the clone's remote address, when known; `licence`, the licence's standard short identifier (`MIT`), else the first line of the licence file, else `{pending: "…"}`; `obtained`, how the folder came to whoever decompiled it, one of `public` (published for anyone to read), `permitted` (given with its holder's leave) or `own` (their own code), absent until said | `{path: days/, kind: folder, language: python, files: 3, bytes: 2988, skipped: 0, tree: c9c7…0900, licence: MIT}` |
 | authored (fabulac only) | `kind: authored`; `language`, the language its entailments are written in (`python` in this edition); `licence`, the terms on which its author offers it, as a folder's `licence` is written; `by`, *refs* `R:maker`, who authored it; `at`, the day it was begun; `brief`, the path of the written brief it was begun from, relative to the fabulac, absent when it was begun from questions alone | `{kind: authored, language: python, licence: MIT, by: [R:maker/author], at: 2026-11-20, brief: tally.brief.md}` |
 | a proof's file (fabulam only) | `path`, the file relative to the fabulam; `kind: text`; `language` (`lean` in this edition); `toolchain`, the Lean version the source names, read from the nearest file of that name at or above the source, else `{pending: "…"}`; `module`, the file's dotted module name; `lines`, `size` and `sha256`, of the file; `imports`, the modules it imports, as written, in order; `commit`, `origin`, `licence` and `obtained`, as a folder's are; `target`, the full names of the final theorems the fabulam tells, and `target-by`, `given` when the person named them and `rule` when the rule of section 18.4.10 found them; `wording`, the path of a public wording of the result, when the person gave one; `read`, how the file was read, and `checking`, what is known about its machine check (section 18.4.10) | `{path: proofs/Primes.lean, kind: text, language: lean, lines: 120, sha256: 9c1e…40d2, licence: MIT, target: ["Primes.infinite"], target-by: rule, read: {by: rules, elaborated: "no", comments: blanked}, checking: {sorry: 0, axioms: 0, native-decide: 0, built-here: "no"}}` |
+| a canon (fabulaw only) | `kind: canon`; `obtained`, as a folder's; `texts`, one entry for each text of the canon as it was read, `{path, sha256, size, origin, read}`: `path` relative to the fabulaw, `origin` where the text came from, `read` how it was read (section 18.4.11) | `{kind: canon, obtained: own, texts: [{path: pairs.txt, sha256: 5b0e…77c1, size: 2210, origin: the rules as printed, read: the whole text}]}` |
 
 A fabulan's or a fabulap's source is always a text. A fabulac's is a folder when the fabulac was decompiled from one,
 and the authored form when a person wrote the fabulac first, with no program behind it: an authored fabulac is its own
 source, and the program is entailed from it (section 18.4.7). An authored fabulac whose parts were later taken back
 from code keeps the authored form; the items taken back say so in their own `stance` and `provenance`. A fabulam's
-source is the one file it was read from. A head fabulam's is the folder its parts' files lie in, in the folder form,
+source is the one file it was read from, and a fabulaw's the canon it was read from. A head fabulam's is the folder its parts' files lie in, in the folder form,
 with `lines`, and with `toolchain`, `target`, `target-by`, `wording`, `read` and `checking` as a proof's file has
 them (section 18.4.10). Its `files` counts every file of the folder that the survey read, each one a `C:file`:
 a licence, a notice and the file that names the Lean version count with the Lean files. Its `lines` is the Lean
@@ -1893,6 +1915,7 @@ appends its runs. The single keys repeat the last entry that derived the fabula,
 | `shorts`, a prose or verse short | `{path, at, by, mode, order}`, and `route` when a model wrote it | `order` is `told` or `weight`; the path is `<text-stem>.short-<YYYY-MM-DD-HHMM>.md` (section 18.4.4) |
 | `shorts`, a cshort | `{path, at, by, mode, order: code, route, language, files}` | `path` is the folder `<name>.cshort-<YYYY-MM-DD-HHMM>/`, with its `/`, taking `-2`, `-3` on a collision; `language` is the cshort's own; `files`, how many files it holds besides `CSHORT.md` (section 18.4.7). In a transconception it also carries `entailed`, `apart` or `beside`, how it was entailed; `target`, *ref* the `N:target` it was entailed for; `layout`, the path of the layout it was entailed with; and, once it has been judged, `evidence` (section 18.4.9) |
 | `shorts`, a layout | `{path, at, by, mode, order: layout, route, language, target}` | the files, parts and names a cshort in another language will have, written before its code; the path is `<name>.layout-<language>-<YYYY-MM-DD-HHMM>.md` (section 18.4.9) |
+| `shorts`, a rulebook | `{path, at, by, mode, entailed, party}` | `mode: rules`; `entailed: apart`; `party`, the `C:party` a rulebook for one party is narrowed to, absent for the whole law; the path is `<name>.rulebook-<YYYY-MM-DD-HHMM>.md`, or `<name>.rulebook-<party>-<YYYY-MM-DD-HHMM>.md`, beside the fabulaw (section 18.4.11) |
 | `shorts`, a pshort | `{path, at, by, mode, route, density, entailed}` | `density` is `expert`, `student` or `everyone`; `entailed` is `apart`, since a pshort is entailed apart from the source; the path is `<name>.pshort-<density>-<YYYY-MM-DD-HHMM>.md`, beside the fabulam, taking `-2`, `-3` on a collision as shorts do (section 18.4.10) |
 | `catems` | `{path, at, by, mode, route, depth}` | `depth` is `line`, `overview` or `manual`; the path is `<name>.catem-<YYYY-MM-DD-HHMM>.md`, taking `-2`, `-3` on a collision as shorts do (section 18.4.7) |
 
@@ -1920,6 +1943,9 @@ modification time. The **tree digest** is computed exactly as follows, so that t
 otherwise; it is `absent` when its file is gone, and the fabulam is kept. A head fabulam is fresh while its folder's
 tree digest equals `source.tree`, as a fabulac is. A stale fabulam is kept and shown with its state, and a build of
 it starts again from its first stage.
+
+**Fresh and stale, for a canon.** A fabulaw is `fresh` while every text's sha256 equals the one its `source.texts`
+records, and `stale` otherwise; it is `absent` when a text is gone, and the fabulaw is kept (section 18.4.11).
 
 **Fresh and stale, for an authored fabulac.** An authored fabulac is its own source, so it is never stale: there is no
 input it could fall behind. What can fall behind is its entailment, the folder entailed from it, and the `entailed` key
@@ -1976,9 +2002,9 @@ core's dialectic module D (section 18.6).
 | E | Entities | meaning | the particular things and people named | `person`, `org`, `place`, `work`, `thing` |
 | K | Concepts | meaning | the ideas and universals the work uses | `concept` |
 | N | Intent | intent | what the work sets out to do, for whom, and what it chose | `aim`, `audience`, `use`, `requirement`, `decision`, `exclusion`, `target` |
-| C | Construction | construction | how the work is built | prose and verse: `part`, `device`, `voice`; verse only: `line`, `metre`, `rhyme`, `form`; code: `file`, `component`, `interface`, `structure`, `behaviour`, `dependency`, `setting`, `reliance`; proof: `statement`, `definition`, `lemma`, `constant`, `step`, with `part`, `file`, `component`, `dependency` and `reliance` |
+| C | Construction | construction | how the work is built | prose and verse: `part`, `device`, `voice`; verse only: `line`, `metre`, `rhyme`, `form`; code: `file`, `component`, `interface`, `structure`, `behaviour`, `dependency`, `setting`, `reliance`; proof: `statement`, `definition`, `lemma`, `constant`, `step`, with `part`, `file`, `component`, `dependency` and `reliance`; law: `rank`, `party`, `reach`, `quantity`, `act`, `procedure`, `law`, with `part` and `structure` |
 | R | Production | production | who made the work, with what, and how it changed | `maker`, `change`, `phase`, `release`, `means`, `licence` |
-| P | Propositions | assertions | what the work claims, how it can be read, what it must do, what it takes to be true, and, for a proof, what it delivers, how it fits a public wording and what it trades | `claim`, `reading`, `case`, `assumption`, `yield`, `fit`, `hinge` |
+| P | Propositions | assertions | what the work claims, how it can be read, what it must do, what it takes to be true; for a proof, what it delivers, how it fits a public wording and what it trades; for law, what the canon leaves unsaid and where it collides | `claim`, `reading`, `case`, `assumption`, `yield`, `fit`, `hinge`, `gap`, `conflict` |
 | T | Transitions | assertions | what happens, in order | `event` |
 | X | Atems | | the tight reductions of passages | `atem` |
 | D | Dialectic | | what was asked about the work, and what was answered (section 18.6) | `question`, `session` |
@@ -1993,7 +2019,7 @@ requirement, a case, a reliance or an event, which carries meaning alone and is 
 inside its volume and by its URI (section 11.3) outside it. The fabula is the whole; a mefa is one of its items. The
 word began as the letters of *meaning enumeration foundation atom*.
 
-**Every kind.** In the table, n is fabulan, p fabulap, c fabulac and m fabulam. A reference field is checked like
+**Every kind.** In the table, n is fabulan, p fabulap, c fabulac, m fabulam and w fabulaw. A reference field is checked like
 every reference (section 9); `roles.*` is the wildcard of section 9.6: a slot holds an item's id when the participant
 is an item of the fabula, and a literal otherwise.
 
@@ -2002,17 +2028,17 @@ is an item of the fabula, and a literal otherwise.
 | `I:influence` | something outside the work that shaped it: a work, a person, a tradition, a tool | n p c | `roles.*` | `stance`, `how` |
 | `I:allusion` | a reference the text makes to another work without saying so | n p | `roles.*` | `stance`, `cue` |
 | `I:occasion` | what the work was made for or prompted by: an event, a request, a need, a date | n p c | `roles.*` | `stance`, `when` |
-| `L:term` | a word the work leans on | n p c m | | `feed`, `sense` |
-| `E:person` `E:org` `E:place` `E:work` `E:thing` | a particular named thing or person | n p c m | | |
-| `K:concept` | an idea or universal the work uses | n p c m | `defined-by` | |
-| `N:aim` | what the work sets out to do | n p c m | `roles.*` | `stance`, `measure` |
-| `N:audience` | whom it is for | n p c | | `stance`, `who`, `needs` |
+| `L:term` | a word the work leans on | n p c m w | | `feed`, `sense` |
+| `E:person` `E:org` `E:place` `E:work` `E:thing` | a particular named thing or person | n p c m w | | |
+| `K:concept` | an idea or universal the work uses | n p c m w | `defined-by` | |
+| `N:aim` | what the work sets out to do | n p c m w | `roles.*` | `stance`, `measure` |
+| `N:audience` | whom it is for | n p c w | | `stance`, `who`, `needs` |
 | `N:use` | one thing a user can do with the program, end to end | c | `for`, `via` | `stance`, `steps`, `gets` |
 | `N:requirement` | what the program must, should or may do or be | c | `met-by`, `checked-by` | `stance`, `force` |
-| `N:decision` | a choice made between options | n p c m | `by`, `changed-in` | `stance`, `chose`, `over`, `because`, `confidence` |
-| `N:exclusion` | what the work deliberately does not do or cover | n p c | | `stance`, `horizon`, `because` |
+| `N:decision` | a choice made between options | n p c m w | `by`, `changed-in` | `stance`, `chose`, `over`, `because`, `confidence` |
+| `N:exclusion` | what the work deliberately does not do or cover | n p c w | | `stance`, `horizon`, `because` |
 | `N:target` | a language the program could be entailed into, weighed (section 18.4.9) | c | | `stance`, `language`, `version`, `weighed`, `provides`, `verdict` |
-| `C:part` | a division of the text; in a fabulam, one stage of the argument | n p m | `of`, `steps` | `stance`, `division`, `number`, `heading`, `stage`, `says`, `plain`, `plain-if`, `job`, `obvious`, `regime`, `confidence` |
+| `C:part` | a division of the text; in a fabulam, one stage of the argument | n p m w | `of`, `steps` | `stance`, `division`, `number`, `heading`, `stage`, `says`, `plain`, `plain-if`, `job`, `obvious`, `regime`, `confidence` |
 | `C:device` | a figure or technique at a place | n p | `where` | `stance`, `figure`, `effect`, `cue`, `senses`, `intended` |
 | `C:voice` | who speaks, to whom, how | n p | `roles.*` | `stance`, `perspective`, `tone` |
 | `C:line` | one line of verse | p | `part`, `metre` | `stance`, `number`, `text`, `stresses`, `syllables`, `rhyme`, `ending` |
@@ -2022,7 +2048,7 @@ is an item of the fabula, and a literal otherwise.
 | `C:file` | one file of the tree; in a fabulam, the proof's file | c m | `component` | `stance`, `path`, `language`, `holds`, `length`, `sha256`, `entry`, `opens`, `limits` |
 | `C:component` | a package, module or group of files with one responsibility; in a head fabulam, one part | c m | `files`, `of`, `exposes`, `uses`, `offers` | `stance`, `does`, `told-in`, `stages`, `counts`, `hinges`, `completeness` |
 | `C:interface` | something another program or a person calls, types, reads or writes | c | `defined-in` | `stance`, `surface`, `signature`, `takes`, `gives`, `raises`, `exported`, `plain`, `stated-in`, `ruling` |
-| `C:structure` | a shape of data: a class of records, a file format's record, a table | c | `defined-in` | `stance`, `shape`, `fields`, `invariants`, `ruling` |
+| `C:structure` | a shape of data: a class of records, a file format's record, a table; in a fabulaw, a thing the continuity holds | c w | `defined-in` | `stance`, `shape`, `fields`, `invariants`, `ruling` |
 | `C:behaviour` | what happens, for which input | c | `of` | `stance`, `when`, `does`, `edges`, `errors`, `intended`, `ruling` |
 | `C:dependency` | something outside the tree that the code needs; in a fabulam, a library the proof imports | c m | `used-by` | `stance`, `package`, `version`, `scope`, `needed-for`, `licence`, `address`, `resolved`, `digest` |
 | `C:setting` | a value a user or an installer can change, or a constant that shapes behaviour | c | `read-by` | `stance`, `key`, `set-in`, `default`, `means`, `ruling` |
@@ -2033,10 +2059,10 @@ is an item of the fabula, and a literal otherwise.
 | `R:release` | a version made public: a tag, an edition, a publication | n p c | `changes` | `stance`, `version`, `at`, `tag`, `venue` |
 | `R:means` | a tool, method or material of production | n p c m | | `stance`, `what`, `used-for`, `version` |
 | `R:licence` | the terms on which the work may be used | n p c m | | `stance`, `identifier`, `file`, `holder`, `year`, `first-line`, `lane` |
-| `P:claim` | what the work claims, and how the text knows it; in a fabulam, what a comment, a public wording or a person says about the proof that the source does not itself bear out | n p c m | `roles.*`, `by` | `stance`, `salience`, `span`, `about`, `checked`, `mismatch`, `short-of`, `false-as-written` |
+| `P:claim` | what the work claims, and how the text knows it; in a fabulam, what a comment, a public wording or a person says about the proof that the source does not itself bear out | n p c m w | `roles.*`, `by` | `stance`, `salience`, `span`, `about`, `checked`, `mismatch`, `short-of`, `false-as-written` |
 | `P:reading` | an interpretation the text supports and does not state; in a fabulam, a key idea: why the proof works | n p m | `of`, `grounds.of` | `stance`, `whose`, `grounds`, `intended`, `span`, `regime`, `confidence` |
-| `P:case` | an example: what is given and what is expected; in a fabulam, a worked example in numbers | c m | `of` | `stance`, `given`, `expect`, `span`, `stands`, `from`, `allowing`, `ruling` |
-| `P:assumption` | what the program takes to be true of its surroundings without checking it (section 18.4.9); in a fabulam, what a final theorem takes as given, and that the file was read as text (section 18.4.10) | c m | `relied-by` | `stance`, `about`, `checked`, `if-false`, `carries` |
+| `P:case` | an example: what is given and what is expected; in a fabulam or a fabulaw, a worked example in numbers | c m w | `of`, `bears` | `stance`, `given`, `expect`, `span`, `stands`, `from`, `allowing`, `ruling` |
+| `P:assumption` | what the program takes to be true of its surroundings without checking it (section 18.4.9); in a fabulam, what a final theorem takes as given, and that the file was read as text (section 18.4.10); in a fabulaw, what the canon takes for granted | c m w | `relied-by` | `stance`, `about`, `checked`, `if-false`, `carries` |
 | `C:statement` | a final theorem of a proof: what the file sets out to prove | m | `uses`, `leans-on`, `relates.to` | `stance`, `lean`, `says`, `quantifiers`, `form`, `slack`, `proof`, `sorry`, `automation`, `scope`, `followed`, `reached`, `depth` |
 | `C:definition` | a declaration of a proof's file that defines something: a definition, a structure, a class, an instance, a notation | m | `uses`, `used-by` | `stance`, `lean`, `says`, `form`, `fields`, `scope`, `reached`, `depth`, `carries`, `private` |
 | `C:lemma` | any other proved declaration of the file: a theorem or a lemma on the way to a final one | m | `uses`, `used-by`, `leans-on` | `stance`, `lean`, `says`, `form`, `role`, `method`, `why`, `slack`, `automation`, `followed`, `scope`, `reached`, `depth`, `carries`, `private`, `proof`, `sorry` |
@@ -2045,12 +2071,21 @@ is an item of the fabula, and a literal otherwise.
 | `P:yield` | what a statement's proof delivers, set against what the statement says | m | `of`, `grounds.of`, `chooses.where` | `stance`, `beyond`, `says`, `as-statement`, `needs`, `bound`, `chooses`, `trivial`, `no-trivial`, `grounds`, `confidence`, `regime` |
 | `P:fit` | how a statement compares with a public wording of the result | m | `of`, `against` | `stance`, `how`, `form-differences`, `differences`, `confidence` |
 | `P:hinge` | a trade the proof makes on one quantity: two or more sides that pull against each other, and where they meet | m | `of`, `where`, `grounds.of` | `stance`, `quantity`, `says`, `plain`, `sides`, `meets`, `grounds`, `regime`, `confidence` |
-| `T:event` | what happens; in code, one step of what happens when the program is used | n p c | `agent`, `patient`, `before`, `after` | `when`, `span` |
-| `X:atem` | the atem of a passage | n p c m | `of` | `line`, `focus`, `push`, `pull`, `span` |
-| `D:question` `D:session` | the dialectic's kinds (section 18.6) | n p c m | as section 18.6 says | as section 18.6 says |
+| `C:rank` | a level of authority; a lower `number` prevails (section 18.4.11) | w | | `stance`, `number`, `breakable`, `says` |
+| `C:party` | who can be bound by a law or can act | w | `is`, `residual` | `stance`, `kind`, `count`, `moved-by` |
+| `C:reach` | where or when a law applies | w | `within` | `stance`, `kind`, `says` |
+| `C:quantity` | a number the continuity keeps | w | | `stance`, `of`, `measure`, `unit`, `range`, `values`, `starts`, `floor`, `ceiling`, `fixed`, `symbol` |
+| `C:act` | something a party can do | w | `by`, `on` | `stance`, `needs`, `does` |
+| `C:procedure` | an ordered run of steps | w | `steps`, `of`, `reach`, `by` | `stance`, `starts`, `ends`, `repeats` |
+| `C:law` | one law of a continuity | w | `rank`, `binds`, `reach`, `of`, `reads`, `writes`, `on`, `unless.law`, `breach.law`, `left-to.who` | `stance`, `force`, `says`, `when`, `formula`, `unless`, `breach`, `enforced-by`, `left-to`, `fixed`, `residual`, `values` |
+| `P:gap` | what the canon leaves unsaid | w | `near`, `falls-to`, `closed-by`, `asked` | `stance`, `state`, `owed-by` |
+| `P:conflict` | two laws, or two passages that state one law, that collide | w | `of`, `asked` | `stance`, `passages`, `says`, `when`, `settled-by`, `wins` |
+| `T:event` | what happens; in code, one step of what happens when the program is used; in a fabulaw, one step of a procedure | n p c w | `agent`, `patient`, `before`, `after`, `of`, `act` | `when`, `span`, `number` |
+| `X:atem` | the atem of a passage | n p c m w | `of` | `line`, `focus`, `push`, `pull`, `span` |
+| `D:question` `D:session` | the dialectic's kinds (section 18.6) | n p c m w | as section 18.6 says | as section 18.6 says |
 
 A kind outside the catalog's flavour is an error (`flavour-kind`, section 18.4.8): a fabulan holds no `C:line`, a
-fabulap no `C:file`, a fabulac no `C:lemma`.
+fabulap no `C:file`, a fabulac no `C:lemma`, a fabulam no `C:law`.
 
 **The common rules.**
 
@@ -2119,6 +2154,18 @@ literal; *integer*, *bool*, *date*; a list in square brackets is closed. A bold 
 | `P:claim`, in a fabulam | `about`, *ref* the item the claim is about, or a few words when no item holds it; `checked` [`yes` `partial` `contradicted` `not-checkable`]; `by`, the item or items whose statements bear it out; `short-of` *text*; `mismatch` [`formula` `hypothesis` `name` `numbering` `inference`]; `false-as-written` [`yes` `no` `perhaps`] (section 18.4.10) |
 | `P:reading`, in a fabulam | `whose: {by: model}`; `of`, the statement or the stage it reads; `grounds`, a list of `{of, lines}`; `regime` |
 | `P:case`, in a fabulam | `from: worked`; `of` *ref* (a `C:statement` or a `P:yield`); `given` and `expect` *text*, in words and numbers; `stands: inside` |
+| `C:rank` | **`number`** *integer*, unique among the ranks, a lower number prevailing; `breakable` *bool*, whether a party can act against the rank's laws at all; `says` *text* |
+| `C:party` | **`kind`** [`person` `machine` `body` `role`]; `count`, how many there are, *integer* or *text*; `is` *refs* `C:party`, the parties it also is; `moved-by` *text*, what decides its acts; `residual` *ref* `C:law`, its residual law (section 18.4.11) |
+| `C:reach` | **`kind`** [`place` `time` `phase` `state` `company`]; `within` *ref* `C:reach`, the reach it lies within; `says` *text* |
+| `C:quantity` | `of` *ref*, the party, thing or reach whose number it is; `measure` *text*, what kind of number it is (`count`, `amount`, `rate`); `unit` *text*; `range` `{min, max}`; `values`, a table, a list of rows; `starts`, its value when the continuity starts; `floor` and `ceiling`, `{at, then}`, the bound and what happens there; `fixed` *bool*; `symbol` *text*, the one name formulas use for it (section 18.4.12) |
+| `C:act` | **`by`** *refs* `C:party`, who can do it; `on` *refs*, what it is done to; `needs` *text* or a list of *text*, what must hold first; **`does`** *text* |
+| `C:procedure` | **`steps`** *refs* `T:event`, in order; `of` *ref* `C:procedure`, the procedure it is a part of; `starts`, `ends` *text*; `repeats` *text*; `reach` *refs* `C:reach`; `by` *refs* `C:party` |
+| `C:law` | **`force`** [`must` `must-not` `should` `should-not` `may` `can` `cannot` `counts-as` `holds`]; **`rank`** *ref* `C:rank`; **`says`** *text*; and the fields of section 18.4.11: `binds`, `reach`, `of`, `when`, `reads`, `writes`, `formula`, `on`, `unless`, `breach`, `enforced-by`, `left-to`, `fixed`, `residual`, `values` |
+| `P:gap` | **`state`** [`open` `supplied` `ruled`]; **`falls-to`** *ref* `C:law`, the residual law that holds meanwhile; `near` *refs* `C:law`; `closed-by` *refs* `C:law`; `owed-by` *text*; `asked` *ref* `D:question` |
+| `P:conflict` | **`of`** *refs* `C:law`, the two laws, or the one law two passages state; `passages`, a list of locators in the canon; `says` *text*; `when` *text*; **`settled-by`** [`rank` `exception` `later` `narrower` `ruling` `nothing`]; `wins`, the law that prevails, or a reading in words; `asked` *ref* `D:question` |
+| `C:structure`, in a fabulaw | a thing the continuity holds; its table in `values`, a list of rows, and its rows' fields in `fields` |
+| `T:event`, in a fabulaw | a step of a procedure: `of` *ref* `C:procedure`; `number` *integer*, its place from 1; `agent`, the party that takes it; `act` *ref* `C:act`, the act it is; `applies` *refs* `C:law`, the laws the step applies, in order (section 18.4.12) |
+| `P:case`, in a fabulaw | `from: worked`; `stands: inside`; `of` *refs* `C:law`; `given` and `expect`, mappings of names to values; `bears` *refs* `C:law`, the laws it exercises; `procedure` *ref* `C:procedure`, the procedure it follows (section 18.4.12) |
 
 **The plain kinds.** `C:interface.plain` and a structure's `kind` say what a value is without the language's own
 types, from a closed list: `text`, `whole number`, `number`, `yes-or-no`, `moment`, `list`, `map`, `record`, `path`,
@@ -2350,6 +2397,9 @@ fresh), not a byte of the rest.
 **A fabulac entails a cshort.** A fabulac's short is a cshort, source code rebuilt from the fabulac (section 18.4.7). It
 is recorded in the same `shorts:` list, with `order: code`, but it is a folder of source and not prose:
 the acronym SHORT names the entailment in prose and verse, and a cshort keeps only the word.
+
+**A fabulaw entails a rulebook.** A fabulaw's short is its rulebook, the law told by rule for reading, whole or for
+one party (section 18.4.11). It is recorded in the same `shorts:` list, `entailed: apart`; no model writes it.
 
 **Where the words come from.** *Fabula* and *syuzhet* are the Russian Formalists' pair: the story as it happened, and
 the story as it is told. Their work on how a telling makes the familiar strange began with Viktor Shklovsky's *Art as
@@ -3653,7 +3703,7 @@ them passing with no error; its old name, `emf-checks`, is read wherever a manif
 | `closed-list` | error | every closed list: `stance`, `salience`, `feed.origin`, the nine relations, and the closed lists of section 18.4.2 and of the dialectic |
 | `pending-shape` | warning | as section 12.2 |
 | `catalog-key` | error, or a note | as section 12.2; the id may keep the old form `emf/<slug>` |
-| `flavour` | error | the catalog's `flavour` is `fabulan`, `fabulap`, `fabulac` or `fabulam`, or absent |
+| `flavour` | error | the catalog's `flavour` is `fabulan`, `fabulap`, `fabulac`, `fabulam` or `fabulaw`, or absent |
 | `flavour-kind` | error | every item's kind belongs to the catalog's flavour: "C:line/1: a line belongs to fabulap, not to a fabulan" |
 | `code-span` | error | in a fabulac or a fabulam, every `span` is `{file, lines}`; its `file` is the path of a `C:file` of the fabulac; its `lines` are `n` or `n-m`, with n no greater than m, within the file's `length.lines` |
 | `licence-recorded` | error; a warning while pending | a fabulac or a fabulam records `source.licence`, a value or a question, and holds an `R:licence` item |
@@ -3688,9 +3738,26 @@ class, while each field of a class the head states has the head's type and plain
 | `no-judgement` | warning | no difference a `P:fit` lists holds a word of judgement: "trivial", "easy", "intended", "obvious", "famous" |
 | `plain-words` | warning | a stage's `plain`, a stage's `job` and a hinge's `plain` hold no symbol and no one-letter name |
 | `spine-rule-differs` | warning | a candidate of the rule (section 18.4.10) was judged `bookkeeping`, or a lemma with `carries: 0` at depth 3 or more was judged `spine`; a question is raised about each |
+| `closure-whole` | error | in a fabulaw, every party that appears in an act's `by` has a residual law, its own `residual` or, where it names none, its nearest kin's through `is` (section 18.4.11); a residual law a party names has `residual: true` and binds the party |
+| `law-ranked` | error | every law has a rank that is a `C:rank` of the fabulaw, a `force` of the nine and a `says`; no two ranks share a `number` |
+| `breach-said` | error | a duty (`must` or `must-not`) of a breakable rank has `breach`: what follows, `none`, or `{pending: "…"}` |
+| `quantity-moved` | error | every quantity has `starts`; a quantity that is not `fixed` is written by some law; a `floor` or a `ceiling` says what happens `then`. A quantity no law reads or writes is a note |
+| `act-governed` | note | an act no law names in `of` falls to its parties' residual laws |
+| `power-held` | error | a law of force `can` names its holder, in `binds`, and what it can change, in `of` |
+| `discretion-held` | error | a `left-to` names `who` |
+| `procedure-whole` | error | a procedure's steps are numbered from 1 with no gap, each step is a step `of` that procedure and has an `agent`; the procedure has `starts` and `ends` |
+| `conflict-settled` | error | a conflict names a law and has two sides, two laws or two passages of one law; settled by `nothing`, it names the question that asks; settled otherwise, it says what prevails in `wins` |
+| `counts-agree` | error | in a fabulaw, the catalog holds `counts` and `closure`, and both agree with the items, recounted by rule; a fabulaw with no `counts` is an error |
+| `exception-points` | error | every `unless` has `when` and `then`; the law it names is not of a lower rank than the law it excepts |
+| `case-bears` | error | every case has `given`, `expect` and at least one law in `bears` |
+| `supplied-said` | error | every supplied law is named by a gap's `closed-by` and names that gap in its sources; a gap is `open` exactly when nothing closes it |
+| `ruling-said` | error | an item given by ruling names, in its sources, a session that is an item, and is not `assumed`; a `ruled` gap is closed by a law given by ruling, and a `supplied` gap by a supplied law; a conflict settled by `ruling` names such a law in `wins`; an answered question names its session and what its answer was written into |
+| `formula-names`, `case-recomputed` | error | as section 18.4.12 says |
 
 A fabulac whose `purpose` is `transconception` runs the checks of section 18.4.9 as well. The rows from
-`declared-once` on are a fabulam's, and hold over the fabulam alone. A fabulam is built in stages, and a host runs
+`declared-once` to `spine-rule-differs` are a fabulam's, and hold over the fabulam alone; the rows from
+`closure-whole` on are a fabulaw's, and hold over the fabulaw alone. `counts-agree` is one name with a row for each:
+each flavour recounts its own `counts`. A fabulam is built in stages, and a host runs
 these checks each time a stage lands: a landing that fails one is refused, and nothing is written. Thym's
 `fabula-checks`, which every stage's contract keeps, holds the generic checks (Thym, its section 20.13). So an
 outline passes them, and is a valid fabulam. A check that asks for what a later stage
@@ -3698,7 +3765,8 @@ writes, every statement's yield, the stages and the teaching order, the worked e
 reached lemma's role, the fit, holds it only once the fabulam says it is whole, `derived.completeness: full`, or once
 that layer has begun: one yield, one stage, one verdict, one role or one fit is there. What is there is always held to
 its shape. `hinge-whole`, `fields-whole` and `counts-agree` ask nothing of a fabulam that lacks what they read: a
-fabulam with no hinge is whole, and one with no `counts`, as an earlier edition built it, passes. The four warnings
+fabulam with no hinge is whole, and one with no `counts`, as an earlier edition built it, passes; a fabulaw with no
+`counts` does not, since no edition built one without them. The four warnings
 prompt a person, and are never a gate. None of the checks judges whether the mathematics
 is right. A fabulam is held to its source, and a pshort to its fabulam, by named checks of Thym
 (https://thym.cosmoes.org/), its section 7.3, which the moves of its section 20.13 keep.
@@ -4551,6 +4619,379 @@ A worked case: take k as 3 and n as 2. Then b is 3 times 2 factorial, which is 6
 *a pshort of primes-congruent-one.fabulam.cosm, at everyone, entailed apart on 2026-11-22 by blind-entailer; shown the student pshort for order and emphasis*
 ```
 
+#### 18.4.11 Law: the fabulaw and the rulebook
+
+**The model for law.** A fabulaw is the law of one continuity, enumerated: every law that can come to bear on a party
+in it, with its force, its rank, the parties it binds, where and when it applies, what it reads and writes, its
+exceptions, what follows a breach, and the passage it was read from. Its promise is closure: every party that can act
+names one residual law, so that the question "what bears on this party, here, now?" always has a whole answer, found by
+rule. What the canon leaves unsaid is a gap, and where it contradicts itself is a conflict. Both are items, so a
+fabulaw says where its canon is silent instead of filling the silence quietly. A **rulebook** is the law told again by
+rule, for reading top to bottom, whole or for one party. No model writes it.
+
+<!-- term: fabulaw -->
+A **fabulaw** is the fabula of a continuity's laws: its canon taken apart into the laws that bind its parties, each tied
+to the passage it was read from, with a residual law for every party that can act.
+
+<!-- term: continuity -->
+A **continuity** is the bounded world a fabulaw is the law of: a fictional setting, a game, a ruleset, an institution,
+or a real body of rules. Its catalog says in one sentence what is inside it.
+
+<!-- term: canon of a continuity -->
+A continuity's **canon** is the texts its law is read from, each named in the fabulaw's `source` as it was read. The
+word here names a continuity's texts; Canon, the home file system, is another thing (section 18.3).
+
+<!-- term: rulebook -->
+A **rulebook** is a fabulaw's short: the law in markdown, for reading top to bottom, whole or narrowed to one party,
+compiled by rule from the fabulaw alone.
+
+The word joins *fabula* and *law*. A fabulaw is not a statute book with legal force and gives no legal advice. A real
+institution's rules can be told as one, with the same honesty about gaps.
+
+A fabulaw is one file, `<name>.fabulaw.cosm`, and its id is `fabula/<name>`. It sits beside its canon's folder or file,
+never inside it. The name is the person's choice; where they give none, a builder makes it from the folder's or the
+file's name, respelled as a slug (section 18.3.3).
+
+**Its source** is the canon, in the fifth form of section 18.4.1: `kind: canon`; `obtained`, as a folder's; and
+`texts`, one entry for each text as it was read, `{path, sha256, size, origin, read}`. `path` is relative to the
+fabulaw; `origin` is where the text came from, an address or plain words; `read` says how it was read. A `.docx` file
+or a web page is first rendered to text, one paragraph a line, and the rendition is what the texts name and what spans
+cite. A fabulaw is `fresh` while every text's sha256 equals the one recorded, and `stale` otherwise; it is `absent`
+when a text is gone, and the fabulaw is kept. A stale fabulaw is kept and shown with its state.
+
+**Its catalog** carries two keys of its own and its own `counts`:
+
+| Key | Holds |
+|---|---|
+| `continuity` | `{bounds, clock}`: `bounds`, one sentence saying what is inside the continuity; `clock`, `{unit, says}`, the continuity's own unit of time and what one unit is, when it has one |
+| `closure` | the ids of the residual laws, by rule |
+| `counts` | nineteen whole numbers, by rule: `ranks`, `parties`, `reaches`, `things`, `quantities`, `acts`, `procedures`, `steps`, `laws`, `residual`, `supplied`, `ruled`, `cases`, `gaps`, `open-gaps`, `conflicts`, `open-conflicts`, `questions`, `open-questions` |
+
+`things` counts the `C:structure` items and `steps` the `T:event` items. `supplied` counts the laws whose stance is
+`assumed`, and `ruled` the laws given by ruling (below). `open-gaps` counts the gaps whose `state` is `open`,
+`open-conflicts` the conflicts settled by `nothing`, and `open-questions` the questions not yet answered.
+
+**What a fabulaw holds, facet by facet.**
+
+| Facet | In a fabulaw |
+|---|---|
+| inspiration | none of its kinds, in this edition |
+| meaning | the continuity's own words (`L:term`); the works and bodies the canon names (E); the ideas a reader must know (`K:concept`) |
+| intent | what the continuity is for and for whom, as its canon says it (`N:aim`, `N:audience`); a choice its canon records (`N:decision`); what it leaves out on purpose (`N:exclusion`) |
+| construction | the canon's divisions (`C:part`); its levels of authority (`C:rank`); who can be bound or act (`C:party`); where and when a law applies (`C:reach`); the things it holds, cards, items, records, with their tables in `values` (`C:structure`); the numbers it keeps (`C:quantity`); what a party can do (`C:act`); its ordered runs of steps (`C:procedure`), each step a `T:event`; and its laws (`C:law`) |
+| production | none of its kinds, in this edition |
+| assertions | what the canon leaves unsaid (`P:gap`); where two laws, or two passages that state one law, collide (`P:conflict`); a worked example with numbers (`P:case`); what the canon takes for granted (`P:assumption`); a claim the canon makes that no law holds (`P:claim`) |
+
+What the build could not settle, and what the owner of the continuity is asked, is a `D:question` (section 18.6).
+
+**The nine kinds.** Seven are in module C and two in P. Their fields are in the tables of section 18.4.2; what each
+holds is this:
+
+<!-- term: law -->
+A **law**, in a fabulaw, is one rule of the continuity, a `C:law`: what it says, with what force, at what rank, whom it
+binds, where it applies, and what follows a breach.
+
+<!-- term: rank -->
+A **rank**, in a fabulaw, is a level of authority, a `C:rank`: a law of a rank with a lower `number` prevails over a law
+of a higher one.
+
+<!-- term: party -->
+A **party**, in a fabulaw, is whoever can be bound by a law or can act, a `C:party`: a person, a machine, a body or a
+role.
+
+<!-- term: reach -->
+A **reach**, in a fabulaw, is a place, a time, a phase, a state or a company in which a law applies, a `C:reach`; a
+reach may lie within another.
+
+<!-- term: quantity -->
+A **quantity**, in a fabulaw, is a number the continuity keeps, a `C:quantity`, with where it starts, its range, and
+what happens at its floor or its ceiling.
+
+<!-- term: act -->
+An **act**, in a fabulaw, is something a party can do, a `C:act`: by whom, on what, and what it needs.
+
+<!-- term: procedure -->
+A **procedure**, in a fabulaw, is an ordered run of steps, a `C:procedure`, each step a `T:event` with its number and
+its agent.
+
+<!-- term: gap -->
+A **gap** is what the canon leaves unsaid, a `P:gap`: a field the canon should fill and does not, or an act, a quantity
+or a situation no law governs.
+
+<!-- term: conflict -->
+A **conflict** is a collision, a `P:conflict`: two laws that cannot both hold in some situation, or two passages of the
+canon that state one law differently.
+
+**A law.** An example, from a small invented card game of two players:
+
+```yaml
+- id: C:law/follow-suit
+  type: law
+  name: Follow suit
+  summary: A player who holds a card of the suit led must play one.
+  stance: observed
+  force: must
+  rank: C:rank/rules
+  says: A player who holds a card of the suit led must play one.
+  binds: [C:party/player]
+  reach: [C:reach/a-trick]
+  of: [C:act/play]
+  breach: {then: the trick is replayed and the player who broke the law scores nothing for it, law: C:law/revoke}
+  unless:
+  - when: the player holds no card of the suit led
+    then: the player may play any card
+    law: C:law/play-any-card
+  enforced-by: [C:party/table]
+  span: {lines: '12'}
+  provenance: {mode: derived, sources: ['pairs.txt#L12'], confidence: 0.9, state: known}
+```
+
+| Field | Holds |
+|---|---|
+| `force` | one of the nine below |
+| `rank` | its `C:rank` |
+| `says` | the law in one or two sentences, in the canon's words where they serve |
+| `binds` | the parties it binds; absent, it binds nobody in particular and states how the world is |
+| `reach` | the reaches in which it applies; absent, everywhere and always |
+| `of` | the acts, things, quantities or procedures it is about |
+| `when` | a condition in words, when no reach holds it |
+| `reads`, `writes` | the quantities it reads and the quantities it writes |
+| `formula` | its arithmetic, in the formula grammar (section 18.8); or the id of the item that gives it; or `{prose: …}`, a reading in words that no check recomputes |
+| `on` | the act, or the step of a procedure, on which its formula is applied (section 18.4.12) |
+| `unless` | its exceptions, a list of `{when, then, law}`: when the exception holds, what holds instead, and the law that makes the exception, where one does |
+| `breach` | for a duty, what follows a breach: `{then, law}`, what follows and the law that says so; or `none`; or `{pending: "…"}` |
+| `enforced-by` | the parties that enforce it, or `itself` when nothing but the world it describes enforces it |
+| `left-to` | where the law hands a choice to someone, `{who, how}` |
+| `fixed` | `true` when nothing inside the continuity can change it |
+| `residual` | `true` on a residual law |
+| `values` | a table the law gives, a list of rows, for reading; a formula writes the tables it uses inline (section 18.8) |
+
+<!-- term: force -->
+A law's **force** is what kind of law it is, from a closed list of nine:
+
+| Force | Is | Example |
+|---|---|---|
+| `must`, `must-not` | a duty | follow suit; do not look at another player's cards |
+| `should`, `should-not` | manners: nothing follows a breach but its natural cost | play at a pace the table enjoys |
+| `may` | a liberty | a player may pass |
+| `can` | a power to change something | the dealer can call a new deal |
+| `cannot` | the absence of a power | no player can take back a card once played |
+| `counts-as` | a definition | a card played face down counts as a pass |
+| `holds` | how the world is, and the force of every equation | a pair scores two points |
+
+A force is the law's alone. An `N:requirement`'s `force` keeps its three words (section 18.4.2).
+
+<!-- term: breach -->
+A **breach** is a party's acting against a duty. A duty of a breakable rank says what follows a breach, in `breach`, or
+says `none`, or asks.
+
+`breakable` belongs to the rank, and one rank may hold both kinds of law: a rank whose laws a party can act against is
+breakable, and its laws that cannot be acted against say so by their force, `holds` or `cannot`.
+
+**Stance, in a fabulaw.** The fabula's six stances (section 18.4.3), read for law:
+
+| A stance, in a fabulaw | Means |
+|---|---|
+| `observed` | the canon says it, at the lines of the item's span |
+| `deduced` | it follows from the canon, and no one passage says it |
+| `axiom` | given: the canon's ground, or the owner's ruling (below) |
+| `opinion` | the canon's advice |
+| `hearsay` | reported in the canon and not shown |
+| `assumed` | supplied: a default made where the canon is silent (below), and nothing else |
+
+**Spans.** In a fabulaw of one text a span is `{lines}`; in a fabulaw of several, `{file, lines}`, `file` the `path` of
+one of `source.texts`. Provenance sources are locators in the same texts, `'pairs.txt#L12'`.
+
+**Closure.**
+
+<!-- term: closure -->
+A fabulaw's **closure** is its promise that every party that acts names a residual law, so that nothing that can happen
+in the continuity is left with no law that speaks to it.
+
+<!-- term: residual law -->
+A **residual law** is the law that holds for a party when no other law speaks: a `C:law` with `residual: true` that
+binds the party, named in the party's `residual`.
+
+A party that appears in any act's `by` has a residual law, and the catalog's `closure` lists them all. A party names
+its own in `residual`; a party that names none inherits the residual law of its nearest kin through `is`, the
+parties it is, nearest first: a dealer who names none falls to the player's. A residual
+law is short, and as often deduced as stated: in a card game "on a turn, a player either plays a card or passes" for
+the player whose turn it is, and "where no written rule speaks, the players may do what they agree" for everyone else.
+Closure is what lets a world run: no state can be reached in which nothing says what happens.
+
+**Bearing**, by rule.
+
+<!-- term: bearing -->
+The **bearing** on a party, in some reaches, is every law that can come to bear on it there, found by rule.
+
+`bearing(party, reaches)` is:
+
+1. every law whose `binds` names the party, or a party it `is` (a dealer is a player, and the laws that bind every
+   player bind the dealer);
+2. every law with no `binds`;
+3. narrowed, when reaches are given, to the laws with no `reach` and the laws with a reach that holds. A law's reach
+   holds when that reach is given, or when a given reach lies `within` it, at any depth: a law of the city holds in
+   the alley, and asking about the city alone does not bring in a law of the alley alone;
+4. ordered by rank, then in the order of the file; with each law, its `unless`, its `breach`, the conflicts that name
+   it, the gaps `near` it and the cases that exercise it;
+5. and the party's residual law, its own or its nearest kin's, last.
+
+A caller may narrow further by state, a quantity near a threshold or a suit pending. That is the caller's matter; a
+fabulaw's part ends at reaches.
+
+**Gaps.** A gap is found in two ways: a field the canon should fill is `{pending: "…"}`, or the derive notices that an
+act, a quantity or a situation has no law. Each gap names the laws `near` it and the residual law it `falls-to`
+meanwhile. Its `summary` says what is missing. A gap has three states:
+
+| `state` | Means |
+|---|---|
+| `open` | nothing closes it; the residual law it falls to holds |
+| `supplied` | `closed-by` names one or more supplied laws |
+| `ruled` | the person has ruled; at least one law in `closed-by` was given by ruling |
+
+A gap is `open` exactly when its `closed-by` is empty. `owed-by` says, in words, who is to write what is missing, when a
+ruling names someone, and `asked` names the question that asks about it.
+
+<!-- term: supplied law -->
+A **supplied law** is a default made where the canon is silent: a `C:law` written `stance: assumed`, with
+`provenance: {confidence: 0.4, state: pending}`, whose `provenance.sources` names the gap it closes.
+
+The source of a supplied law is the silence it fills, and the gap's own sources are the lines around the silence: so
+every item still has its sources. Supplying is never the default. A derive supplies laws only when the person asks for
+a continuity that can run (`supply: defaults`), and a rulebook prints **SUPPLIED** on every such law.
+
+**Rulings.** The owner of a continuity rules: a question is answered in a session, and the answer becomes a law that
+stands as the canon does. The dialectic's module D holds it with no new field (section 18.6):
+
+| Item | After the ruling |
+|---|---|
+| the `D:question` | `state: answered`; its answer `{at, by, says, value, confidence, session}`, `says` the owner's own words; `settled.wrote` lists what the answer was written into |
+| the `D:session` | one for the session: `at`, `with`, `through`, the questions asked and answered |
+| the law | `stance: axiom`, `provenance: {mode: dialectic, sources: [D:session/…, P:gap/…], confidence: 1}`. A supplied law ruled in keeps its text; a ruling that says something new makes a new law |
+| the gap | `state: ruled`; `closed-by` names the law |
+| a conflict | `settled-by: ruling`; `wins` names the law given by ruling |
+
+<!-- term: given by ruling -->
+A law is **given by ruling** when its `provenance.mode` is `dialectic`.
+
+A rulebook prints **RULED** on a law given by ruling and lists the session's answers in a table. A ruling can open a
+gap of its own, and that gap is found, supplied or asked as any other: after a session is settled, closure is found
+again.
+
+**Conflicts.** A conflict has two sides: two laws that collide in some situation, `of` holding both, or two passages of
+the canon that state one law differently, `of` holding the one law and `passages` the places, as locators. `when` says
+in words the situation in which they collide, and `says` what the collision is. It is settled, in `settled-by`, by
+`rank`, by a named `exception`, by the `later` text, by the `narrower` text or by a `ruling`; or it is `nothing`, and
+then `asked` names the question that asks. A settled conflict says what prevails in `wins`: a law's id, or a reading in
+words.
+
+**Cases.** A `P:case` in a fabulaw is a worked example with numbers: `from: worked`, `stands: inside`, `of` the laws it
+is a case of, `given` and `expect` as mappings of names to values, `bears`, the laws it exercises, and `procedure`,
+the id of the `C:procedure` it follows, when it follows one. A step of that procedure names the laws it applies in
+`applies`, and the checker runs those laws in step order (section 18.4.12). A build of the continuity is tested
+against them. A case that leans on an open gap should name the gap, so that a ruling on it shows
+which cases to read again; where a case names it is left to a later edition.
+
+**The reused kinds, in a fabulaw.** `L:term` holds the continuity's own words, grounded in FEED as every term is;
+`C:part` a division of the canon; `C:structure` a thing the continuity holds (an item, a card, a suit, a record), its
+table in `values` and its rows' fields in `fields`; `T:event` a step of a procedure, with `of` its procedure,
+`number` its place from 1, `agent` the party that takes it, `act` the act it is, `applies` the laws it applies, and
+`when`, `before` and `after`;
+`P:case` as above; `P:assumption` what the canon takes for granted; `N:decision` a choice the canon records.
+
+**The rulebook.** Told by rule, a fabulaw gives its rulebook, in this order: the continuity and its counts; the ranks;
+the parties and their residual laws; the laws, rank by rank, each with its exceptions, its breach and its source; the
+quantities; the procedures, step by step; the acts; the things; the gaps, by state; the conflicts; the cases; the open
+questions; the rulings, with the session's answers; and the terms. Four of its headings are these, word for word:
+"Laws with no rank", "What the canon leaves unsaid", "Where laws or passages collide" and "Worked cases". Under the
+rulings, each session is told in a line that opens "Session". A rulebook for one party is the same, narrowed by bearing:
+what a player, a judge or a newcomer needs. The laws that bind no one bear on every party, and a party's rulebook
+prints them in full under their ranks, as it prints the laws that bind the party. Its residual law comes last, under
+the heading "When no other law speaks". Every rulebook opens with this line, word for word:
+
+> Compiled by rule from the fabulaw. A reading of the law, not legal advice, and it settles nothing.
+
+Every law a rulebook prints carries its id, so that a reader can find it in the fabulaw.
+
+A rulebook is written beside the fabulaw as `<name>.rulebook-<YYYY-MM-DD-HHMM>.md`, and a rulebook for one party as
+`<name>.rulebook-<party>-<YYYY-MM-DD-HHMM>.md`, `<party>` the party's slug, taking `-2`, `-3` on a collision as shorts
+do. Each is recorded in the catalog's `shorts` as `{path, at, by, mode, entailed, party}`: `mode: rules`, `by: rules`,
+`entailed: apart`, and `party`, the `C:party` a rulebook for one party is narrowed to. A rulebook told as prose for a
+named audience, by a model, every sentence citing the law ids it rests on as a pshort cites its fabulam, is reserved
+for a later edition.
+
+**How one is made.** A fabulaw is authored, or decompiled from a canon.
+
+- **Authored.** A person lays out the ranks and the parties, then writes the laws: first one residual law for each
+  party, since those are the laws people forget.
+- **Decompiled, in stages**, as a fabulam is. Each stage lands on its own, and a build can be taken up again after
+  any stage.
+
+| Stage | Reads | Writes | By |
+|---|---|---|---|
+| 1 survey | the texts | `source.texts`, and a `C:part` for each division with its lines | rule |
+| 2 cast | each part | terms, entities, parties, reaches, things, quantities | a model, one part at a time |
+| 3 laws | each part, with the cast | acts, procedures and their steps, laws with their spans | a model, one part at a time |
+| 4 rank | all the laws | the ranks; each law's rank; the `unless` links | a model, once; then the checks |
+| 5 closure | the parties and the acts | residual laws, each a new law or a law already read; gaps from every `{pending: "…"}` and every act no law governs | rule finds them, a model words them |
+| 6 collide | laws that share an `of`, a `reads` or a `writes` | conflicts | rule proposes pairs, a model judges each |
+| 7 supply | the open gaps | supplied laws, only when the person asks for `supply: defaults` | a model, one gap at a time |
+| 8 cases | the laws with formulas | worked cases | a model proposes `given`; the numbers are computed by rule (section 18.4.12) |
+| 9 ask | the gaps and the conflicts | questions | rule |
+| 10 settle | a session's answers | laws given by ruling, the gaps' states, the conflicts' `wins`, the session | rule (section 18.6); a model only to word a law an answer makes new |
+
+The moves that run the stages are Thym's (https://thym.cosmoes.org/), its section 20.14, and the manifest declares
+their words: stage 1 is `survey … as law`, stage 3 `derive … as law`, stages 2, 4, 5, 6 and 7 are `construe … as
+cast`, `as rank`, `as closure`, `as collide` and `as supply`, and stage 9 is `question` of the fabulaw. Each stage is
+one program of `decompile-fabulaw`: `survey-the-canon`, `cast-the-continuity`, `read-the-laws`, `rank-the-laws`,
+`close-the-laws`, `collide-the-laws`, `supply-the-defaults` and `raise-the-questions`. Stages 8 and 10 have no program
+in this edition: a person writes the cases, and a session is settled as section 18.6 says. At stage 5 a party's
+residual law may be a law already read, so that two laws never say one thing. A fabulaw is made only when a person
+asks for one, from texts already on their disk, as every fabula is (section 18.4.3).
+
+#### 18.4.12 Formulas
+
+A fabulaw's laws keep their arithmetic in formulas, in the grammar of the core (section 18.8), so that the checks can
+recompute every worked case: a case's numbers are checked, not trusted. This section says what is the fabulaw's own:
+which fields hold formulas, what a name stands for, how a case is recomputed and in what order, and the two checks.
+
+**The fields.** A law's `formula` holds its arithmetic: a formula that parses whole, the id of the item that gives it,
+another law's, or `{prose: …}`, as section 18.8 says; `formula-names` reports anything else, and counts the prose
+formulas in a note: the aim is a number that only goes down. A law's `on` names the act, or the step of a procedure, on which
+its formula is applied: "on a played card" is not a condition over quantities, and stays outside the formula. A
+quantity's `symbol` is the one name formulas use for it. A case's `given` and `expect` hold the values a recompute
+starts from and the values it must reach.
+
+**Names.** Each `C:quantity` that a formula uses has a `symbol`. Every name in a formula is a quantity's symbol, a
+name the same formula sets, or a function. A law's `reads` and `writes` are exactly the quantities whose symbols its formula
+reads and sets.
+
+**Draws.** What chance decides is a quantity, and a case states the value each draw took in its `given` (`botched:
+true`); the check recomputes the rest. A fabulaw never runs a generator.
+
+**Units and remainders.** A unit goes to the quantity's `unit`, and words that are not arithmetic to the law's `says`.
+
+**Order.** A worked case may name, in `procedure`, the id of the `C:procedure` it follows, and a step of a procedure,
+a `T:event`, may name in `applies` the `C:law` items it applies. The checker runs those laws over the case's `given`
+in step order, as section 18.8's run does: the steps by their `number`, the laws of one step in the order `applies`
+lists them, and the statements of one law in the order they are written. A law the case `bears` that no step applies
+runs once every name it reads has its final value, a name written by a step having its final value once the last step
+that writes it has run. A case with no `procedure` is settled with no order, as section 18.8's settle does: each
+statement runs once, as soon as every name it reads has its final value, so the order they are listed in never
+matters. There, statements that each wait on another are an error, and a case whose laws change one quantity twice is
+reported, with a sentence that says to name the procedure the case follows.
+
+**The two checks it brings.**
+
+| Check | Holds |
+|---|---|
+| `formula-names` | every `formula` field is one of the three things section 18.8 allows; every name in a formula is a quantity's symbol, a name the formula sets, or a function; a law's `reads` and `writes` are exactly the symbols its formula reads and sets. The `{prose: …}` formulas are counted, in a note |
+| `case-recomputed` | for every case with a number in `expect`, the formulas of the laws it `bears` and of the laws its procedure's steps apply, run over its `given` in its procedure's order, or with no order when it names none (above), give each expected number to the places the case states. A mismatch is an error; an expected value no formula reaches is a note |
+
+A case recomputes **whole** when every key of its `expect` is reached by a formula and agrees. A key that is not a name,
+one written with spaces, is never reached, so a case that holds one is not whole; when a host counts its cases, it
+counts as whole only these.
+
 ### 18.5 doc: documents (DocOES)
 
 <!-- atem: one document taken apart into items and compiled back, byte for byte -->
@@ -5338,6 +5779,681 @@ nodes:
     provenance: {mode: manual, sources: [plain-letter.morph.cosm], confidence: 1}
 ```
 
+### 18.8 Formulas
+
+<!-- atem: one grammar for arithmetic, which the fabula and Solution To Problem cite -->
+The core holds one grammar for arithmetic, so that numbers a volume states can be recomputed by rule and checked, not
+trusted. Two formats use it: the fabula, for a fabulaw's laws and the worked cases that test them (section 18.4.12),
+and `stp/1`, Solution To Problem, for its options, quantities and passmarks (section 18.9). Each says which of its fields hold
+formulas, what a name in a formula stands for, and where an order comes from; this section says what a formula is and
+how one runs.
+
+<!-- term: formula -->
+A **formula** is arithmetic a rule can run, written in the grammar of this section: statements that set quantities,
+and conditions and constraints that must hold.
+
+**The grammar**, in the notation of section 5.1:
+
+```text
+formula   = statement *( ";" statement )        ; an empty statement is skipped
+statement = "if" expr ":" statement             ; a following "; else statement" joins it
+          / name ( "=" / "+=" / "-=" / "*=" ) expr
+          / expr "=" expr                       ; a constraint: the two sides are equal
+          / expr                                ; a condition that must hold
+expr      = or [ "?" expr ":" expr ]
+or        = and *( "or" and )
+and       = cmp *( "and" cmp )
+cmp       = sum [ ( "<" / "<=" / ">" / ">=" / "==" / "!=" ) sum ]   ; comparisons do not chain
+sum       = term *( ( "+" / "-" ) term )
+term      = unary *( ( "*" / "/" / "%" ) unary )
+unary     = "-" unary / power
+power     = atom [ "^" unary ]                  ; groups to the right; -x^2 is -(x^2)
+atom      = number / name / name "(" expr *( "," expr ) ")" / "(" expr ")"
+          / "|" expr "|"                        ; the absolute value; bars do not nest directly
+          / "{" key ":" expr *( "," key ":" expr ) "}" "[" expr "]"   ; a table and the row it looks up
+key       = [ "-" ] number
+number    = 1*DIGIT [ "." 1*DIGIT ]
+name      = ( ALPHA / "_" ) *( ALPHA / DIGIT / "_" )
+```
+
+Space between tokens is ignored. `if`, `else`, `and` and `or` are words, not names. An `else` followed by a bare
+value, after an `if` whose statement is `name = …`, sets that same name: `if heat > threshold: p = (heat - threshold)
+/ 10; else 0`. A following `else if` joins the innermost `if` still open. A table is written where it is used, `{3: 2,
+4: 3, 5: 3}[beats]`, and gives the value of the row whose key equals what is in the brackets.
+
+**The functions**, a closed list:
+
+| Function | Gives |
+|---|---|
+| `abs(x)` | the absolute value, as `\|x\|` does |
+| `ceiling(x)`, `floor(x)` | the whole number at or above, or at or below, `x` |
+| `clamp(x, low, high)` | `x`, held between `low` and `high` |
+| `exp(x)`, `log2(x)`, `sqrt(x)` | as in arithmetic |
+| `max(a, …)`, `min(a, …)` | the greatest or the least of its values |
+| `round(x)` | the nearest whole number, a half rounded up: `round(2.5)` is 3, `round(-2.5)` is -2 |
+| `step(x, b1, b2, …)` | how many of the bounds, given rising, `x` has reached |
+
+No other name may be called. A draw is not a function: what chance decides is a quantity, and the format that uses
+the grammar supplies the value each draw took. A formula never runs a generator.
+
+**Numbers.** A number written without a point is whole, and with a point a decimal. `+`, `-`, `*` and `%` keep whole
+numbers whole; `/` always gives a decimal; `^` keeps a whole number whole when its exponent is whole and not negative.
+`floor`, `ceiling`, `round` and `step` give whole numbers; `exp`, `sqrt` and `log2` decimals; `min`, `max`, `clamp`
+and `abs` keep the kind of their values. `==` compares values exactly, so `3 == 3.0` holds. True and false come only
+from comparisons and from the values a caller gives; they are not numbers, and a number is not a condition: `missed ?
+20 : 0`, never `20 * missed`.
+
+**Names.** Every name in a formula is the name of a quantity, a name the same formula sets, or a function. What a
+quantity is, and the one name a formula uses for it, is the format's to say. A name is one word: a quantity spoken of
+in several words has one name for formulas.
+
+**Arithmetic and nothing else.** A formula holds no unit, no event and no words. A unit, the occasion on which a
+formula is applied, and words that are not arithmetic each go to a field the format names for them.
+
+**What a field that holds a formula may hold.** One of three things, and nothing else:
+
+- a formula that parses whole, by the grammar above;
+- the id of the item that gives the formula;
+- `{prose: …}`, a reading in words that no check recomputes: a policy with a loop, a table keyed by words, a rule
+  the grammar cannot say.
+
+Anything else is an error, and its sentence says that a reading in words is written `{prose: …}`. Where two words
+stand side by side in what was meant as a formula, the sentence says so.
+
+**Two ways to run.** Statements run over a set of values: those a caller gives, and those the statements set.
+
+- **run** takes the statements in the order it is given and runs each once.
+- **settle** takes them with no order: each runs once, as soon as every name it reads has its final value. A name has
+  its final value when it has a value and no statement still to run sets it. So the order the statements are listed
+  in never matters. Two statements that set one name are an error, whose sentence says to run them in a given order
+  instead; so is a name that nothing gives a value to, and so are statements that each wait on another, the sentence
+  naming each and what it waits for. A caller may ask settle to leave out what reads a name nothing gives, and report
+  it, instead of failing.
+
+Either way, a condition that does not hold, or a constraint whose two sides differ, is an error. An expression
+alone, such as a passmark's test, is evaluated over the values given in the same way. Which way a format
+runs its statements, and where an order comes from, is the format's.
+
+**Refusals.** Each is an error, said in a sentence that names where in the formula it arose, by its character when
+it is a fault of parsing:
+
+- text that does not parse whole, a comparison that chains (`a < b < c`), a call of a name that is not one of the
+  functions or with the wrong number of values, and bars that nest directly;
+- a number used as a condition, and true or false used as a number;
+- dividing by zero, a remainder by zero, a square root of a negative number, `log2` of zero or less, zero to a
+  negative power, a negative number to a fractional power, and a result too large to hold;
+- a condition that does not hold, and a constraint whose two sides differ;
+- in settle, a name nothing gives a value to, two statements that set one name, and statements that wait on one
+  another.
+
+### 18.9 stp: Solution To Problem
+
+<!-- atem: one problem carried from its map to its solution -->
+**What it enumerates.** One problem, carried from its map to its solution.
+
+<!-- term: STP -->
+An **STP**, spoken *Solution To Problem*, is one problem worked through in the open: the map of what is at issue, the
+options that could be taken, what is known and not known about the numbers that matter, a run that tries every option
+in the same futures (a thousand trials, unless the file says otherwise), and the decision a person makes with that in front of them. It is for a problem that is
+argued about more than it is measured. It does not choose: it shows each option's chance of passing what the person
+says passing is, what moves that chance most, and what would change the answer. The person gives the numbers, and the
+person decides.
+
+**Its declaration.** `oes: stp/1`. There is no legacy form, and a catalog without the key is refused.
+
+**Its volume.** One file, `<slug>.stp.cosm` (`volume.single-file: true`), its items under `nodes:`. Two files sit
+beside it, and neither is a volume of this format:
+
+- the **map**, `<slug>.girraph`: the problem mapped as issues, positions, arguments for and against, and notes, each
+  node with an id of its own (`q1`, `p2`, `a4`). The map is written in Girraph's own format, and nothing in this
+  format changes it. A field that names a node of the map writes `map#<node id>` (`map#p2`): a value checked against
+  the map, never a reference to an item;
+- the **library**, `<slug>.SIPmath`: the estimates as the SIPmath standard stores them, so that any reader of that
+  standard makes the same trials (section 18.9.3). The library is derived from the file and made again from it. The
+  file is the source; the library is not.
+
+A file read and written back with nothing changed is the same bytes. An item that changed is written again whole, and
+every other item, comment and blank line stays as it was.
+
+**The pipeline.** An STP moves through six stages, in order, and the header's `stage` says which one it has reached.
+
+<!-- term: solution -->
+A **solution** is the option a settled decision chose: where the pipeline ends.
+
+| Stage | The file holds | Where |
+|---|---|---|
+| `map` | the map, beside the file, and nothing more | the header's `map` |
+| `options` | the ways through the map, one of which, "as it is", leaves things as they are | module O |
+| `estimates` | the quantities, the person's ranges for the uncertain ones, the links between them, and the passmarks | module E |
+| `run` | every option tried over the same trials, and what came of each | module R |
+| `decision` | a decision recorded on a run, not yet settled | module S |
+| `solved` | a settled decision, and its option written as the header's `solution` | the header's `solution` |
+
+**Words on screen.** A person sees plain words: range, chance, trial, run; low, middle and high for the three
+figures; bound for a floor or a ceiling; given and assumed; "moved most by", "worth asking next" and "Not run yet". An
+unnamed person is "you" on screen and "the person" in the file, and a field this format does not read is shown as
+"kept, not read". The files, this section and the library keep the terms (estimate, stream, SIP, metalog); the words
+passmark, decision and solution are the same on screen and in the file.
+
+**Formulas.** An option's `sets`, a quantity's `formula` and a passmark's `test` are formulas, in the grammar of
+section 18.8. A name in a formula is a quantity's `symbol`. A draw is never a function: what chance decides is a
+quantity with an estimate, and the run gives the formula the value each draw took.
+
+#### 18.9.1 The catalog
+
+<!-- atem: the header's keys, and the stage a file holds -->
+
+| Key | Required | Holds |
+|---|---|---|
+| `oes` | yes | `stp/1` |
+| `macrocosm` | no | reserved (section 5.6) |
+| `id` | yes | `stp/<slug>` |
+| `name` | yes | the problem, in a line |
+| `summary` | no | a sentence or two |
+| `sample` | no | `true` on a published sample, not a person's own problem; `true` or `false` |
+| `company` | no | in Comprise only: `{atom: atom/<slug>, holotype: holotype/<slug>}`, the company the problem is linked to, `holotype` optional (section 18.9.6) |
+| `map` | yes | `{path, issue, confirmed}`: the map beside the file; `issue`, its root issue (`q1`); and `confirmed: {at, by, sha256}`, when the person confirmed the map, who did (`the person` when no name is given), and the sha256 of the map's bytes then |
+| `library` | from the first estimate | `{path, entity, trials}`: the library beside the file; `entity`, a whole number from 0, the SIPmath entity every stream draws under (0 is free for anyone); `trials`, a whole number from 1, 1,000 when absent |
+| `horizon` | no | `{from: YYYY-MM, months}`: the span the problem is weighed over |
+| `stage` | yes | `map`, `options`, `estimates`, `run`, `decision` or `solved` |
+| `solution` | once solved | *ref* the `O:option` the settled decision chose; absent before |
+| `next-var` | from the first estimate | the stream high-water mark: a whole number above every stream an estimate has ever held, as a map's `next:` is |
+| `nodes` | | the items |
+
+**The stage a file holds.** `solved` when the header names a solution or any decision is settled; else `decision`
+when it holds a decision; else `run` when it holds a run; else `estimates` when it holds a quantity, an estimate, a link
+or a passmark; else `options` when it holds an option; else `map`. The header's `stage` says the same (`stage-agrees`).
+
+#### 18.9.2 The modules and their kinds
+
+<!-- atem: options, estimates, runs and the decision, kind by kind -->
+
+| Letter | Module | What it holds | Kinds |
+|---|---|---|---|
+| O | Options | what could be done, each a way through the map | `option` |
+| E | Estimates | the quantities, what is known of each, how they move together, and what passing means | `quantity`, `estimate`, `link`, `passmark` |
+| R | Runs | every option over the same trials, and what came of each | `run` |
+| S | Solution | what was decided, on which run, and the solution it settled | `decision` |
+| D | Dialectic, the core's | the questions an estimate answers, and the sessions they were asked in (section 18.6) | `question`, `session` |
+
+Ids are `<letter>:<kind>/<slug>` (`E:estimate/demand`), and paths `<module>/<kind>/<slug>#<field>`.
+
+**Envelope.** Required: `id` and `type`; each kind names its own required fields below. Every item may carry `name`,
+`summary`, `status`, `visibility`, `provenance`, `pending`, `links` (relations `see` and `depends-on`), `stance` and
+`says`, a plain sentence or two a person reads beside the item. Unknown fields are allowed and kept.
+
+**Stance.** How the file knows a figure, a closed list of four, this format's own (the fabula's six are for claims,
+section 18.4.3):
+
+| Stance | The figure is |
+|---|---|
+| `observed` | read from a company or a published source, and cited. An estimate is `observed` only when it is fitted from data that its `from` cites; a range a person gives is `given` |
+| `given` | given by the person |
+| `assumed` | proposed and not yet accepted by the person; a run says which it used |
+| `derived` | worked out by a formula from other quantities, the formula shown |
+
+The person gives the numbers. A readvisor (enough's probability-manager) may propose a range; its proposal is written
+`stance: assumed`, with `given.by` naming it, and stays assumed until the person accepts it, when it becomes `given`.
+
+| Kind | Module | What it is | Required |
+|---|---|---|---|
+| `option` | O | a way through the map: the positions it takes, and what it sets | `id type name summary` |
+| `quantity` | E | a number the problem turns on, with the one name formulas use for it | `id type name symbol` |
+| `estimate` | E | what is known of a quantity: a range, or data, under one option or every option | `id type of var stance` |
+| `link` | E | two estimates that move together or apart, and how strongly | `id type between strength` |
+| `passmark` | E | what passing means: one condition on one quantity | `id type name of test` |
+| `run` | R | every option over the same trials, what it pinned, and what came of each | `id type at trials same-trials read results` |
+| `decision` | S | the option chosen, over which, why, on which run, and what would change it | `id type chose over because run by on` |
+
+**`O:option`.**
+
+| Field | Holds |
+|---|---|
+| `baseline` | `true` on the option that leaves things as they are, named "as it is". A file with options has exactly one; it cannot be dropped, and every chance is read against it |
+| `takes` | positions of the map, `map#p2`; one at most on any issue: two positions on one issue are two options |
+| `leaves` | issues of the map the option does not answer, and objections it leaves standing, `map#q3`, `map#a4` |
+| `sets` | a formula setting declared quantities under this option (`cost = oven_price / 8 + oven_power`); every name it sets is a quantity's symbol |
+| `short` | optional: a short name for the option, for a screen with little room, on one line and shorter than its `name` (`identity-min` reports one that is not); with none, a screen cuts the full `name` and ends it with an ellipsis |
+
+**`E:quantity`.**
+
+| Field | Holds |
+|---|---|
+| `symbol` | the plain name formulas use (`turned_away`): letters, digits and underscores, starting with a letter; unique in the file; not a word or a function of the grammar |
+| `unit` | `count`, `share`, `USD`, `USD/month` …; a `count` is kept in the file as computed and rounded on screen only |
+| `value` | a fixed figure |
+| `formula` | a formula that sets this symbol and nothing else; or the id of the item that gives it; or `{prose: …}`, which cannot be run |
+| `from` | a cited figure: `{ref: 'ref:atom/<slug>//<id>', field}`, a company's (section 18.9.6), with `read`; or `{source, where}`, a published one, with `value` |
+| `read` | with a company's `from`: `{value, etag, at}`, as Comprise's lookup returned it |
+| `outcome` | `true`: a run gives its range |
+| `answers` | the open issue of the map its estimate answers, `map#q2`: where a question of the map becomes a range |
+
+Under each option a quantity takes its value from exactly one place: its `value`, its `formula`, its `from`, the
+option's estimate of it (`under` that option), the estimate under no option, or the option's `sets`. An estimate
+`under` an option takes the place of the estimate under none, for that option only. A quantity needs a value under an
+option only where that option's run reads it, so a quantity one option alone uses (a second baker's wages) is
+estimated under that option and nowhere else.
+
+**`E:estimate`.**
+
+| Field | Holds |
+|---|---|
+| `of` | *ref* the quantity |
+| `under` | *ref* the option it holds for; absent, every option without an estimate of its own |
+| `var` | its **stream**: a whole number from 1, below the header's `next-var`, never reused, not even after the estimate is gone, so that adding an estimate changes no other estimate's draws and no earlier run |
+| `low`, `mid`, `high` | the three-figure form: rising, at `percentiles` |
+| `percentiles` | `[p, 50, 100 - p]`, `p` between 0 and 50; `[10, 50, 90]` when absent |
+| `floor`, `ceiling` | natural bounds, outside the three figures (a count cannot go below 0) |
+| `data`, `terms` | the data form: at least three observations, and the metalog's terms, a whole number from 2 to 16, 5 when absent |
+| `from` | with data only: where the observations come from, written as a quantity's `from` is, `{source, where}` (a published source) or `{ref, field}` (a company's); it is what makes an `observed` estimate cited |
+| `given` | `{by, on}`: who gave or proposed the figures, and on what day; `by` is `the person` when no name is given |
+| `question` | *ref* the `D:question` it answers, when it was asked |
+
+An estimate is a range or data, fitted by a metalog; a yes-or-no event and a short table of values are left to a later
+minor edition.
+
+**`E:link`.**
+
+| Field | Holds |
+|---|---|
+| `between` | *refs* two different estimates |
+| `strength` | `weak`, `medium` or `strong` (0.3, 0.5, 0.8), or a figure between 0 and 1 |
+| `moves` | `together` (when absent) or `apart`, which makes the figure negative |
+
+<!-- term: passmark -->
+A **passmark** is what passing means for a problem: one condition, on one quantity, that a trial passes or fails. A
+run gives each option's chance of passing it.
+
+| Field | Holds |
+|---|---|
+| `of` | *ref* the quantity it measures |
+| `test` | one condition over declared symbols that reads `of`'s symbol (`turned_away <= 20`) |
+
+A passmark is not scored for the baseline when the baseline fixes its measure: under the baseline, the measure comes
+out the same with every estimate at its low figure as at its high figure. A gain over leaving things as they are is
+always nothing for "as it is", and a chance of passing it would say nothing.
+
+**`R:run`.**
+
+| Field | Holds |
+|---|---|
+| `at` | when, from the clock: `YYYY-MM-DDTHH:MM:SSZ` |
+| `trials` | how many trials, a whole number from 1 (the library's `trials`) |
+| `same-trials` | `true`: every option was run on the same trials, so trial 37 is the same future for each |
+| `engine` | what made it (`enough.stp 1`) |
+| `read` | what it pinned: `model`, the sha256 of the file's options, quantities, estimates, links and passmarks; `map` and `library`, each `{path, sha256}`; `company`, each company figure's `{value, etag, at}` by quantity; `streams`, each estimate's stream |
+| `assumed` | *refs* the assumed estimates it used |
+| `results` | one per option: `{option, chances, ranges, moved-by}` (section 18.9.4) |
+| `worth-asking` | `{method, passmarks}`: for each passmark two or more options are scored on, the estimates worth asking about next, `{estimate, share}`, at most three, largest first (section 18.9.4) |
+
+**`S:decision`.** The fabula's `N:decision` (section 18.4.2), `chose`, `over` and `because`, with the run it rests on
+and what would change it. Here `chose` is a reference and `over` a list of references, the options not chosen.
+
+| Field | Holds |
+|---|---|
+| `chose` | *ref* the option chosen |
+| `over` | *refs* the other options it was chosen over: the options of this file it was compared with. It does not say the person rejected them |
+| `because` | why, in the person's words; a figure written in digits must be one its run shows (section 18.9.5) |
+| `run` | *ref* the run it rests on |
+| `would-change` | a list of `{quantity, says}`: a quantity that, coming out otherwise, would change the decision, and what to find out |
+| `review` | when to look again: a date or a span |
+| `by`, `on` | who decided, `the person` when no name is given, and on what day: `YYYY-MM-DD`, or `YYYY-MM` when only the month is known; `on` is written quoted, `'on'`, for readers that keep YAML 1.1's booleans (section 4.3) |
+| `settled` | `{by, at, proposal}`: who settled it, `the person` when no name is given, and when, `at` in the clock's form `YYYY-MM-DDTHH:MM:SSZ`, or a day or a month as `on` is; `proposal`, in Comprise, the decision proposal it came from |
+
+A decision's `on` and a settling's `at` may be given by the person, for a decision made before it was written down.
+Neither is ever after today, and a settling is never before its decision. With none given, the clock stamps them.
+A settled decision is not settled again, and nothing un-settles it: the way back is removing the decision, after which
+the solution is found again from the decisions left.
+
+#### 18.9.3 The library and the SIPmath standard
+
+<!-- atem: the estimates kept as trials anyone can make again -->
+The numbers are kept in the SIPmath™ 3.x Standard of ProbabilityManagement.org, an open standard for passing
+uncertainty between programs as trials anyone can make again: SIPmath 3.0 (2021-10-28,
+https://www.probabilitymanagement.org/s/SIPmath-30-Standard-10-28.pdf), the current SIPmath 3.1 (2025-01-31,
+https://probabilitymanagement.org/s/SIPmath-31-Standard-2025-01-31.pdf), its JSON schema
+(https://www.probabilitymanagement.org/s/multi-lib-schema-2021-08-19.json) and its canonical libraries
+(https://www.probabilitymanagement.org/canonical-libraries). Its terms are used here in its own senses, and the
+words SIP and SLURP only for data that conforms to the standard. An implementation's code for it is its own; this
+format claims no certification and no endorsement.
+
+<!-- term: SIP -->
+A **SIP** is one uncertain quantity kept as its trials, or as the recipe that makes them.
+
+<!-- term: SLURP -->
+A **SLURP** is a library of SIPs kept together, so that the trials of each stay coherent with the trials of the
+others.
+
+<!-- term: metalog -->
+A **metalog** is a smooth distribution given by a few coefficients, fitted to three figures or to data, whose value at
+any chance a rule computes directly (the standard's `Metalog_1_0`).
+
+**What is written.** The library is written in the 3.0 shape (`libraryType: "SIPmath_3_0"`, `objectType:
+"sipModel"`), which 3.1 also reads, and holds, for each estimate:
+
+- one SIP, named by the estimate's slug with its hyphens made underscores (`E:estimate/extra-second` is
+  `extra_second`), whose function is `Metalog_1_0`: its coefficients fitted from the three figures or the data, with
+  the floor and the ceiling as its bounds;
+- its generator, `hdr_<name>`: the standard's portable generator `HDR_2_0`, counting by `PM_Index` from trial 1, its
+  entity the header's `library.entity` and its variable id the estimate's stream (`var`), its other two seeds 0;
+- in its `metadata`, the quantity's `unit` (the standard has no key for units), three calibration trials (`Trial1`,
+  `Trial2`, `Trial3`) and the `p10`, `p50`, `p90` and `mean` of the library's trials.
+
+**Its figures.** Every figure the library computes is written to 12 significant digits of itself, but a SIP's
+coefficient never to a finer place than 14 digits of its largest coefficient, so that a coefficient that is only a
+remainder of the last bits is written 0. The person's own figures, the bounds, a link's figure and the seeds, are written as given. The
+trials, the calibration trials among them, are drawn from the coefficients as written, so a library recomputes from
+itself. A reader that makes the library again, rounded the same way, compares it with the one beside the file, treating two figures as equal
+when they differ by no more than 2e-11 of the larger (of a SIP's largest coefficient, for a coefficient); when they
+agree, the library beside the file is kept byte for byte. A last digit that differs between two systems therefore
+never makes a run or a decision out of date.
+
+Linked estimates draw through one Gaussian copula (`GaussianCopula`), whose correlation matrix is the library's
+global variable `links`, built from the links' figures. The links must be able to hold together: when they cannot, the
+weakest is named.
+
+**What is read.** A reader reads 3.0 and 3.1 libraries that use only `HDR_2_0`, `Index`, `GaussianCopula`,
+`Metalog_1_0` and `SIP_Array`. Everything else is refused by name in a sentence a person can act on: `Metalog_2_0`
+and `Lookup_Table` until the standard defines them at their source, the generalized metalog, and a DIST string of the
+1.x standard. Nothing read from a library is run as code.
+
+**A range that cannot be fitted.** Three figures with no bound fit only when the middle one sits well inside the
+range: at 10, 50 and 90, between 17% and 83% of the way from low to high (at 1, 50 and 99, between 9% and 91%); a
+floor or a ceiling changes what fits. A range outside that is refused with a sentence that says where the middle
+figure sits and asks for a bound, or a figure moved.
+
+#### 18.9.4 The run
+
+<!-- atem: every option over the same trials, what it pinned, and when it goes stale -->
+**How a run is made.** For each option, in the file's order, and for each trial from 1 to `trials`: each quantity's
+`value`, or its company figure's `read.value`, is given; each quantity with an estimate under the option (or under
+none) takes the draw of that estimate's SIP for the trial; and the option's `sets` and every quantity's `formula` are
+settled together (section 18.8), so the order they are written in never matters. Every option uses the same draws:
+what differs between two options is the options, not the dice.
+
+**The results.** One per option:
+
+| Field | Holds |
+|---|---|
+| `chances` | for each passmark the option is scored on, the share of trials whose values pass its test, to 4 decimals |
+| `ranges` | for each quantity marked `outcome: true` and each passmark's measure: `p10`, `p50` and `p90`, interpolated between the sorted trials, and `mean`, the plain mean; each to 6 significant digits, as computed (a count is not rounded in the file) |
+| `moved-by` | for each of those measures, a list of `{quantity, pull}`: of the estimated quantities the measure is computed from under that option (through its formulas and the option's `sets`, step by step; an estimated measure is computed from itself), those whose draws have the strongest rank correlation with it, at most three, none weaker than 0.1 either way, strongest first; `pull` to 2 decimals, negative when they move apart. Empty when the measure does not vary. A quantity only linked with one of those is not named, though its draws move with it |
+
+**Worth asking next.** A run also records `worth-asking`, worked per estimate by the method it names, `tenths 1`: the
+option with the highest chance of passing leads; the trials, sorted by one estimate's draws, are cut into tenths, and
+an estimate's `share` is the share of the trials lying in tenths where another option passes more often, to 2 decimals.
+Where the leading option ties with another in a tenth, it still leads there: a tie is not a change. At most three
+estimates are listed for a passmark, largest share first, and none whose share is nothing.
+
+**An option added after a run.** An option added after the latest run is let in, and shown as "Not run yet". Until
+its estimates are given, a quantity that run would read under it has no value, and the check says so as a warning, not
+an error; a new run is refused until the estimates are given.
+
+**What a run pins.** `read.model` is the sha256 of the file's options, quantities, estimates, links and passmarks, in
+file order, written as JSON with its keys sorted, no spaces, and every character as itself. With it, a change to any of
+them is one comparison. The run also pins the map's and the library's sha256, each company figure's value and etag, and
+each estimate's stream, so that a stream reused after its estimate was deleted is caught. Only a current run is held to
+the company figures: a run made before a figure was cited is out of date, not unpinned.
+
+**A run goes out of date** when the model's digest differs from `read.model`; when a company figure's value or etag
+differs from the one pinned; or, when they are at hand, when the map's or the library's bytes differ from the sha256
+pinned. Nothing else makes it stale: a library made again that agrees with the one pinned is kept as it is
+(section 18.9.3), so its sha256 still holds. An out-of-date run is a warning (`run-current`), not a refusal, and so is a
+decision resting on one (`decision-current`). The figures of a current run must recompute from the file and the
+library to the same figures (`run-recomputes`): the same file and library give the same run on any machine.
+
+#### 18.9.5 The decision and the solution
+
+<!-- atem: what a person decided, how it is settled, and the solution -->
+**Only the person decides.** A decision records which option the person chose, over which, why, on which run, what
+would change it and when to look again. It may go against the higher chance; its `because` then says why.
+
+**Figures in `because`.** A figure written in digits must be one its run shows: a percentage (`81%`), read against the
+run's chances at the decimals written; `n in 10`, `n in 100` or `n in 1,000` (also `n chances in 10`), against the
+chances rounded the same way; and a decimal (`0.71`) or a number with a thousands comma (`17,890`), against any chance
+or range figure of the run, its sign set aside. A whole number without a comma (twenty days, 2027) and a figure in
+words are prose, and are not read. Only the digits are checked: a decision keeps no list of the figures it cites. Each `would-change` names a quantity; one that the run shows moving no result is a
+warning.
+
+**Settling.** A decision is settled when it carries `settled: {by, at}`. In enough the person settles it by
+confirming it; in Comprise a steward settles it by accepting the decision proposal it was offered as, which `proposal`
+names. When a decision is settled, the header's `solution` is written as its `chose`, and `stage` reads `solved`.
+Before that a problem has a decision and no solution. When more than one decision is settled, the latest, by
+`settled.at`, gives the solution.
+
+#### 18.9.6 In Comprise
+
+<!-- atem: a problem linked to one company, its figures read live -->
+In Comprise a problem is linked to one company: the header's `company` names its atom and Holotype, and the file is
+kept beside the Holotype, not inside it. A quantity cites the company's figure by reference, `from: {ref:
+'ref:atom/<slug>//<id>', field}`, naming an item of that company, and Comprise reads it live: it resolves the reference
+through its own lookup and writes what it returned as `read: {value, etag, at}`. A run pins each value and etag it used,
+so a figure that changes makes the run out of date. The checks hold the reference's form and its company here, an
+estimate's as a quantity's; only Comprise resolves it. A figure Comprise's lookup cannot resolve is not cited: the person gives it, as theirs. A
+decision may be offered to the company's steward as a decision proposal, and the steward's acceptance settles it. The
+company's admins can open the problem.
+
+#### 18.9.7 Its own checks
+
+<!-- atem: the thirty-three checks a Solution To Problem is held to -->
+
+The generic checks run as in every format: `load`, `duplicate-id`, `id-grammar`, `id-module`, `type`, `type-prefix`,
+`identity-min`, `status`, `visibility`, `ref-grammar`, `ref-unresolved`, `closed-list`, `pending-shape` and
+`catalog-key`. Thirty-three are its own; enough runs them (`python -m enough.stp lint`), and a generic reader lists
+them as not run. A check that needs the map or the library says so when they are not at hand. A file whose shape no
+check foresaw is reported as `load`, never a crash.
+
+| Check | Default severity | Refuses |
+|---|---|---|
+| `header-shape` | error | a missing `id`, `name`, `map` or `stage`; a `map` without `path` and `issue`; a `map.confirmed` without `at`, `by` and a sha256 of 64 hex characters; a missing or malformed `library` or `next-var` once there is an estimate; an `entity` or `trials` that is not a whole number in range; a malformed `horizon` or `company` |
+| `stage-agrees` | error | a `stage` other than the one the file holds |
+| `symbol-unique` | error | a symbol two quantities hold; one that is not a plain name; one that is a word or a function of the grammar |
+| `formula-names` | error | a formula the grammar refuses; a quantity's formula that sets anything but its own symbol |
+| `sets-declared` | error | an option's `sets` naming what no quantity declares |
+| `one-source` | error | a quantity given a value by two sources under one option; from the `run` stage on, a quantity a run reads under an option that nothing gives a value. For an option added after the latest run, that second finding is a warning, said as "Not run yet" (section 18.9.4) |
+| `no-cycle` | error | a quantity that depends on itself under an option, the chain named |
+| `derived-shown` | error | a quantity marked `derived` with no formula and no option's `sets` to show how |
+| `count-unrounded` | warning | a `count` whose formula rounds: the file keeps the fraction |
+| `figure-cited` | error | a quantity's or an estimate's `from` that is neither `{ref, field}` nor `{source, where}`; a published figure without its `value`. A warning: an estimate marked `observed` that is a range, or that is data with no `from` ("mark it given, or cite the data it is fitted from") |
+| `company-ref` | error | a quantity's or an estimate's reference not written `ref:atom/<slug>//<id>`; one when the header names no company, or another company; a quantity's company figure without `read: {value, etag, at}` |
+| `option-baseline` | error | options with no baseline, or with two |
+| `option-takes` | error | a `takes` that is not a position of the map, or two positions on one issue; a `leaves` that is not an issue or an objection; an `answers` that is not an issue; any of them not written `map#<node id>`; a map that cannot be read |
+| `map-confirmed` | error | options in a file whose map is not confirmed |
+| `map-moved` | warning | a map whose bytes changed since it was confirmed |
+| `estimate-of` | error | an estimate of what is not a quantity, or under what is not an option; two estimates of one quantity under one option, or under none |
+| `estimate-range` | error | three figures that do not rise, or that cross the floor or the ceiling; percentiles not `[p, 50, 100 - p]`; data of fewer than three numbers; terms outside 2 to 16; an estimate with neither form |
+| `estimate-fits` | error | a range the metalog cannot fit, in the SIPmath reader's sentence (section 18.9.3) |
+| `stream-unique` | error | a stream that is not a whole number from 1; two estimates on one stream; a stream at or above `next-var`; a stream a run pinned for another estimate |
+| `link-shape` | error | a link not between two different estimates; a strength out of its list or range; links that cannot all hold together, the weakest named |
+| `passmark-of` | error | a passmark of what is not a quantity; a test that is not one condition, or that does not read its quantity's symbol |
+| `passmark-baseline` | error | a run that scores a passmark for the baseline when the baseline fixes its measure; a current run that leaves a passmark unscored for an option |
+| `run-pinned` | error | a run without the model's sha256, the map's and the library's path and sha256, or the streams; a current run without each company figure's value and etag |
+| `run-same-trials` | error | a run that does not say `same-trials: true`; a `trials` that is not a whole number from 1; two results for one option; and, in a current run, no result for one |
+| `run-current` | warning | a run out of date, with what changed (section 18.9.4); a library that differs from what would be written only within 2e-11 is not a change (section 18.9.3) |
+| `run-recomputes` | error | a current run whose figures do not recompute from the file and the library (at most five named per run), or that cannot be recomputed, with why |
+| `library-derived` | error | a library without a SIP for an estimate, or whose SIP or link does not match the file; a library that does not read, or whose calibration trials do not recompute |
+| `decision-shape` | error | a decision whose `chose` is not an option, whose `over` names what is not another option, with no `because` in words, or resting on what is not a run; a `settled` without `by` and `at`; an `on` or a `settled.at` that is not a date of the forms above; a settling before its decision. A warning: a date after today, since a file should not turn wrong with the day or the time zone it is read in (the tools refuse to write one) |
+| `because-from-run` | error | a figure in `because` that its run does not show (section 18.9.5) |
+| `would-change-quantity` | error | a `would-change` that names what is not a quantity |
+| `would-change-moved` | warning | a `would-change` naming a quantity the run shows moving no result |
+| `decision-current` | warning | a decision resting on a run that is out of date |
+| `solution-settled` | error | a `solution` no settled decision chose; a settled decision with no `solution`; a `solution` other than the latest settled decision's `chose` |
+
+#### 18.9.8 An example
+
+<!-- atem: a village bakery that sells out of bread by ten -->
+A village bakery sells out of bread by ten, and the people who come later go home without any. Every figure is made
+up; the example shows the format, not a finding. The map beside it, `bakery.girraph`:
+
+```text
+%girraph 0.1
+title: What should the bakery do about selling out of bread by ten?
+next: a7 n3 p4 q4
+
+q1 ? What should the bakery do about selling out of bread by ten?
+n1 . The one oven bakes 200 loaves a day, all of them before 6am < q1
+p1 ! As it is: bake what the oven bakes now < q1
+a1 + No new cost and no new work < p1
+a2 - Everyone who comes after ten goes away without bread < p1
+p2 ! Bake a second batch at 9am, with a baker on a later shift < q1
+a3 + The oven is free after six, and a batch takes two hours < p2
+a4 - A second baker's wages, every day of the year < p2
+p3 ! Buy a bigger oven < q1
+a5 + One bake makes enough for the day < p3
+a6 - A large price to pay now, and more power every day < p3
+q2 ? How many loaves would people buy if there were enough? < q1
+n2 . Nobody counts the people who leave without bread < q2
+q3 ? How many more loaves could each option bake? < q1
+```
+
+The problem, `bakery.stp.cosm`, carried to its solution. The wages are the readvisor's proposal, still assumed; the
+baker gave every other figure. The run was made by the reference implementation, and it recomputes from the library
+made from these estimates:
+
+```cosm
+oes: stp/1
+macrocosm: 0.9.3
+id: stp/bakery
+name: Selling out of bread by ten
+summary: What the bakery should do about the people who come after ten and find no bread, weighed over 2027.
+map: {path: bakery.girraph, issue: q1, confirmed: {at: '2026-12-17T18:00:00Z', by: the baker, sha256: 8d198e9b66a239511dfa35796991d792c7695ee9845e0c614374d32577183175}}
+library: {path: bakery.SIPmath, entity: 1, trials: 1000}
+horizon: {from: 2027-01, months: 12}
+stage: solved
+next-var: 7
+solution: O:option/second-batch
+nodes:
+- {id: O:option/as-it-is, type: option, name: As it is, summary: 'Bake what the one oven bakes now, before six.',
+   baseline: true, takes: [map#p1], leaves: [map#a2], sets: extra = 0; cost = 0}
+- {id: O:option/second-batch, type: option, name: Bake a second batch at nine, summary: A baker on a later shift bakes a
+   second batch while the oven is free., takes: [map#p2], leaves: [map#a4], sets: cost = wages}
+- {id: O:option/bigger-oven, type: option, name: Buy a bigger oven, summary: 'One bake makes enough for the day; the oven
+   is kept eight years.', takes: [map#p3], leaves: [map#a6], sets: cost = oven_price / 8 + oven_power}
+- {id: E:quantity/demand, type: quantity, symbol: demand, name: Loaves people would buy in a day if there were enough,
+   unit: count, answers: map#q2}
+- {id: E:quantity/capacity, type: quantity, symbol: capacity, name: Loaves the oven bakes in a day now, unit: count,
+   stance: given, value: 200}
+- {id: E:quantity/price, type: quantity, symbol: price, name: Price of a loaf, unit: USD, stance: given, value: 4.5}
+- {id: E:quantity/margin, type: quantity, symbol: margin, name: 'Share of a loaf''s price kept after flour, power and
+   wrapping', unit: share, stance: given, value: 0.4}
+- {id: E:quantity/extra, type: quantity, symbol: extra, name: Loaves an option adds to a day's baking, unit: count,
+   answers: map#q3}
+- {id: E:quantity/wages, type: quantity, symbol: wages, name: A second baker's wages for the year, unit: USD}
+- {id: E:quantity/oven-price, type: quantity, symbol: oven_price, name: Price of the bigger oven, unit: USD}
+- {id: E:quantity/oven-power, type: quantity, symbol: oven_power, name: Extra power the bigger oven uses in a year,
+   unit: USD}
+- {id: E:quantity/cost, type: quantity, symbol: cost, name: What the option costs in the year, unit: USD,
+   stance: derived, says: 'Each option sets it; as it is, it is zero.'}
+- {id: E:quantity/sold, type: quantity, symbol: sold, name: Loaves sold in a day, unit: count, stance: derived,
+   formula: 'sold = min(demand, capacity + extra)'}
+- {id: E:quantity/turned-away, type: quantity, symbol: turned_away, name: People turned away without bread in a day,
+   unit: count, stance: derived, outcome: true, formula: turned_away = demand - sold}
+- {id: E:quantity/gain, type: quantity, symbol: gain, name: 'Gain over leaving it as it is, in the year', unit: USD,
+   stance: derived, outcome: true, says: The bakery opens 360 days a year.,
+   formula: 'gain = (sold - min(demand, capacity)) * price * margin * 360 - cost'}
+- {id: E:estimate/demand, type: estimate, of: E:quantity/demand, var: 1, low: 190, mid: 250, high: 340, floor: 0,
+   stance: given, given: {by: the baker, on: '2026-12-17'}}
+- {id: E:estimate/extra-second, type: estimate, of: E:quantity/extra, under: O:option/second-batch, var: 2, low: 50,
+   mid: 80, high: 100, floor: 0, ceiling: 120, stance: given, given: {by: the baker, on: '2026-12-17'}}
+- {id: E:estimate/extra-oven, type: estimate, of: E:quantity/extra, under: O:option/bigger-oven, var: 3, low: 90,
+   mid: 130, high: 160, floor: 0, ceiling: 200, stance: given, given: {by: the baker, on: '2026-12-17'}}
+- {id: E:estimate/wages, type: estimate, of: E:quantity/wages, under: O:option/second-batch, var: 4, low: 14000,
+   mid: 18000, high: 24000, floor: 0, stance: assumed, given: {by: probability-manager, on: '2026-12-17'}}
+- {id: E:estimate/oven-price, type: estimate, of: E:quantity/oven-price, under: O:option/bigger-oven, var: 5,
+   low: 18000, mid: 25000, high: 40000, floor: 0, stance: given, given: {by: the baker, on: '2026-12-17'}}
+- {id: E:estimate/oven-power, type: estimate, of: E:quantity/oven-power, under: O:option/bigger-oven, var: 6,
+   low: 700, mid: 1200, high: 2000, floor: 0, stance: given, given: {by: the baker, on: '2026-12-17'}}
+- {id: E:link/oven-price-and-power, type: link, between: [E:estimate/oven-price, E:estimate/oven-power],
+   strength: medium, says: A bigger oven costs more to buy and more to run.}
+- {id: E:passmark/pays, type: passmark, name: The option pays for itself within the year, of: E:quantity/gain,
+   test: gain >= 0}
+- {id: E:passmark/few-away, type: passmark, name: No more than twenty people a day go away without bread,
+   of: E:quantity/turned-away, test: turned_away <= 20}
+- id: R:run/1
+  type: run
+  at: '2026-12-17T18:30:00Z'
+  trials: 1000
+  same-trials: true
+  engine: enough.stp 1
+  read:
+    model: a6e631afd861e321cc37c734a938adf030179f88d8931cb3d75b39636473957d
+    map: {path: bakery.girraph, sha256: 8d198e9b66a239511dfa35796991d792c7695ee9845e0c614374d32577183175}
+    library: {path: bakery.SIPmath, sha256: 9a7be142bb692c5ed18b05cdb3eb53b037c418e26508fc218583a99e6cc55450}
+    company: {}
+    streams:
+      E:estimate/demand: 1
+      E:estimate/extra-second: 2
+      E:estimate/extra-oven: 3
+      E:estimate/wages: 4
+      E:estimate/oven-price: 5
+      E:estimate/oven-power: 6
+  assumed: [E:estimate/wages]
+  results:
+  - option: O:option/as-it-is
+    chances: {E:passmark/few-away: 0.269}
+    ranges:
+      E:quantity/turned-away: {p10: 0.0, p50: 52.6323, p90: 133.693, mean: 62.8004}
+      E:quantity/gain: {p10: 0.0, p50: 0.0, p90: 0.0, mean: 0.0}
+    moved-by: {E:quantity/turned-away: [{quantity: E:quantity/demand, pull: 1.0}], E:quantity/gain: []}
+  - option: O:option/second-batch
+    chances: {E:passmark/pays: 0.656, E:passmark/few-away: 0.765}
+    ranges:
+      E:quantity/turned-away: {p10: 0.0, p50: 0.0, p90: 56.7878, mean: 17.5067}
+      E:quantity/gain: {p10: -17828.2, p50: 12185.9, p90: 39483.4, mean: 10818.0}
+    moved-by:
+      E:quantity/turned-away: [{quantity: E:quantity/demand, pull: 0.78}, {quantity: E:quantity/extra, pull: -0.16}]
+      E:quantity/gain:
+      - quantity: E:quantity/demand
+        pull: 0.91
+      - quantity: E:quantity/extra
+        pull: 0.29
+      - quantity: E:quantity/wages
+        pull: -0.18
+  - option: O:option/bigger-oven
+    chances: {E:passmark/pays: 0.808, E:passmark/few-away: 0.912}
+    ranges:
+      E:quantity/turned-away: {p10: 0.0, p50: 0.0, p90: 14.218, mean: 7.6289}
+      E:quantity/gain: {p10: -4092.4, p50: 28446.1, p90: 71255.5, mean: 31060.3}
+    moved-by:
+      E:quantity/turned-away: [{quantity: E:quantity/demand, pull: 0.55}, {quantity: E:quantity/extra, pull: -0.22}]
+      E:quantity/gain: [{quantity: E:quantity/demand, pull: 0.98}, {quantity: E:quantity/oven-price, pull: -0.11}]
+  worth-asking: {method: tenths 1, passmarks: {E:passmark/pays: [], E:passmark/few-away: []}}
+- id: S:decision/1
+  type: decision
+  name: Bake a second batch
+  chose: O:option/second-batch
+  over: [O:option/as-it-is, O:option/bigger-oven]
+  because: >-
+    The bigger oven is likelier to pass both marks (81% and 91%), but it is a large sum to find now. A second batch
+    keeps the people turned away to twenty or fewer about 8 in 10 days and pays for itself 66% of the time, and it
+    can stop after a month if it does not work.
+  run: R:run/1
+  would-change:
+  - quantity: E:quantity/wages
+    says: The wages are a proposal nobody has checked; ask what a later shift pays.
+  - quantity: E:quantity/demand
+    says: Count the people who leave without bread for two weeks first.
+  review: '2027-03'
+  by: the baker
+  'on': '2026-12-17'
+  settled: {by: the baker, at: '2026-12-17T19:00:00Z'}
+```
+
+What the run shows, rounded to whole percentages and whole dollars:
+
+| Option | Pays for itself in the year | Twenty or fewer turned away | Gain over leaving it as it is, low / middle / high (USD) |
+|---|---|---|---|
+| As it is | (not scored: it fixes the gain at 0) | 27% | 0 / 0 / 0 |
+| Bake a second batch at nine | 66% | 77% | -17,828 / 12,186 / 39,483 |
+| Buy a bigger oven | 81% | 91% | -4,092 / 28,446 / 71,256 |
+
+Demand moves every result that varies more than anything else does. The run's `worth-asking` names nothing for
+either passmark: in every tenth of every estimate's draws the bigger oven passes at least as often as any other
+option, so knowing more would not change which option leads. The baker chose the second batch over the oven that was likelier to pass both
+passmarks, and said why; every figure the `because` writes in digits (81%, 91%, 8 in 10, 66%) is one the run shows.
+The decision is settled, so the header's `solution` is the second batch and its `stage` reads `solved`. Its
+`would-change` says what to find out first: what a later shift really pays, and how many people leave without bread.
+
 ---
 
 ## 19. The MiniCOSMs
@@ -5576,6 +6692,12 @@ A reader conforms to MacroCOSM OES when:
   with a history and tests, loads and passes the same way;
 - the fabulam the reference implementation's corpus carries, whole, beside the file of a formal proof it was built
   from, loads and passes the same way, with the three pshorts entailed from it (section 18.4.10);
+- the fabulaw the reference implementation's corpus carries, beside the canon it was read from, loads and passes the
+  same way, its fourteen checks with it, and its rulebook told by rule from it is the one the corpus carries
+  (section 18.4.11);
+- the Solution To Problem the reference implementation's corpus carries, beside its map and its library, loads and
+  passes the same way, its own checks with it: its library reproduces its own calibration trials, and its run
+  recomputes to the figures it records (section 18.9);
 - every path in the table of section 11.2 resolves to the id beside it;
 - each refusal case of section 5 (an unknown format, an unknown major, a misspelled value such as `comprise/01` or
   `' emf/1 '`, an empty `oes:`, a catalog with no declaration at a name no default claims) is refused, and each legacy
@@ -5597,6 +6719,57 @@ disagreement stands as a rule of its own.
 <!-- atem: what changed in each edition and version, newest first -->
 Each entry records what changed in the text or the grammar, newest first. Where an implementation and this text
 disagreed and one was corrected, the entry says which.
+
+**Edition 0.9.4.**
+
+1. **The fabulaw** (sections 18.1, 18.4, 18.4.1, 18.4.2, 18.4.4 and 18.4.11, new terms). A fifth flavour of the
+   fabula, for the laws of a continuity: a fictional world, a game, a ruleset or an institution, read from its canon
+   and enumerated as laws, each with its force, its rank, the parties it binds, where it applies, its exceptions and
+   what follows a breach. Every party that acts has a residual law, its own or its nearest kin's through `is`, so the
+   laws that bear on a party in some reaches can be listed whole, by rule. The catalog gains `continuity` and `closure`, `counts` nineteen keys of a fabulaw's,
+   and `source` a fifth form, the canon. New kinds `C:rank`, `C:party`, `C:reach`, `C:quantity`, `C:act`,
+   `C:procedure`, `C:law`, `P:gap` and `P:conflict`; `C:structure`, `T:event` and `P:case` take a fabulaw's fields,
+   and `P:case` gains `bears`. `force` on a law is a closed list of nine; an `N:requirement` keeps its three.
+   A fabulaw is decompiled in stages, by the words the fabula's manifest declares for them: `survey … as law`,
+   `derive … as law`, and `construe … as cast`, `as rank`, `as closure`, `as collide` and `as supply`
+   (Thym, its section 20.14).
+2. **Gaps, supplied laws, rulings and conflicts** (section 18.4.11). What the canon leaves unsaid is a gap, open,
+   supplied or ruled; a supplied law is a default made where the canon is silent, marked, sourced to its gap, and made
+   only when the person asks; the owner's rulings are held by the dialectic's module D with no new field; a conflict
+   between two laws, or between two passages that state one law, says how it is settled and what prevails.
+3. **The rulebook** (sections 18.4.1, 18.4.4 and 18.4.11, a new term). A fabulaw's short, the law told by rule for
+   reading, whole or narrowed to one party by bearing, recorded in `shorts`. No model writes it. A party's rulebook
+   prints in full the laws that bind no one, under their ranks.
+4. **The fabulaw's checks** (section 18.4.8). New checks `closure-whole`, `law-ranked`, `breach-said`,
+   `quantity-moved`, `act-governed` (a note), `power-held`, `discretion-held`, `procedure-whole`, `conflict-settled`,
+   `counts-agree`, `exception-points`, `case-bears`, `supplied-said` and `ruling-said`. `flavour` takes five values.
+5. **Formulas** (section 18.8, new, and section 18.4.12; a new term). One grammar for arithmetic, a section of the
+   core that the fabula and `stp/1`, Solution To Problem, both cite, with a closed list of functions, rules for
+   numbers, two ways to run (in a given order, or settled with none) and its refusals, so that numbers can be
+   recomputed by rule. A field that holds a formula holds one that parses, the id of the item that gives it, or
+   `{prose: …}`. In a fabulaw, a case may name the procedure it follows (`procedure`), and a step the laws it applies
+   (`applies`); the checker runs those laws in step order, and settles a case that names no procedure without one.
+   `symbol` on a quantity, `on` on a law, and the checks `formula-names` and `case-recomputed`.
+6. **The conformance corpus** (section 20.3) carries a fabulaw and its rulebook.
+7. **Solution To Problem** (sections 18.1 and 18.9, new; sections 5.2, 5.4, 6.1, 7.2, 8.2, 8.3, 11.2, 13.6, 14.5, 16,
+   18.8 and 20.3; new terms). A sixth built-in, `stp/1`, `<slug>.stp.cosm`: one problem carried from its map (a
+   `.girraph` beside it, unchanged) through its options, estimates and a run to a decision, and to its solution, the
+   option a settled decision chose. Modules O (`option`), E (`quantity`, `estimate`, `link`, `passmark`), R (`run`)
+   and S (`decision`, the shape of the fabula's `N:decision` with `run`, `would-change`, `review` and `settled`), with
+   the core's D. A closed list of four stances, `observed`, `given`, `assumed` and `derived`. Every option is run on the
+   same trials; a run pins the model's, the map's and the library's sha256 and each company figure's value and etag,
+   and is out of date when any of them moves. The estimates are kept in a library beside the file in the SIPmath 3.x
+   Standard's 3.0 shape; 3.0 and 3.1 are read, and `Metalog_2_0` and `Lookup_Table` are refused by name. Thirty-three
+   checks of its own. The baseline option is "as it is", and an option may carry a `short` name. A run records the
+   estimates worth asking about next, by the method `tenths 1`; an option added after a run is let in as "Not run yet",
+   and a new run waits for its estimates. Figures in a decision's `because` are checked where they are written in
+   digits, and a decision's day and its settling's may be given, never after today; a settled decision is not settled
+   again. An estimate fitted from data cites them in `from`. A library's computed figures are written to 12
+   significant digits of themselves, and a library made again that agrees within 2e-11 is kept byte for byte, so a
+   run does not go out of date between systems. Yes-or-no events and short tables are left to a later minor edition. In Comprise a problem is linked to one
+   company, cites its figures by reference and reads them live, and a steward's acceptance of the decision proposal
+   settles the decision. Section 18.8 says passmark where it said target. The conformance corpus carries a Solution To
+   Problem.
 
 **Edition 0.9.3 · 2026-12-13.** A web app is read and an authored service is served on its person's yes, the fabulam is mended after its first long runs, and Comprise's words follow its hub and wheel.
 
@@ -5991,7 +7164,7 @@ tree; a decision is a numbered item of its Changes appendix.
 | 17 MicroCOSMs | the map; the manifest's `extension` | unchanged; reserved for a later edition |
 | 18.1 The core and its registry | none | the core's built-ins, their declarations and the model they share |
 | 18.2 cosm | chapter P, P.7; COSM 0.2 | a built-in for trees outside a Holotype |
-| 18.3 canon, 18.4 fabula, 18.5 doc, 18.6 the dialectic, 18.7 thym | none | the core, written in the grammar |
+| 18.3 canon, 18.4 fabula, 18.5 doc, 18.6 the dialectic, 18.7 thym, 18.8 formulas, 18.9 stp | none | the core, written in the grammar |
 | 19.1 comprise | the whole of Comprise OES | how it sits in MacroCOSM |
 | 19.2 ascribe | none | how Ascribe sits in MacroCOSM |
 | 20 Conformance | 13 | the corpus named; where an implementation and this text disagree, one is in error |
