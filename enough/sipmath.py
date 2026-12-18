@@ -10,7 +10,8 @@ This file imports nothing outside the standard library and nothing else from eno
 Comprise. Nothing read from a library is ever evaluated as code.
 
 Public: `hdr`, `basis`, `quantile`, `density`, `feasible`, `fit_three`, `fit_data`, `write_library`, `with_arrays`,
-`read_library`, `generate`, `calibrated`, `summary`, `fixed`, `fixed_figure`, `same_library`, `Library`, `Refused`.
+`read_library`, `generate`, `calibrated`, `summary`, `fixed`, `fixed_figure`, `same_library`, `same_figures`,
+`Library`, `Refused`.
 
     python -m enough.sipmath check             reproduce the published figures
     python -m enough.sipmath trials FILE [N]   print the first N trials of each SIP in a library (default 3)
@@ -604,6 +605,11 @@ FIGURES = 12
 #: one unit in the twelfth digit is between 1e-12 and 1e-11 of the figure, so two systems rounding a figure that sits
 #: on a rounding edge can write figures one unit apart; anything closer than this is that, or a last bit.
 SAME = 2e-11
+#: How many places finer than the largest coefficient's twelfth digit a small coefficient may be written (`fixed`):
+#: the fits differ between systems by about 1e-15 of the largest coefficient, so a place at 1e-13 of it is a rounding
+#: edge two systems rarely straddle (measured: 9 of 2,408 libraries differ, against 8 when every coefficient is
+#: rounded to the largest's twelfth digit), and the trials keep about 1e-9 of their spread or better.
+FINER = 2
 
 
 def _at(x: float, scale: float) -> float:
@@ -618,11 +624,35 @@ def fixed_figure(x: float) -> float:
     return _at(float(x), float(x))
 
 
+def _exponent(x: float) -> int:
+    """`x`'s decimal exponent once written to `FIGURES` digits, read from the text: the same everywhere."""
+    return int(f'{abs(x):.{FIGURES - 1}e}'.split('e')[1])
+
+
 def fixed(values: list[float]) -> list[float]:
-    """A list of figures to `FIGURES` significant digits of its largest: a coefficient that is nothing but a last-bit
-    remainder (1e-17 beside 5.5) is written as 0.0 on every system."""
-    scale = max((abs(v) for v in values if math.isfinite(v)), default=0.0)
-    return [_at(float(v), scale) for v in values]
+    """A SIP's coefficients (or a stored array's trials): each to `FIGURES` significant digits of itself, but never to a
+    finer place than `FIGURES + FINER` digits of the largest. A small coefficient keeps its own twelve digits (a
+    range of 130,000 to 144,000 on a floor of 0 has coefficients 11.8, 0.023 and -0.0015; rounding all three to the
+    largest's twelve digits moved its trials by 4e-10 of themselves), while a coefficient that is nothing but a
+    last-bit remainder (1e-17 beside 5.5) is written as 0.0 on every system."""
+    top = max((abs(v) for v in values if math.isfinite(v)), default=0.0)
+    if top == 0:
+        return [float(v) + 0.0 for v in values]
+    finest = _exponent(top) - FINER
+    out = []
+    for v in values:
+        v = float(v)
+        if not math.isfinite(v) or v == 0:
+            out.append(v + 0.0)
+            continue
+        out.append(round(v, FIGURES - 1 - max(_exponent(v), finest)) + 0.0)   # + 0.0: never write -0.0
+    return out
+
+
+def same_figures(a: object, b: object) -> bool:
+    """`same_library`'s rule for one figure, list or mapping: equal, or within `SAME` of the larger (of the largest
+    in a list), or 1e-12 apart near zero. Compare a stored coefficient list with `fixed` of the recomputed one."""
+    return _close(a, b)
 
 
 def _close(a: object, b: object, scale: float = 0.0) -> bool:
@@ -652,7 +682,7 @@ def same_library(old: dict, new: dict) -> bool:
 def with_arrays(lib: dict, outcomes: dict[str, list[float]]) -> dict:
     """A copy of `lib` with a run's outcomes added as stored SIPs (`SIP_Array` through an `Index` generator), so
     another tool can add to them trial by trial. Every outcome must have the same number of trials. The trials are
-    written to `FIGURES` significant digits of each outcome's largest."""
+    written as `fixed` writes coefficients."""
     counts = {len(v) for v in outcomes.values()}
     if len(counts) > 1:
         raise Refused('Outcomes stored together need the same number of trials.')

@@ -410,6 +410,38 @@ def test_a_library_whose_figures_moved_beyond_the_last_digits_is_made_again(tmp_
     assert {"run-current", "decision-current"} <= lint(p).checks()
 
 
+#: Ranges whose coefficients differ much in size (lane XR). The bakery's coefficients are alike, so the bakery alone
+#: passed a library check that compared the written coefficients with the unrounded fit at 1e-9.
+UNALIKE = [
+    dict(low="130,000", mid="137,000", high="144,000", floor="0"),          # 11.8, 0.023, -0.0015: the one found
+    dict(low="999.9", mid="1000", high="1000.1", floor="0"),                # a very narrow spread on a floor
+    dict(low="2,100,000", mid="2,500,000", high="3,400,000", floor="0"),    # millions, on a floor
+    dict(low="2100000", mid="2500000", high="3400000"),                     # millions, no floor
+    dict(low="0.000001", mid="0.000002", high="0.000005", floor="0"),       # near zero, on a floor
+    dict(low="-0.001", mid="0.0001", high="0.002", floor="-1"),             # around zero
+]
+
+
+@pytest.mark.parametrize("figures", UNALIKE)
+def test_a_range_with_unalike_coefficients_is_written_run_and_recomputed(tmp_path: Path, figures: dict):
+    p = make(tmp_path)
+    assert tool(p, "set_quantity", symbol="visitors", name="People who come in a year").ok
+    r = tool(p, "set_estimate", of="visitors", by="the baker", **figures)
+    assert r.ok, r.body                                      # was refused: "...does not match its figures"
+    assert tool(p, "set_quantity", id="visitors", outcome="yes").ok          # so a run gives its range
+    assert "library-derived" not in lint(p).checks()
+    r = tool(p, "run_stp")
+    assert r.ok, r.body
+    st, lib = stp.load(p / REL), (p / "plans/bakery.SIPmath").read_bytes()
+    assert stp.recompute(st, lib) == st.item("R:run/2")["results"]
+    rep = lint(p)
+    assert rep.errors == [] and not {"library-derived", "run-recomputes"} & rep.checks()
+    assert "R:run/2" not in [f.item for f in rep.warnings]                  # the new run is current (R:run/1 is not)
+    # Written again with nothing changed, the library is the same bytes.
+    stp_ops.apply(p / REL, _nothing)
+    assert (p / "plans/bakery.SIPmath").read_bytes() == lib
+
+
 def test_a_run_needs_a_passmark_and_values_for_what_it_reads(tmp_path: Path):
     p = make(tmp_path, whole=False)
     carry(p, BAKERY[:3])

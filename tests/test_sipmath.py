@@ -414,6 +414,33 @@ def test_computed_figures_are_written_to_twelve_significant_digits():
     assert S.fixed_figure(13347.749410393006) == S.fixed_figure(13347.74941039303) == 13347.7494104
 
 
+def test_a_small_coefficient_keeps_its_own_twelve_digits():
+    """Lane XR: a coefficient is written to twelve digits of itself, never finer than fourteen of the largest. Rounding
+    every coefficient to the largest's twelfth digit cut a range of 130,000 to 144,000 on a floor of 0 to 10, 8 and 7
+    digits, which moved its trials by 4e-10 of themselves."""
+    assert S.fixed(S.fit_three(130000, 137000, 144000, lower=0)) == [11.8277362048, 0.023274555131, -0.001487161151]
+    assert S.fixed([5.5, 0.0123456789012345, 0.00123456789012345, 1e-17, -1e-17]) == \
+        [5.5, 0.0123456789012, 0.0012345678901, 0.0, 0.0]               # 1e-13 of the largest is the finest place
+    assert S.fixed(S.fit_three(1, 10, 100, lower=0))[2] == 0.0                 # a last-bit remainder is still 0.0
+    assert S.same_figures([11.8277362048, 0.0232745551, -0.0014871612],     # a library written the older way
+                          S.fixed(S.fit_three(130000, 137000, 144000, lower=0)))
+    assert not S.same_figures([11.8277362048, 0.0232745551, -0.0014871612], [11.8277362048, 0.0232745551, -0.0015])
+
+
+@pytest.mark.parametrize('low, mid, high, lower', [
+    (130000, 137000, 144000, 0), (1e-6, 2e-6, 5e-6, 0), (-0.001, 0.0001, 0.002, -1), (2.1e6, 2.5e6, 3.4e6, None),
+    (2.1e6, 2.5e6, 3.4e6, 0), (999.9, 1000, 1000.1, 0)])
+def test_trials_from_the_written_coefficients_are_the_fits_own(low, mid, high, lower):
+    """Trials drawn from the coefficients as written lie within 1e-10 of the unrounded fit's (relative). The rule
+    before lane XR missed this by 4e-10 (130,000 to 144,000), 2e-10 (near zero) and 5e-8 (around zero, floor -1)."""
+    a = S.fit_three(low, mid, high, lower=lower)
+    w = S.fixed(a)
+    for k in range(1, 1001):
+        y = (k - 0.5) / 1000
+        want = S.quantile(y, a, lower)
+        assert abs(S.quantile(y, w, lower) - want) <= 1e-10 * abs(want), (y, want)
+
+
 def test_last_bits_from_another_system_give_the_same_bytes(monkeypatch):
     here = _shifted_library(monkeypatch, 1.0)
     for f in (1 + 1e-15, 1 - 1e-15, 1 + 4e-15, 1 - 4e-15):

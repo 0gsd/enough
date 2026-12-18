@@ -2217,8 +2217,10 @@ class _Lint:
             args = have.get("arguments") or {}
             r = (rng.get("hdr_" + want["name"]) or {}).get("arguments") or {}
             a = args.get("aCoefficients") or []
-            ok = (len(a) == len(want["a"]) and all(math.isclose(x, y, rel_tol=1e-9, abs_tol=1e-12)
-                                                   for x, y in zip(a, want["a"]))
+            # Compared as the writer rounds: the stored coefficients against the fit written by `sipmath.fixed`,
+            # by the rule `same_library` keeps (a last bit, or a twelfth digit rounded the other way elsewhere).
+            ok = (isinstance(a, list) and all(_num(x) for x in a)
+                  and sipmath.same_figures(a, sipmath.fixed([float(y) for y in want["a"]]))
                   and args.get("lowerBound") == want["lower"] and args.get("upperBound") == want["upper"]
                   and r.get("varId") == want["var_id"] and r.get("entity") == want["entity"])
             if not ok:

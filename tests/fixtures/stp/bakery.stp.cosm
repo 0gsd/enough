@@ -65,7 +65,7 @@ nodes:
   read:
     model: a6e631afd861e321cc37c734a938adf030179f88d8931cb3d75b39636473957d
     map: {path: bakery.girraph, sha256: 8d198e9b66a239511dfa35796991d792c7695ee9845e0c614374d32577183175}
-    library: {path: bakery.SIPmath, sha256: 1490afb4b2b3cead283522bbf7fdd5bc02fe2fec5ce3eac3a0d560f70cbbe7ef}
+    library: {path: bakery.SIPmath, sha256: 9a7be142bb692c5ed18b05cdb3eb53b037c418e26508fc218583a99e6cc55450}
     company: {}
     streams:
       E:estimate/demand: 1
