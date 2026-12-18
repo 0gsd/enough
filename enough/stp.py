@@ -1369,12 +1369,14 @@ def run_stale(st: Stp, run: dict, *, map_bytes: bytes | None = None, library_byt
 
 
 def shown(value: Any, unit: Any = None) -> str:
-    """A figure as a screen shows it: a count rounded to a whole number (half away from zero; the file keeps the
-    fraction), a share as a percentage, anything else to at most six significant digits."""
+    """A figure as a screen shows it: a share as a percentage, anything else to at most six significant digits (with
+    thousands commas; from a million on, to the unit). A whole count is shown whole (200, not 200.0); a count that is
+    not whole is shown as given, as any other figure is (1.5 stays 1.5: a count is never rounded, on screen or in the
+    file)."""
     if not _num(value):
         return str(value)
-    if unit == "count":
-        return f"{int(math.copysign(math.floor(abs(value) + 0.5), value)):,}"
+    if unit == "count" and float(value).is_integer():
+        return f"{int(value):,}"
     if unit == "share":
         return f"{value:.0%}"
     return f"{value:,.6g}" if abs(value) < 1e6 else f"{value:,.0f}"
@@ -1671,8 +1673,8 @@ class _Lint:
                     expr = getattr(stmt, "expr", None)
                     if isinstance(expr, formula.Call) and expr.func in ("round", "floor", "ceiling"):
                         self.add("count-unrounded", q["id"], "formula",
-                                 f"{q['id']} counts, and its formula rounds: keep the fraction in the file; counts "
-                                 f"are rounded on screen only.")
+                                 f"{q['id']} counts, and its formula rounds: keep the fraction in the file; a screen "
+                                 f"shows it too.")
         for o in self.opts:
             sets = o.get("sets")
             if sets is None:

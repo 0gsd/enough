@@ -225,7 +225,14 @@ def test_the_helpers():
     assert stp.pinned(run)["library"]["sha256"] == hashlib.sha256(LIB).hexdigest()
     assert stp.fixed_under_baseline(st) == {"E:passmark/pays"}
     assert stp.sip_name("E:estimate/extra-second") == "extra_second"
-    assert stp.shown(20.5, "count") == "21" and stp.shown(-2.5, "count") == "-3" and stp.shown(0.712, "share") == "71%"
+    assert stp.shown(0.712, "share") == "71%"
+    # A count is shown as given when it is not whole (the mend after checkpoint B: 1.5, 2.2, 3.5 were shown as 2, 2,
+    # 4), by the rule every other figure keeps; a whole count stays whole.
+    assert [stp.shown(v, "count") for v in (1.5, 2.2, 3.5, 20.5, -2.5)] == ["1.5", "2.2", "3.5", "20.5", "-2.5"]
+    assert [stp.shown(v, "count") for v in (200, 200.0, 0, -3.0, 12000)] == ["200", "200", "0", "-3", "12,000"]
+    assert stp.shown(52.6323, "count") == "52.6323" == stp.shown(52.6323, "people")
+    assert stp.shown(1234.5678, "count") == stp.shown(1234.5678, "USD") == "1,234.57"
+    assert stp.shown(2_500_000.5, "count") == "2,500,000" and stp.shown(2_500_000, "count") == "2,500,000"
     assert stp.shown(1234.5678, "USD") == "1,234.57"
 
 

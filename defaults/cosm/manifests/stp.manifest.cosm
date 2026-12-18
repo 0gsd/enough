@@ -153,8 +153,8 @@ modules:
     subtitle: The quantities, what is known of each, how they move together, and what passing means
     kinds:
       # One of value, formula, from (with read or value) or an estimate gives a quantity its value under each option,
-      # or the option's sets does. unit: count is kept as computed and rounded on screen only. outcome: true asks a
-      # run for its range. answers: the open issue of the map (map#q2) the quantity's estimate answers.
+      # or the option's sets does. unit: count is kept as computed and never rounded, in the file or on screen (a
+      # whole count shows whole). outcome: true asks a run for its range. answers: the open issue of the map (map#q2) the quantity's estimate answers.
       quantity: {refs: [], checked: [symbol, unit, stance, value, formula, from, read, outcome, answers, says],
                  required: [id, type, name, symbol]}
       # A three-figure estimate: low, mid, high at the percentiles given (10, 50, 90 when absent), within floor and
