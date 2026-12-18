@@ -10,7 +10,7 @@ This file imports nothing outside the standard library and nothing else from eno
 Comprise. Nothing read from a library is ever evaluated as code.
 
 Public: `hdr`, `basis`, `quantile`, `density`, `feasible`, `fit_three`, `fit_data`, `write_library`, `with_arrays`,
-`read_library`, `generate`, `calibrated`, `summary`, `Library`, `Refused`.
+`read_library`, `generate`, `calibrated`, `summary`, `fixed`, `fixed_figure`, `same_library`, `Library`, `Refused`.
 
     python -m enough.sipmath check             reproduce the published figures
     python -m enough.sipmath trials FILE [N]   print the first N trials of each SIP in a library (default 3)
@@ -532,7 +532,12 @@ def write_library(name: str, sips: list[dict], provenance: str, date: str, links
     keeps one (entity, var_id) wherever it is used. `links`: {between: [two SIP names], rho} for pairs that move
     together (rho > 0) or apart (rho < 0); linked SIPs draw through one Gaussian copula. `date` comes from the
     caller's clock. Each SIP's metadata gets its unit, three calibration trials (Trial1..3), and the mean, p10, p50
-    and p90 of `trials` trials. Refuses coefficients that do not rise everywhere and links that cannot all hold."""
+    and p90 of `trials` trials. Refuses coefficients that do not rise everywhere and links that cannot all hold.
+
+    Every computed figure is written to `FIGURES` significant digits (`fixed`, `fixed_figure`), so one problem makes
+    the same bytes on every system: the coefficients first, and the trials are drawn from the coefficients as written,
+    so the metadata recomputes from the file itself."""
+    sips = [dict(s, a=fixed([float(c) for c in s['a']])) for s in sips]
     lib: dict = {'name': name, 'objectType': 'sipModel', 'libraryType': 'SIPmath_3_0', 'dateCreated': date,
                  'provenance': provenance, 'U01': {'rng': []}, 'sips': []}
     names = [s['name'] for s in sips]
@@ -583,14 +588,71 @@ def write_library(name: str, sips: list[dict], provenance: str, date: str, links
     values = generate(lib, trials)
     for sip in lib['sips']:
         vals = values[sip['name']]
-        sip['metadata'].update({f'Trial{n}': vals[n - 1] for n in (1, 2, 3)})
-        sip['metadata'].update(summary(vals))
+        sip['metadata'].update({f'Trial{n}': fixed_figure(vals[n - 1]) for n in (1, 2, 3)})
+        sip['metadata'].update({k: fixed_figure(v) for k, v in summary(vals).items()})
     return lib
+
+
+# ---------------------------------------------------------------------------------------------------- precision
+
+#: The significant digits every computed figure is written with. `math.exp` and `math.log` differ in the last bit
+#: between systems (macOS, glibc, Windows: about 1e-15 relative), so a figure written whole would differ from system
+#: to system; twelve digits hide that while staying well inside what a calibration check asks (1e-9; the canonical
+#: libraries print fifteen). The person's own figures (bounds, links' figures, seeds) are written as given.
+FIGURES = 12
+#: Two figures this close (relative to the larger, or to the largest of the list they sit in) are the same figure:
+#: one unit in the twelfth digit is between 1e-12 and 1e-11 of the figure, so two systems rounding a figure that sits
+#: on a rounding edge can write figures one unit apart; anything closer than this is that, or a last bit.
+SAME = 2e-11
+
+
+def _at(x: float, scale: float) -> float:
+    if not math.isfinite(x) or not math.isfinite(scale) or scale == 0:
+        return x
+    exp = int(f'{abs(scale):.{FIGURES - 1}e}'.split('e')[1])    # the decimal exponent, as text: the same everywhere
+    return round(x, FIGURES - 1 - exp) + 0.0                    # + 0.0: never write -0.0
+
+
+def fixed_figure(x: float) -> float:
+    """`x` to `FIGURES` significant digits (Python's `round`, correctly rounded on every system)."""
+    return _at(float(x), float(x))
+
+
+def fixed(values: list[float]) -> list[float]:
+    """A list of figures to `FIGURES` significant digits of its largest: a coefficient that is nothing but a last-bit
+    remainder (1e-17 beside 5.5) is written as 0.0 on every system."""
+    scale = max((abs(v) for v in values if math.isfinite(v)), default=0.0)
+    return [_at(float(v), scale) for v in values]
+
+
+def _close(a: object, b: object, scale: float = 0.0) -> bool:
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_close(a[k], b[k]) for k in a)
+    if isinstance(a, list) and isinstance(b, list):
+        nums = [abs(v) for v in a + b if _figure(v) and math.isfinite(v)]
+        top = max(nums, default=0.0)
+        return len(a) == len(b) and all(_close(x, y, top) for x, y in zip(a, b))
+    if _figure(a) and _figure(b):
+        return a == b or abs(a - b) <= SAME * max(abs(a), abs(b), scale) or abs(a - b) <= 1e-12  # type: ignore[operator]
+    return a == b
+
+
+def _figure(v: object) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def same_library(old: dict, new: dict) -> bool:
+    """True when two libraries hold the same SIPs, generators, links and figures, but for the date and provenance and
+    for figures that differ by no more than `SAME` (a last bit, or a twelfth digit rounded the other way on another
+    system). A library beside a problem that is the same as the one that would be written is kept as it is."""
+    keep = ('dateCreated', 'provenance')
+    return _close({k: v for k, v in old.items() if k not in keep}, {k: v for k, v in new.items() if k not in keep})
 
 
 def with_arrays(lib: dict, outcomes: dict[str, list[float]]) -> dict:
     """A copy of `lib` with a run's outcomes added as stored SIPs (`SIP_Array` through an `Index` generator), so
-    another tool can add to them trial by trial. Every outcome must have the same number of trials."""
+    another tool can add to them trial by trial. Every outcome must have the same number of trials. The trials are
+    written to `FIGURES` significant digits of each outcome's largest."""
     counts = {len(v) for v in outcomes.values()}
     if len(counts) > 1:
         raise Refused('Outcomes stored together need the same number of trials.')
@@ -605,8 +667,8 @@ def with_arrays(lib: dict, outcomes: dict[str, list[float]]) -> dict:
         if nm in have:
             raise Refused(f'The library already has a SIP named {nm!r}.')
         out['sips'].append({'name': nm, 'ref': {'source': 'rng', 'name': 'index'}, 'function': 'SIP_Array',
-                            'arguments': {'type': 'array', 'value': [float(v) for v in vals]},
-                            'metadata': summary(list(vals)) if vals else {}})
+                            'arguments': {'type': 'array', 'value': fixed([float(v) for v in vals])},
+                            'metadata': {k: fixed_figure(v) for k, v in summary(list(vals)).items()} if vals else {}})
     return out
 
 

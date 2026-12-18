@@ -67,6 +67,34 @@ def now_text() -> str:
     return _clock().strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+_DAY = re.compile(r"^(\d{4})-(0[1-9]|1[0-2])(?:-(\d{2}))?$")
+_STAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+
+
+def past_date(given: Any, at: "Beside", what: str, *, stamp: bool = False) -> str | None:
+    """A date the person gives for something done earlier: `YYYY-MM-DD`, or `YYYY-MM` when only the month is known
+    (and, with `stamp`, the clock's own `YYYY-MM-DDTHH:MM:SSZ`). None when none is given (the caller stamps the
+    clock). Refuses a date that is not one, and a date after today."""
+    if given is None or not str(given).strip():
+        return None
+    text = str(given).strip()
+    m = _DAY.match(text)
+    try:
+        if m and m.group(3):
+            datetime.strptime(text, "%Y-%m-%d")
+        elif not m:
+            if not (stamp and _STAMP.match(text)):
+                raise ValueError(text)
+            datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        raise StpError(f"{what} is a date, written YYYY-MM-DD (or YYYY-MM when only the month is known); "
+                       f"{text!r} is not.") from None
+    n = min(len(text), len(at.now))
+    if text[:n] > at.now[:n]:
+        raise StpError(f"{what} is {text}, which is after today ({at.today}): a decision is dated when it was made.")
+    return text
+
+
 def sha(data: bytes | str) -> str:
     return hashlib.sha256(data.encode("utf-8") if isinstance(data, str) else data).hexdigest()
 
@@ -612,8 +640,11 @@ def set_passmark(st: Stp | None, at: Beside, *, id: str | None = None, name: str
 
 def library_text(st: Stp, at: Beside) -> str | None:
     """The library the file's estimates make, as `.SIPmath` text; None when there are no estimates. When the library
-    beside the file already holds these figures, its own text is returned (its date and provenance kept), so a
-    library is written again only when a figure in it changed. Raises `sipmath.Refused`."""
+    beside the file already holds these figures, its own text is returned as it is (its date, provenance and layout
+    kept), so a library is written again only when a figure in it changed. A figure that differs by no more than
+    `sipmath.SAME` (a last bit from another system's `exp` or `log`, or a twelfth digit rounded the other way there)
+    has not changed, so neither the library nor the run that pinned it goes out of date for that alone. Raises
+    `sipmath.Refused`."""
     if not st.items("estimate"):
         return None
     sips, links = stp.library_sips(st)
@@ -622,15 +653,14 @@ def library_text(st: Stp, at: Beside) -> str | None:
     lib = sipmath.write_library(at.slug, sips, provenance=f"{at.name}, made by enough", date=at.today,
                                 links=links, trials=trials)
     if at.library is not None:
+        kept = ""
         try:
             old = json.loads(at.library.decode("utf-8-sig"))
+            kept = at.library.decode("utf-8")
         except (ValueError, UnicodeDecodeError):
             old = None
-        if isinstance(old, dict):
-            probe = dict(lib, dateCreated=old.get("dateCreated"), provenance=old.get("provenance"))
-            same = json.dumps(probe, indent=1) + "\n"
-            if same == at.library.decode("utf-8-sig"):
-                return same
+        if isinstance(old, dict) and sipmath.same_library(old, lib):
+            return kept
     return json.dumps(lib, indent=1) + "\n"
 
 
@@ -659,9 +689,10 @@ def _passes(st: Stp, lib: dict, n: int) -> tuple[dict[str, list[float]], dict[st
 def worth_asking(st: Stp, lib: dict, n: int, results: list[dict]) -> dict:
     """For each passmark two or more options are scored on: which estimates are worth asking about next. Method
     `tenths 1`: the option with the highest chance leads; sort the trials by one estimate's draws and cut them into
-    tenths; in each tenth, the option that passes most often leads there. An estimate's share is the share of the
-    trials in tenths where another option leads: how often knowing it would change which option leads. The three
-    largest shares above nothing, largest first, to 2 decimals."""
+    tenths; in each tenth, the option that passes most often leads there, and where the leader ties with another it
+    still leads (a tie is not a change). An estimate's share is the share of the trials in tenths where another
+    option leads: how often knowing it would change which option leads. The three largest shares above nothing,
+    largest first, to 2 decimals."""
     draws, passes = _passes(st, lib, n)
     order = {o["id"]: i for i, o in enumerate(stp.options(st))}
     chances = {r["option"]: r.get("chances") or {} for r in results}
@@ -680,8 +711,10 @@ def worth_asking(st: Stp, lib: dict, n: int, results: list[dict]) -> dict:
             for t in range(10):
                 group = by_draw[t * n // 10:(t + 1) * n // 10]
                 if group:
-                    best = max(scored, key=lambda o: (sum(passes[o][pid][i] for i in group), -order[o]))
-                    moved += len(group) if best != lead else 0
+                    led = sum(passes[lead][pid][i] for i in group)
+                    # another option leads here only when it passes more often: a tie leaves the leader leading
+                    if any(sum(passes[o][pid][i] for i in group) > led for o in scored if o != lead):
+                        moved += len(group)
             share = round(moved / n, 2)
             if share > 0:
                 rows.append((-share, k, e["id"], share))
@@ -721,8 +754,8 @@ def run_stp(st: Stp | None, at: Beside, *, trials: Any = None) -> Change:
         text = library_text(st, at)
     except sipmath.Refused as r:
         raise StpError(str(r)) from None
-    lib = json.loads(text) if text else {"name": at.slug, "objectType": "sipModel", "libraryType": "SIPmath_3_0",
-                                         "U01": {"rng": []}, "sips": []}
+    lib = json.loads(text.removeprefix("\ufeff")) if text else {
+        "name": at.slug, "objectType": "sipModel", "libraryType": "SIPmath_3_0", "U01": {"rng": []}, "sips": []}
     started = time.perf_counter()
     try:
         results = stp.recompute(st, lib, n)
@@ -752,11 +785,13 @@ def run_stp(st: Stp | None, at: Beside, *, trials: Any = None) -> Change:
 
 def record_decision(st: Stp | None, at: Beside, *, chose: str, because: str, over: Any = None,
                     run: str | None = None, would_change: list | None = None, review: str | None = None,
-                    by: str | None = None, name: str | None = None) -> Change:
+                    by: str | None = None, name: str | None = None, on: str | None = None) -> Change:
     """The person's decision, in their words: the option chosen, over which, why (any figure in digits must be one
     its run shows), on which run (the latest unless named), what would change it, and when to look again. Not yet
-    settled: settling it is the person's own confirmation."""
+    settled: settling it is the person's own confirmation. `on`: the day (or month) it was made, when that was
+    earlier than today; never after today."""
     st = _need(st)
+    day = past_date(on, at, "The decision's date (on)")
     c = option(st, chose)["id"]
     others = [o["id"] for o in stp.options(st) if o["id"] != c]
     ov = [option(st, x)["id"] for x in refs(over)] if over else others
@@ -784,16 +819,18 @@ def record_decision(st: Stp | None, at: Beside, *, chose: str, because: str, ove
     if review:
         d["review"] = str(review).strip()
     d["by"] = (by or "").strip() or PERSON
-    d["on"] = at.today
+    d["on"] = day or at.today
     _insert(st, d)
     return Change(st, f"recorded {d['id']}: chose {c}", d)
 
 
 def settle_decision(st: Stp | None, at: Beside, *, id: str | None = None, by: str | None = None,
-                    proposal: str | None = None) -> Change:
+                    proposal: str | None = None, on: str | None = None) -> Change:
     """The person settles a decision: `settled: {by, at}`, and the header's solution becomes its choice (stage
-    solved). Without an id, the one decision not yet settled."""
+    solved). Without an id, the one decision not yet settled. `on`: when it was settled (`settled.at`), when that was
+    earlier than now: a day, a month, or the clock's own form; never after now, nor before the decision was made."""
     st = _need(st)
+    when = past_date(on, at, "The settling's date (at)", stamp=True)
     if id:
         d = _item(st, id, "decision", "S")
     else:
@@ -802,7 +839,10 @@ def settle_decision(st: Stp | None, at: Beside, *, id: str | None = None, by: st
             raise StpError("Name the decision to settle: " + (", ".join(x["id"] for x in open_) if open_
                                                               else "there is none waiting."))
         d = open_[0]
-    s: dict[str, Any] = {"by": (by or "").strip() or PERSON, "at": at.now}
+    made = str(d.get("on") or "")
+    if when and made and when[:len(made)] < made[:len(when)]:
+        raise StpError(f"The settling's date (at) is {when}, before {d['id']} was made ({made}).")
+    s: dict[str, Any] = {"by": (by or "").strip() or PERSON, "at": when or at.now}
     if proposal:
         s["proposal"] = proposal.strip()
     d["settled"] = s

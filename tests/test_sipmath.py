@@ -366,6 +366,80 @@ def test_summary():
     assert got == {'p10': 11.0, 'p50': 51.0, 'p90': 91.0, 'mean': 51.0}
 
 
+# ---------------------------------------------------------------------------------------------------- the same bytes everywhere
+
+class _Shifted:
+    """`math` and the normal distribution as another system's: every exp, log, cdf and inv_cdf off in its last bits."""
+
+    def __init__(self, f: float):
+        self.f = f
+        self.n = S._N
+
+    def __getattr__(self, name: str):
+        return getattr(math, name)
+
+    def exp(self, x: float) -> float:
+        return math.exp(x) * self.f
+
+    def log(self, x: float) -> float:
+        return math.log(x) * self.f
+
+    def cdf(self, x: float) -> float:
+        return min(self.n.cdf(x) * self.f, math.nextafter(1.0, 0.0))
+
+    def inv_cdf(self, p: float) -> float:
+        return self.n.inv_cdf(p) * self.f
+
+
+def _shifted_library(monkeypatch, f: float) -> str:
+    """`_small_library` with a link, fitted and drawn on a system whose transcendentals are off by f, plus an estimate
+    whose skew is nothing but a last-bit remainder (floor 0, figures 1, 10, 100: r = ln 10 / ln 100)."""
+    with monkeypatch.context() as m:
+        m.setattr(S, 'math', _Shifted(f))
+        m.setattr(S, '_N', _Shifted(f))
+        lib = _small_library([{'between': ['rent', 'footfall'], 'rho': 0.5}])
+        even = S.write_library('even', [{'name': 'even', 'a': S.fit_three(1, 10, 100, lower=0), 'lower': 0,
+                                         'entity': 9, 'var_id': 4}], 'the tests', '2026-12-17')
+    return json.dumps([lib, even], indent=1)
+
+
+def test_computed_figures_are_written_to_twelve_significant_digits():
+    lib = _small_library([{'between': ['rent', 'footfall'], 'rho': 0.5}])
+    for sip in lib['sips']:
+        figures = sip['arguments']['aCoefficients'] + [v for k, v in sip['metadata'].items() if k != 'unit']
+        assert all(v == float(f'{v:.{S.FIGURES}g}') for v in figures), figures
+    assert S.read_library(json.dumps(lib)).mismatches == []                    # the trials recompute from the file
+    assert S.fixed([5.5, 1e-17, -1e-17]) == [5.5, 0.0, 0.0]
+    assert repr(S.fixed([-1e-17, 2.0])[0]) == '0.0'                            # never -0.0
+    assert S.fixed_figure(13347.749410393006) == S.fixed_figure(13347.74941039303) == 13347.7494104
+
+
+def test_last_bits_from_another_system_give_the_same_bytes(monkeypatch):
+    here = _shifted_library(monkeypatch, 1.0)
+    for f in (1 + 1e-15, 1 - 1e-15, 1 + 4e-15, 1 - 4e-15):
+        assert _shifted_library(monkeypatch, f) == here, f
+
+
+def test_same_library_takes_last_bits_and_the_twelfth_digit_as_the_same():
+    lib = _small_library([{'between': ['rent', 'footfall'], 'rho': 0.5}])
+    other = copy.deepcopy(lib)
+    other['dateCreated'], other['provenance'] = '2027-01-01', 'elsewhere'
+    sip = other['sips'][0]
+    sip['metadata']['Trial1'] *= 1 + 1e-11                                     # a twelfth digit rounded the other way
+    sip['arguments']['aCoefficients'][0] *= 1 - 3e-15                          # an older library's last bits
+    sip['arguments']['aCoefficients'][2] *= 1 + 1e-12
+    assert S.same_library(lib, other) and S.same_library(other, lib)
+    beyond = copy.deepcopy(other)
+    beyond['sips'][0]['metadata']['mean'] *= 1 + 1e-9
+    assert not S.same_library(lib, beyond)
+    moved = copy.deepcopy(other)
+    moved['U01']['rng'][0]['arguments']['varId'] = 7
+    assert not S.same_library(lib, moved)
+    more = copy.deepcopy(other)
+    more['sips'][0]['metadata']['density'] = [1.0]
+    assert not S.same_library(lib, more)
+
+
 def test_check_reproduces_the_published_figures(capsys):
     assert S.main(['check']) == 0
     assert 'FAIL' not in capsys.readouterr().out

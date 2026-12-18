@@ -1281,6 +1281,24 @@ def _rank_corr(x: list[float], y: list[float]) -> float:
     return sxy / math.sqrt(sxx * syy) if sxx and syy else 0.0
 
 
+def reads_under(st: Stp, option: dict | None, symbol: str) -> set[str]:
+    """The symbols a quantity is computed from under an option, through every formula and set it reads, step by step
+    (itself not included). A quantity only linked with one of these is not among them."""
+    deps: dict[str, set[str]] = {}
+    for stmt in _statements(st, option):
+        for w in formula.writes(stmt):
+            deps.setdefault(w, set()).update(r for r in formula.reads(stmt) if r != w)
+    seen: set[str] = set()
+    todo = [symbol]
+    while todo:
+        for r in deps.get(todo.pop(), ()):
+            if r not in seen:
+                seen.add(r)
+                todo.append(r)
+    seen.discard(symbol)
+    return seen
+
+
 def _measures(st: Stp) -> list[dict]:
     """The quantities a run gives a range for: every outcome, and every passmark's measure, in file order."""
     wanted = {q["id"] for q in quantities(st) if q.get("outcome") is True}
@@ -1292,7 +1310,9 @@ def recompute(st: Stp, library: dict | str | bytes, trials: int | None = None) -
     """A run's results worked out again from the file and its library: one per option, each with its chances (a share
     of the trials, to 4 decimals), its ranges (p10, p50, p90 and mean, to 6 significant digits) and what moved each
     measure (the three strongest rank correlations, to 2 decimals, none below 0.1). Every option is run on the same
-    trials. Raises StpError or sipmath.Refused when the model cannot be run."""
+    trials. `moved-by` names only quantities the measure is computed from under that option (`reads_under`): a
+    quantity linked with one of them, but not read, moves with it and is not named. Raises StpError or
+    sipmath.Refused when the model cannot be run."""
     lib = sipmath.read_library(library).data if not isinstance(library, dict) else library
     lhead = st.header.get("library") if isinstance(st.header.get("library"), dict) else {}
     n = trials or lhead.get("trials") or TRIALS
@@ -1335,7 +1355,10 @@ def recompute(st: Stp, library: dict | str | bytes, trials: int | None = None) -
             moved: list = []
             if len(set(ys)) > 1:
                 pulls = []
-                for qid, _, col in inputs:
+                used = reads_under(st, o, q["symbol"]) | {q["symbol"]}   # an estimated measure moves with itself
+                for qid, sym, col in inputs:
+                    if sym not in used:
+                        continue             # not what this outcome is computed from here, if only linked with it
                     rc = _rank_corr(col, ys)
                     if abs(rc) >= 0.1:
                         pulls.append((-abs(rc), qid, rc))

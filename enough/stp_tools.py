@@ -37,8 +37,8 @@ NATIVE_PARAMS: dict[str, str] = {
     "link_quantities": "path id between strength moves says",
     "set_passmark": "path id name of test",
     "run_stp": "path trials",
-    "record_decision": "path chose over because run would_change review by name",
-    "settle_decision": "path id by confirmed",
+    "record_decision": "path chose over because run would_change review by name on",
+    "settle_decision": "path id by at confirmed",
     "remove_stp_item": "path id confirmed",
 }
 
@@ -72,10 +72,10 @@ position per issue. A long name may carry a short one for screens (short).
 worth asking next.
 <tool name="run_stp"><path>plans/bakery.stp.cosm</path></tool>
 - record_decision: the person's decision in their words; any figure in digits must be one the run shows. Never choose \
-for them.
+for them. Made earlier: on, YYYY-MM-DD or YYYY-MM.
 <tool name="record_decision"><path>plans/bakery.stp.cosm</path><chose>second-batch</chose>\
 <because>It pays for itself 66% of the time and can stop after a month.</because></tool>
-- settle_decision: only on the person's own yes; the option it chose becomes the solution.
+- settle_decision: only on the person's own yes; the option it chose becomes the solution (at, if earlier).
 <tool name="settle_decision"><path>plans/bakery.stp.cosm</path><confirmed>yes</confirmed></tool>
 - remove_stp_item: only on the person's own yes; ids and streams are never reused.
 <tool name="remove_stp_item"><path>plans/bakery.stp.cosm</path><id>E:link/oven-price-and-power</id>\
@@ -378,14 +378,15 @@ def run_record_decision(project_dir: Path, call: Any) -> Any:
         return _result("record_decision", call.path or "", False, "error: missing <chose>: the option the person chose.")
     kw = dict(chose=chose, because=_get(call, "because") or "", over=_get(call, "over") or None,
               run=_get(call, "run") or None, would_change=_would_change(_get(call, "would_change")),
-              review=_get(call, "review") or None, by=_get(call, "by"), name=_get(call, "name"))
+              review=_get(call, "review") or None, by=_get(call, "by"), name=_get(call, "name"),
+              on=_get(call, "on") or None)
     return _write("record_decision", project_dir, call, lambda st, at: stp_ops.record_decision(st, at, **kw))
 
 
 def run_settle_decision(project_dir: Path, call: Any) -> Any:
     if not _yes(_get(call, "confirmed")):
         return _result("settle_decision", call.path or "", False, ASK_YES.format(what="Settling a decision"))
-    kw = dict(id=_get(call, "id") or None, by=_get(call, "by"))
+    kw = dict(id=_get(call, "id") or None, by=_get(call, "by"), on=_get(call, "at") or None)
     return _write("settle_decision", project_dir, call, lambda st, at: stp_ops.settle_decision(st, at, **kw))
 
 

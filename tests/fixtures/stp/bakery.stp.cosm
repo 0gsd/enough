@@ -65,7 +65,7 @@ nodes:
   read:
     model: a6e631afd861e321cc37c734a938adf030179f88d8931cb3d75b39636473957d
     map: {path: bakery.girraph, sha256: 8d198e9b66a239511dfa35796991d792c7695ee9845e0c614374d32577183175}
-    library: {path: bakery.SIPmath, sha256: 28aba1404dbf2ef3dcb827b231f2b8af9f99c46a458b460d01bad5565d24ac30}
+    library: {path: bakery.SIPmath, sha256: 1490afb4b2b3cead283522bbf7fdd5bc02fe2fec5ce3eac3a0d560f70cbbe7ef}
     company: {}
     streams:
       E:estimate/demand: 1
@@ -104,11 +104,7 @@ nodes:
     moved-by:
       E:quantity/turned-away: [{quantity: E:quantity/demand, pull: 0.55}, {quantity: E:quantity/extra, pull: -0.22}]
       E:quantity/gain: [{quantity: E:quantity/demand, pull: 0.98}, {quantity: E:quantity/oven-price, pull: -0.11}]
-  worth-asking:
-    method: tenths 1
-    passmarks:
-      E:passmark/pays: [{estimate: E:estimate/demand, share: 0.1}]
-      E:passmark/few-away: [{estimate: E:estimate/demand, share: 0.3}]
+  worth-asking: {method: tenths 1, passmarks: {E:passmark/pays: [], E:passmark/few-away: []}}
 - id: S:decision/1
   type: decision
   name: Bake a second batch

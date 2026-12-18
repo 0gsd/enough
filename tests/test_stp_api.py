@@ -250,3 +250,14 @@ def test_the_girraph_panels_writes_send_the_change_signal(client: TestClient, pr
     r = client.post("/api/stp/map", json={"path": REL, "by": "the baker"})
     assert r.status_code == 200 and r.json()["said"] == "confirmed the map again"
     assert "map-moved" not in json.dumps(client.get("/api/stp", params={"path": REL}).json()["lint"])
+
+
+def test_a_decision_and_its_settling_made_earlier_through_the_routes(client: TestClient, project: Path):
+    r = client.post("/api/stp/decision", json={"path": REL, "chose": "bigger-oven", "because": "One bake is enough.",
+                                               "on": "2026-11"})
+    assert r.status_code == 200 and r.json()["item"]["on"] == "2026-11"
+    r = client.post("/api/stp/decision", json={"path": REL, "settle": True, "id": "S:decision/2", "at": "2026-12-01"})
+    assert r.status_code == 200 and r.json()["item"]["settled"]["at"] == "2026-12-01"
+    r = client.post("/api/stp/decision", json={"path": REL, "chose": "bigger-oven", "because": "One bake is enough.",
+                                               "on": "2027-01-01"})
+    assert r.status_code == 400 and "after today" in r.json()["detail"]

@@ -168,19 +168,20 @@ def build_router(ctx: AppContext) -> APIRouter:
     @router.post("/api/stp/decision")
     async def api_stp_decision(request: Request) -> dict[str, Any]:
         """Record the person's decision, or settle one (`settle: true`; the panel's button is their yes).
-        Record: {path, chose, because, over?, run?, would_change?: [{quantity, says}], review?, by?, name?}.
-        Settle: {path, settle: true, id?, by?}."""
+        Record: {path, chose, because, over?, run?, would_change?: [{quantity, says}], review?, by?, name?, on?}.
+        Settle: {path, settle: true, id?, by?, at?}. `on` and `at` date one made earlier (YYYY-MM-DD, or YYYY-MM);
+        absent, the clock's."""
         b = await _body(request)
         path = (b.get("path") or "").strip()
         if b.get("settle") is True:
-            kw = dict(id=b.get("id") or None, by=b.get("by"))
+            kw = dict(id=b.get("id") or None, by=b.get("by"), on=b.get("at") or None)
             return await _apply(path, "settle decision", lambda st, at: stp_ops.settle_decision(st, at, **kw))
         if not b.get("chose"):
             raise HTTPException(400, "missing chose: the option the person chose")
         over = b.get("over")
         kw = dict(chose=b["chose"], because=b.get("because") or "", over=over or None, run=b.get("run") or None,
                   would_change=b.get("would_change") or b.get("would-change") or [], review=b.get("review"),
-                  by=b.get("by"), name=b.get("name"))
+                  by=b.get("by"), name=b.get("name"), on=b.get("on") or None)
         return await _apply(path, "record decision", lambda st, at: stp_ops.record_decision(st, at, **kw))
 
     @router.delete("/api/stp/item")

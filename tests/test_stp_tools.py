@@ -7,6 +7,7 @@ fixture's day.
 """
 from __future__ import annotations
 
+import json
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
@@ -210,7 +211,9 @@ def test_the_bakery_from_a_confirmed_map_to_solved_through_the_tools_alone(tmp_p
     # Worth asking next: read from the trials, its method named in the record.
     wa = st.item("R:run/1")["worth-asking"]
     assert wa["method"] == stp_ops.WORTH_METHOD and set(wa["passmarks"]) == {"E:passmark/pays", "E:passmark/few-away"}
-    assert wa["passmarks"]["E:passmark/few-away"][0]["estimate"] == "E:estimate/demand"
+    # The bigger oven passes at least as often as any other option in every tenth of every estimate: nothing is
+    # worth asking (a tie in a tenth is not a change of leader).
+    assert wa == {"method": "tenths 1", "passmarks": {"E:passmark/pays": [], "E:passmark/few-away": []}}
     assert "the trials took" in results[-3].body
     # Every write sent the change signal, with the sha256 of the bytes it wrote.
     last = results[-1].side_effects[change_signal.EVENT]
@@ -366,6 +369,47 @@ def test_a_change_makes_the_run_out_of_date_and_a_new_run_is_current(tmp_path: P
     assert "R:run/2" not in [f.item for f in lint(p).warnings]
 
 
+def _made_elsewhere(p: Path, shift: float) -> bytes:
+    """The bakery's library as another system (or an older writer) left it: every computed figure off by `shift`,
+    relative, with the run pinning those bytes, as the run made there did."""
+    lib = json.loads((p / "plans/bakery.SIPmath").read_text())
+    for sip in lib["sips"]:
+        args = sip["arguments"]
+        args["aCoefficients"] = [c * (1 + shift) for c in args["aCoefficients"]]
+        sip["metadata"] = {k: v * (1 + shift) if isinstance(v, float) else v for k, v in sip["metadata"].items()}
+    data = (json.dumps(lib, indent=1) + "\n").encode()
+    (p / "plans/bakery.SIPmath").write_bytes(data)
+    cosm = p / REL
+    cosm.write_text(cosm.read_text().replace(stp_ops.sha((FIX / "bakery.SIPmath").read_bytes()), stp_ops.sha(data)))
+    return data
+
+
+def _nothing(st: stp.Stp | None, at: stp_ops.Beside) -> stp_ops.Change:
+    assert st is not None
+    return stp_ops.Change(st, "nothing")
+
+
+@pytest.mark.parametrize("shift", [3e-15, -3e-15, 5e-12, -1e-11])
+def test_a_library_from_another_system_is_kept_and_the_run_and_decision_stay_current(tmp_path: Path, shift: float):
+    p = make(tmp_path)
+    data = _made_elsewhere(p, shift)
+    assert not {"run-current", "decision-current"} & lint(p).checks()
+    res = stp_ops.apply(p / REL, _nothing)
+    assert not res.library_written and (p / "plans/bakery.SIPmath").read_bytes() == data
+    assert not {"run-current", "decision-current"} & lint(p).checks()
+    r = tool(p, "set_quantity", id="price", value="5")
+    assert r.ok and (p / "plans/bakery.SIPmath").read_bytes() == data      # a change elsewhere keeps it too
+
+
+def test_a_library_whose_figures_moved_beyond_the_last_digits_is_made_again(tmp_path: Path):
+    p = make(tmp_path)
+    data = _made_elsewhere(p, 1e-9)
+    stp_ops.apply(p / REL, _nothing)
+    assert (p / "plans/bakery.SIPmath").read_bytes() == (FIX / "bakery.SIPmath").read_bytes().replace(
+        b"made for enough's tests", b"made by enough") != data
+    assert {"run-current", "decision-current"} <= lint(p).checks()
+
+
 def test_a_run_needs_a_passmark_and_values_for_what_it_reads(tmp_path: Path):
     p = make(tmp_path, whole=False)
     carry(p, BAKERY[:3])
@@ -518,9 +562,12 @@ def test_checkpoint_b_worth_asking_per_estimate_the_map_in_the_option_tools_and_
     # 8
     p = make(tmp_path)
     assert stp_ops.WORTH_METHOD == "tenths 1"
-    assert tool(p, "set_quantity", id="price", value="5").ok and tool(p, "run_stp").ok
+    # an oven that adds fewer loaves than the baker hoped: now another option leads in some tenths
+    assert tool(p, "set_estimate", id="extra-oven", of="extra", under="bigger-oven", low="10", mid="40", high="90",
+                floor="0").ok and tool(p, "run_stp").ok
     wa = stp.load(p / REL).item("R:run/2")["worth-asking"]
     assert wa["method"] == "tenths 1"
+    assert wa["passmarks"]["E:passmark/few-away"] == [{"estimate": "E:estimate/extra-oven", "share": 0.2}]
     rows = [r for rs in wa["passmarks"].values() for r in rs]
     assert rows and all(set(r) == {"estimate", "share"} and r["estimate"].startswith("E:estimate/") for r in rows)
     # 9
@@ -532,3 +579,92 @@ def test_checkpoint_b_worth_asking_per_estimate_the_map_in_the_option_tools_and_
     assert tool(q, "add_option", confirmed="yes", name="As it is", summary="As now.", baseline="yes", takes="p1").ok
     st = stp.load(q / REL)
     assert st.header["map"]["confirmed"]["by"] == stp_ops.PERSON == "the person"
+
+
+# ---------------------------------------------------------------------------------------------------- the samples' faults
+
+def test_a_decision_and_its_settling_made_earlier_keep_their_dates(tmp_path: Path):
+    p = make(tmp_path)
+    r = tool(p, "record_decision", chose="bigger-oven", because="One bake is enough.", on="2026-12")
+    assert r.ok, r.body
+    r = tool(p, "settle_decision", id="S:decision/2", confirmed="yes", at="2026-12-10")
+    assert r.ok, r.body
+    st = stp.load(p / REL)
+    d = st.item("S:decision/2")
+    assert d["on"] == "2026-12" and d["settled"]["at"] == "2026-12-10"
+    assert st.header["solution"] == "O:option/second-batch"         # S:decision/1, settled later, still gives it
+    assert not lint(p).errors
+    r = tool(p, "record_decision", chose="bigger-oven", because="One bake is enough.", on="2026-12-05")
+    assert r.ok and stp.load(p / REL).item("S:decision/3")["on"] == "2026-12-05"
+    r = tool(p, "settle_decision", id="S:decision/3", confirmed="yes", at="2026-11-30")
+    assert not r.ok and "before S:decision/3 was made (2026-12-05)" in r.body
+    r = tool(p, "settle_decision", id="S:decision/3", confirmed="yes", at="2026-12-06T09:00:00Z")
+    assert r.ok and stp.load(p / REL).item("S:decision/3")["settled"]["at"] == "2026-12-06T09:00:00Z"
+
+
+@pytest.mark.parametrize("on, words", [
+    ("2026-12-18", "after today (2026-12-17)"),
+    ("2027-01", "after today"),
+    ("2017-13", "is a date, written YYYY-MM-DD"),
+    ("2017-02-30", "is a date, written YYYY-MM-DD"),
+    ("last spring", "is a date, written YYYY-MM-DD"),
+    ("2017-10-05T09:00:00Z", "is a date, written YYYY-MM-DD"),    # a decision's day is a day, not a moment
+])
+def test_a_decision_date_that_is_not_one_or_is_after_today_is_refused(tmp_path: Path, on: str, words: str):
+    p = make(tmp_path)
+    before = (p / REL).read_bytes()
+    r = tool(p, "record_decision", chose="bigger-oven", because="One bake is enough.", on=on)
+    assert not r.ok and words in r.body, r.body
+    assert (p / REL).read_bytes() == before
+
+
+def test_without_a_date_the_clock_dates_them(tmp_path: Path):
+    p = make(tmp_path)
+    assert tool(p, "record_decision", chose="bigger-oven", because="One bake is enough.").ok
+    assert tool(p, "settle_decision", id="S:decision/2", confirmed="yes").ok
+    d = stp.load(p / REL).item("S:decision/2")
+    assert d["on"] == "2026-12-17" and d["settled"]["at"] == "2026-12-17T18:30:00Z"
+
+
+def test_moved_by_names_only_what_the_outcome_is_computed_from(tmp_path: Path):
+    """A quantity estimated under no option, read by one option's sets alone and linked strongly with demand: it
+    moves with demand on every trial, but only the option that reads it is moved by it."""
+    p = make(tmp_path)
+    for name, params in [
+            ("set_quantity", dict(symbol="rent", name="Rent for the later shift's room", unit="USD")),
+            ("set_estimate", dict(of="rent", low="1000", mid="2000", high="3000", floor="0")),
+            ("update_option", dict(id="second-batch", sets="cost = wages + rent")),
+            ("link_quantities", dict(between="demand, rent", strength="strong")),
+            ("run_stp", {})]:
+        r = tool(p, name, **params)
+        assert r.ok, (name, r.body)
+    st = stp.load(p / REL)
+    assert "rent" in stp.reads_under(st, st.item("O:option/second-batch"), "gain")
+    assert "rent" not in stp.reads_under(st, st.item("O:option/bigger-oven"), "gain")
+    assert "demand" in stp.reads_under(st, st.item("O:option/bigger-oven"), "gain")
+    res = {r["option"]: r["moved-by"] for r in st.item("R:run/2")["results"]}
+    for oid in ("O:option/as-it-is", "O:option/bigger-oven"):
+        for measure, moved in res[oid].items():
+            assert "E:quantity/rent" not in [m["quantity"] for m in moved], (oid, measure)
+    assert "E:quantity/demand" in [m["quantity"] for m in res["O:option/bigger-oven"]["E:quantity/gain"]]
+
+
+def test_worth_asking_does_not_count_a_tie_as_a_change_of_leader(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Bigger-oven (the later option) passes every trial; second-batch passes every trial in the lower seven tenths
+    of each estimate and none above. Bigger-oven leads; in the seven tenths both pass every trial: a tie, which the
+    earlier option used to win, and is not a change of leader (the Census sample's 0.7)."""
+    st = stp.load(FIX / "bakery.stp.cosm")
+    n, pid = 100, "E:passmark/pays"
+    draws = {stp.sip_name(e["id"]): [float(i) for i in range(n)] for e in st.items("estimate")}
+    passes = {"O:option/as-it-is": {pid: [False] * n},
+              "O:option/second-batch": {pid: [i < 70 for i in range(n)]},
+              "O:option/bigger-oven": {pid: [True] * n}}
+    monkeypatch.setattr(stp_ops, "_passes", lambda st, lib, n: (draws, passes))
+    results = [{"option": "O:option/second-batch", "chances": {pid: 0.7}},
+               {"option": "O:option/bigger-oven", "chances": {pid: 1.0}}]
+    assert stp_ops.worth_asking(st, {}, n, results)["passmarks"][pid] == []
+    # where the other option does pass more often, that is still a change of leader
+    passes["O:option/bigger-oven"][pid] = [i >= 20 for i in range(n)]
+    results[1]["chances"][pid] = 0.8
+    got = stp_ops.worth_asking(st, {}, n, results)["passmarks"][pid]
+    assert got and all(row["share"] == 0.2 for row in got)
