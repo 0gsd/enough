@@ -984,6 +984,21 @@
       color: var(--accent-user);
     }
 
+    /* 0.9.4 (lane PN): Solution To Problem's line at the foot of the readvisors and the skills (lane PM's rows,
+       painted by stpPaintModeNotes): quiet, as the skills' second lines; green when the mode is on. */
+    ul.roles li.role-note,
+    ul.skills li.skill-note.mode-note {
+      padding: 2px 4px 4px 8px;
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--fg-faint);
+    }
+
+    ul.roles li.mode-note[data-stp-mode="on"],
+    ul.skills li.mode-note[data-stp-mode="on"] {
+      color: var(--accent-agent);
+    }
+
     ul.roles li.role-row.off .role-name {
       color: var(--fg-faint);
       text-decoration: line-through;
@@ -5649,6 +5664,159 @@
       padding: 0.3em 0.7em;
       text-align: left;
       vertical-align: top;
+    }
+
+    /* ---------- Solution To Problem in the girraph panel (0.9.4, lane PN) ----------
+       Layout B, "the ledger" (checkpoint B): the strip Map · Options · Chances in the toolbar; Options as a table
+       against the map; Chances in two columns, what goes in (passmarks, estimates, links, known figures) beside
+       what comes out (the run, the grid of options against passmarks, one option opened, worth asking next, the
+       decision and the solution), stacked with the outcome first when the panel is narrow. Plain HTML bars, no
+       chart library; the theme's own colours. */
+    #girraph-mode .gp-steps { display: inline-flex; gap: 2px; flex-shrink: 0; }
+    #girraph-mode .gp-steps[hidden], #girraph-mode .gp-stage[hidden] { display: none; }
+    #girraph-mode .stp-step {
+      background: none; border: 1px solid transparent; color: var(--fg-muted); padding: 3px 10px; border-radius: 4px;
+      cursor: pointer; font: inherit; font-size: 12px;
+    }
+    #girraph-mode .stp-step:hover { color: var(--fg); }
+    #girraph-mode .stp-step.on { color: var(--fg); background: var(--bg); border-color: var(--border); font-weight: 600; }
+    #girraph-mode .gp-stage {
+      font-size: 11px; color: var(--fg-muted); border: 1px dotted var(--fg-faint); border-radius: 9px; padding: 0 8px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    #girraph-mode.stp-off-map #gp-add-root, #girraph-mode.stp-off-map #gp-merirmaid { display: none !important; }
+    #girraph-mode .girraph-body.stp-wide { padding-left: 16px; padding-right: 16px; }
+    #girraph-mode .stp-wrap { container-type: inline-size; font-size: 13px; max-width: 1400px; margin: 0 auto; }
+    #girraph-mode .stp-wrap h3 {
+      font-size: 12px; color: var(--fg-muted); margin: 18px 0 6px; font-weight: 600; display: flex; gap: 8px;
+      align-items: center; flex-wrap: wrap;
+    }
+    #girraph-mode .stp-lbl { font-size: 11px; color: var(--fg-muted); font-weight: 600; }
+    #girraph-mode .stp-muted { color: var(--fg-muted); }
+    #girraph-mode .stp-wrap .small { font-size: 11px; }
+    #girraph-mode .stp-unit { color: var(--fg-faint); font-size: 11px; }
+    #girraph-mode .stp-id { font-size: 11px; color: var(--fg-faint); font-family: var(--font-mono); }
+    #girraph-mode .stp-wrap code { font-size: 11px; color: var(--fg-faint); }
+    #girraph-mode .stp-tag {
+      font-size: 11px; border: 1px solid var(--border); border-radius: 9px; padding: 0 7px; background: var(--bg-raise);
+      color: var(--fg-muted); white-space: nowrap;
+    }
+    #girraph-mode .stp-tag.assumed {
+      color: var(--warn, var(--accent-tool)); border-color: var(--warn, var(--accent-tool)); border-style: dashed;
+      background: none;
+    }
+    #girraph-mode .stp-tag.given { color: var(--accent-agent); border-color: var(--accent-agent); background: none; }
+    #girraph-mode .stp-tag.base { border-style: dotted; background: none; }
+    #girraph-mode .stp-tag.notrun { color: var(--warn, var(--accent-tool)); border-color: var(--warn, var(--accent-tool)); background: none; }
+    #girraph-mode .stp-note {
+      font-size: 12px; padding: 4px 8px; border-radius: 4px; margin: 6px 0; border-left: 2px solid var(--fg-faint);
+    }
+    #girraph-mode .stp-note.ok { color: var(--accent-agent); border-color: var(--accent-agent); }
+    #girraph-mode .stp-note.warn { color: var(--warn, var(--accent-tool)); border-color: var(--warn, var(--accent-tool)); }
+    #girraph-mode .stp-note.ro { color: var(--fg-muted); border-left-style: dotted; }
+    #girraph-mode .stp-btn {
+      background: var(--btn-bg, var(--bg-raise)); color: var(--fg); border: 1px solid var(--border); border-radius: 4px;
+      padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer;
+    }
+    #girraph-mode .stp-btn:hover { border-color: var(--fg-faint); }
+    #girraph-mode .stp-btn.small { padding: 0 6px; font-size: 11px; }
+    #girraph-mode .stp-btn.primary { border-color: var(--accent-user); }
+    #girraph-mode .stp-btn[disabled] { opacity: .45; cursor: default; }
+    #girraph-mode .stp-link {
+      background: none; border: none; color: var(--fg-muted); cursor: pointer; font: inherit; font-size: 11px; padding: 0 4px;
+    }
+    #girraph-mode .stp-link:hover { color: var(--fg); }
+    #girraph-mode .stp-arg { font-size: 12.5px; color: var(--fg-muted); padding: 1px 0; }
+    #girraph-mode .stp-sub { margin-top: 12px; }
+    #girraph-mode .stp-bar {
+      display: inline-block; width: 70px; height: 6px; background: var(--bg-alt, var(--bg-raise)); border: 1px solid var(--border);
+      border-radius: 2px; vertical-align: middle; overflow: hidden;
+    }
+    #girraph-mode .stp-bar > span { display: block; height: 100%; background: var(--accent-user); }
+    #girraph-mode .stp-pull { font-size: 11px; color: var(--fg-faint); }
+    #girraph-mode .stp-key { display: inline-block; min-width: 18px; font-weight: 700; color: var(--accent-user); }
+    #girraph-mode table.stp-opts, #girraph-mode table.stp-est, #girraph-mode table.stp-grid {
+      width: 100%; border-collapse: collapse; font-size: 12.5px;
+    }
+    #girraph-mode table.stp-opts { margin-top: 8px; }
+    #girraph-mode .stp-wrap th {
+      text-align: left; font-size: 11px; color: var(--fg-muted); font-weight: 600; border-bottom: 1px solid var(--border);
+      padding: 3px 6px;
+    }
+    #girraph-mode .stp-wrap td { border-bottom: 1px solid var(--border); padding: 4px 6px; vertical-align: top; }
+    #girraph-mode table.stp-opts td { padding: 6px; }
+    #girraph-mode table.stp-opts tr.is-new td { background: var(--bg-alt, var(--bg-raise)); }
+    #girraph-mode .stp-acts { text-align: right; white-space: nowrap; }
+    #girraph-mode table.stp-est .n { text-align: right; white-space: nowrap; }
+    #girraph-mode table.stp-est td.a { white-space: nowrap; text-align: right; }
+    #girraph-mode table.stp-est tr.assumed td.n { color: var(--warn, var(--accent-tool)); font-style: italic; }
+    #girraph-mode table.stp-grid td { white-space: nowrap; }
+    #girraph-mode table.stp-grid td:first-child { white-space: normal; min-width: 8em; }
+    #girraph-mode table.stp-grid tr { cursor: pointer; }
+    #girraph-mode table.stp-grid tbody tr:hover td { background: var(--bg-alt, var(--bg-raise)); }
+    #girraph-mode table.stp-grid tr.sel td { background: var(--bg-raise); }
+    #girraph-mode table.stp-grid tr.sel td:first-child { box-shadow: inset 2px 0 0 var(--accent-user); }
+    #girraph-mode .stp-cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; }
+    #girraph-mode .stp-in { container-type: inline-size; min-width: 0; }
+    #girraph-mode .stp-out { min-width: 0; border-left: 1px solid var(--border); padding-left: 16px; overflow-x: auto; }
+    #girraph-mode .stp-pm { font-size: 12.5px; padding: 2px 0; }
+    #girraph-mode .stp-pm-name { font-weight: 600; }
+    #girraph-mode .stp-runbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 14px 0 6px; }
+    #girraph-mode .stp-detail {
+      margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+      background: var(--bg-alt, var(--bg-raise));
+    }
+    #girraph-mode .stp-line { font-size: 12.5px; padding: 1px 0; }
+    #girraph-mode .stp-line.stp-worth-line { display: flex; gap: 2px; align-items: baseline; }
+    #girraph-mode ol.stp-worth { margin: 0; padding-left: 20px; font-size: 12.5px; }
+    #girraph-mode .stp-known div { font-size: 12.5px; padding: 1px 0; }
+    #girraph-mode .stp-decision {
+      border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; margin-top: 8px;
+      background: var(--bg-alt, var(--bg-raise));
+    }
+    #girraph-mode .stp-decision dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 6px 0; font-size: 12.5px; }
+    #girraph-mode .stp-decision dt { color: var(--fg-muted); font-size: 11px; font-weight: 600; padding-top: 2px; }
+    #girraph-mode .stp-decision dd { margin: 0; }
+    #girraph-mode .stp-solution { border: 1px solid var(--accent-agent); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; }
+    #girraph-mode .stp-sol-name { font-size: 1.1em; font-weight: 700; color: var(--accent-agent); }
+    #girraph-mode .stp-settle {
+      margin-top: 8px; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    }
+    #girraph-mode .stp-cta { margin-top: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    #girraph-mode .stp-form {
+      display: grid; gap: 8px; margin: 8px 0; border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px;
+      background: var(--bg-alt, var(--bg-raise));
+    }
+    #girraph-mode .stp-form label { display: grid; gap: 2px; font-size: 11px; color: var(--fg-muted); font-weight: 600; }
+    #girraph-mode .stp-form select, #girraph-mode .stp-form input, #girraph-mode .stp-form textarea {
+      background: var(--input-bg, var(--bg)); color: var(--fg); border: 1px solid var(--border); border-radius: 4px;
+      padding: 3px 6px; font: inherit; font-size: 12.5px; font-weight: 400; min-width: 0;
+    }
+    #girraph-mode .stp-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    #girraph-mode .stp-form-acts { display: flex; gap: 6px; }
+    @container (max-width: 760px) {
+      #girraph-mode .stp-cols { grid-template-columns: 1fr; }
+      #girraph-mode .stp-out {
+        border-left: none; padding-left: 0; order: -1; border-bottom: 1px solid var(--border); padding-bottom: 10px;
+      }
+    }
+    @container (max-width: 600px) {
+      #girraph-mode table.stp-opts thead { display: none; }
+      #girraph-mode table.stp-opts tr { display: grid; grid-template-columns: 1fr; border-bottom: 1px solid var(--border); padding: 4px 0; }
+      #girraph-mode table.stp-opts td { border: none; padding: 1px 4px; }
+      #girraph-mode .stp-acts { text-align: left; }
+    }
+    @container (max-width: 520px) {
+      #girraph-mode table.stp-est thead { display: none; }
+      #girraph-mode table.stp-est tr { display: grid; grid-template-columns: 1fr 1fr 1fr; border-bottom: 1px solid var(--border); padding: 4px 0; }
+      #girraph-mode table.stp-est td { border: none; padding: 1px 4px; }
+      #girraph-mode table.stp-est td.q, #girraph-mode table.stp-est td:nth-child(5), #girraph-mode table.stp-est td.a {
+        grid-column: 1 / -1; text-align: left;
+      }
+      #girraph-mode table.stp-est .n { text-align: left; }
+      #girraph-mode table.stp-est tr.empty td.n, #girraph-mode table.stp-est tr.stp-form-row td { grid-column: 1 / -1; }
+      #girraph-mode .stp-decision dl { grid-template-columns: 1fr; gap: 0; }
+      #girraph-mode .stp-decision dd { margin-bottom: 6px; }
     }
 
     /* ---------- Merirmaid mode ----------
@@ -19633,7 +19801,11 @@
         <div class="girraph-toolbar">
           <img class="svg-icon gp-mode-icon" data-icon="girraphmode" alt="" draggable="false">
           <button type="button" class="gp-merirmaid icon-btn-like" id="gp-merirmaid" hidden><img class="svg-icon" data-icon="merirmaidmode" alt="" draggable="false"></button>
+          <!-- 0.9.4 (lane PN): Solution To Problem's strip, Map · Options · Chances, and the problem's stage. Both
+               stay hidden unless the mode is on or the map has a problem file beside it (stpToolbarSync). -->
+          <nav class="gp-steps" id="gp-steps" aria-label="Solution To Problem" data-i18n-aria="stp.steps.aria" hidden></nav>
           <nav class="gp-crumbs" id="gp-crumbs" aria-label="girraph navigation" data-i18n-aria="gr.crumbs.aria"></nav>
+          <span class="gp-stage" id="gp-stage" hidden></span>
           <button type="button" class="gp-act" id="gp-refresh" title="re-read the file (pick up your readvisor's edits)" data-i18n-title="gr.refresh.title">↻</button>
           <button type="button" class="gp-act" id="gp-add-root" title="add a top-level node" data-i18n-title="gr.addRoot.title" data-i18n="gr.addRoot.label">+ root node</button>
         </div>
@@ -21687,6 +21859,8 @@
       if (window.agentFreeOnLanguage) window.agentFreeOnLanguage();
       if (window.docsOnLanguage) window.docsOnLanguage();
       if (window.paradigmPaintNotes) window.paradigmPaintNotes();
+      if (window.stpPaintModeNotes) window.stpPaintModeNotes();
+      if (window.stpPaint) window.stpPaint();
       if (!(opts && opts.skipSave)) saveUIConfig({ ui_language: lang });
     }
 
@@ -28115,6 +28289,10 @@
         enterGirraphMode(path);
       } else if (path.toLowerCase().endsWith('.merirmaid')) {
         enterMerirmaidMode(path);
+      } else if (path.toLowerCase().endsWith('.stp.cosm')) {
+        // 0.9.4: a Solution To Problem — its map in the girraph panel, at Chances (the cosm viewer if it
+        // cannot be read).
+        void stpOpenProblem(path);
       } else if (path.toLowerCase().endsWith('.cosm')) {
         // 0.4.3: a catalog, an EMF file with no text beside it, any other
         // .cosm — the cosm viewer (option-click → "open raw" for the text).
@@ -28418,6 +28596,35 @@
           return null;
       }
     }
+
+    // 0.9.4 (lane PN): the sidebar's Solution To Problem line (lane PM's `mode-note` rows, English inside, the state
+    // in `data-stp-mode`), said in the UI language; a change of the mode reads the girraph panel's strip again.
+    function stpModeNoteText(n) {
+      const rv = 'probability-manager';
+      const sk = 'girraph-merirmaid';
+      switch (n.dataset.stpMode) {
+        case 'on': return stpFill(t('stp.mode.on', 'Solution To Problem is on: {0} with {1}.'), rv, sk);
+        case 'want-skill': return stpFill(t('stp.mode.wantSkill', 'Turn on the {0} skill too for Solution To Problem.'), sk);
+        case 'want-readvisor': return stpFill(t('stp.mode.wantReadvisor', 'This project holds a Solution To Problem file: turn on {0} to work on it.'), rv);
+        case 'want-both': return stpFill(t('stp.mode.wantBoth', 'This project holds a Solution To Problem file: turn on {0} and the {1} skill to work on it.'), rv, sk);
+        default: return null;
+      }
+    }
+
+    function stpPaintModeNotes() {
+      document.querySelectorAll('li.mode-note[data-stp-mode]').forEach((n) => {
+        const text = stpModeNoteText(n);
+        if (text != null) n.textContent = text;
+      });
+    }
+    window.stpPaintModeNotes = stpPaintModeNotes;
+    document.body.addEventListener('htmx:afterSettle', (e) => {
+      if (!e.target || (e.target.id !== 'skills-list' && e.target.id !== 'roles-list')) return;
+      stpPaintModeNotes();
+      const n = e.target.querySelector('li.mode-note[data-stp-mode]');
+      const on = !!(n && n.dataset.stpMode === 'on');
+      if (GIRRAPH_STACK.length === 1 && on !== STP.on) void stpRefresh();
+    });
 
     function paradigmPaintNotes() {
       document.querySelectorAll('#paradigm-list li.paradigm-note[data-paradigm-note]').forEach((n) => {
@@ -31571,10 +31778,13 @@
     // the `merirmaid` field of every /api/girraph fetch in renderGirraphTop().
     let GP_MERIRMAID = null;
 
-    async function enterGirraphMode(path) {
+    async function enterGirraphMode(path, opts) {
       // Stacks on top of whatever is open (or raises the existing girraph
       // entry — modePush dedups by name after we reset GIRRAPH_STACK here).
       GIRRAPH_STACK = [{ kind: 'girraph', path }];
+      // 0.9.4: Solution To Problem's strip, when the mode is on or a problem file sits beside the map
+      // (`opts`: {stp, step}, from a .stp.cosm opened in the tree).
+      await stpAttach(path, opts);
       const ok = await renderGirraphTop();
       if (!ok) { GIRRAPH_STACK = []; return; }
       const root = document.getElementById('girraph-mode');
@@ -31595,6 +31805,8 @@
       modeRemove('girraph');
       GIRRAPH_STACK = [];
       GP_MERIRMAID = null;
+      Object.assign(STP, { active: false, data: null, map: null, form: '', error: '', pending: false, seq: STP.seq + 1 });
+      stpToolbarSync();
     }
 
     function gpTop() { return GIRRAPH_STACK[GIRRAPH_STACK.length - 1]; }
@@ -31638,6 +31850,11 @@
       if (!top) return false;
       renderGpCrumbs();
       const body = document.getElementById('girraph-body');
+      stpToolbarSync();
+      if (stpShown() && STP.step !== 'map') {
+        body.innerHTML = stpBodyHTML(stpIx(STP.data, STP.map), STP);
+        return true;
+      }
       document.getElementById('gp-add-root').style.display =
         top.kind === 'girraph' ? '' : 'none';
       document.getElementById('gp-merirmaid').hidden = top.kind !== 'girraph';
@@ -31686,6 +31903,11 @@
         h.className = 'gp-title';
         h.textContent = data.title;
         body.appendChild(h);
+      }
+      if (stpShown()) {
+        // the Map step of Solution To Problem: whether the map is confirmed, over the tree as it always was
+        // (the map itself stays editable as it always was: read only is the problem's, said on its own steps)
+        body.insertAdjacentHTML('beforeend', stpErrorHTML(STP) + stpConfirmHTML(stpIx(STP.data, STP.map), STP));
       }
       if (data.warnings && data.warnings.length) {
         const w = document.createElement('div');
@@ -32002,7 +32224,867 @@
       setTimeout(() => { row.style.background = ''; }, 900);
     }
 
-    document.getElementById('gp-refresh').addEventListener('click', () => renderGirraphTop());
+    // ---------- Solution To Problem in the girraph panel (0.9.4, lane PN) ----------
+    //
+    // The ledger (checkpoint B, layout B): a strip of three steps, Map · Options · Chances, over the girraph
+    // panel. Map is the girraph tree as it always was, with one line saying whether the map is confirmed. Options
+    // is a table of the problem's options against the map. Chances puts the passmarks, estimates, links and known
+    // figures beside a grid of options against passmarks, one option opened below the grid, what is worth asking
+    // next, the decision and the solution. The strip shows when Solution To Problem mode is on (and the panel can
+    // change the file) or when the map has a problem file beside it (read only, with the mode off); with neither,
+    // the panel is the girraph panel it always was and asks for nothing more than the mode's state.
+    // Everything is read from GET /api/stp and written through /api/stp/* (lane ST's routes: the same door the
+    // agent's tools use, so a panel edit and an agent edit interleave item by item). `file_changed` on
+    // /api/stream reads the file again when it changes under the panel. The page never chooses: a decision is the
+    // person's, and Settle asks first. Draws are pure functions of (route answers, STP) so they run under node.
+    const STP = { active: false, on: false, ro: true, path: '', mapPath: '', mapName: '', data: null, map: null, step: 'map', sel: '', form: '', error: '', busy: false, sha: '', pending: false, seq: 0 };
+
+    function stpEsc(x) {
+      return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function stpFill(s, ...args) {
+      return args.reduce((acc, v, i) => acc.split('{' + i + '}').join(String(v)), String(s));
+    }
+
+    // The map's node ids in a problem file are written `map#p1`.
+    function stpRef(x) { return String(x == null ? '' : x).replace(/^map#/, ''); }
+
+    function stpList(v) { return Array.isArray(v) ? v : (v == null || v === '' ? [] : [v]); }
+
+    function stpPathFor(mapPath) { return String(mapPath).replace(/\.girraph$/i, '') + '.stp.cosm'; }
+
+    // Who, on screen: an unnamed person is "you" (the file says "the person"); the readvisor is its display name.
+    function stpWho(by) {
+      if (!by || by === 'the person') return t('stp.you', 'you');
+      if (by === 'probability-manager') return t('stp.est.pm', 'Probability Manager');
+      return String(by);
+    }
+
+    function stpDay(x) { return String(x == null ? '' : x).slice(0, 10); }
+
+    // A figure as the panel shows it: a share as a percentage, a small count with its fraction, anything else to
+    // two places below a thousand and whole above; a minus sign for a loss.
+    function stpFig(x, unit) {
+      if (typeof x !== 'number' || !isFinite(x)) return x == null ? '…' : String(x);
+      if (unit === 'share') return Math.round(x * 100) + '%';
+      const a = Math.abs(x);
+      let s;
+      if (unit === 'count' && a < 10) s = String(Math.round(a * 100) / 100);
+      else if (unit === 'count' || a >= 1000) s = Math.round(a).toLocaleString('en-US');
+      else s = String(Math.round(a * 100) / 100);
+      return x < 0 && s !== '0' ? '−' + s : s;
+    }
+
+    function stpUnit(unit) {
+      return !unit || unit === 'share' || unit === 'count' ? '' : ' <span class="stp-unit">' + stpEsc(unit) + '</span>';
+    }
+
+    function stpPct(x) { return Math.round(x * 100) + '%'; }
+
+    function stpBar(x) {
+      const w = Math.max(0, Math.min(100, Math.round(x * 100)));
+      return '<span class="stp-bar" aria-hidden="true"><span style="width:' + w + '%"></span></span>';
+    }
+
+    // An option's short name: its own `short` when it has one, else its name cut at a word with an ellipsis
+    // (the full name rides in the title).
+    function stpShort(o) {
+      if (!o) return '';
+      if (o.short) return String(o.short);
+      const n = String(o.name || o.id || '');
+      if (n.length <= 30) return n;
+      const cut = n.slice(0, 29).replace(/\s+\S*$/, '');
+      return (cut || n.slice(0, 29)) + '…';
+    }
+
+    function stpOptName(o) {
+      if (!o) return '';
+      const s = stpShort(o);
+      return s === o.name ? stpEsc(s) : '<span title="' + stpEsc(o.name) + '">' + stpEsc(s) + '</span>';
+    }
+
+    // The passmarks' keys in the grid: P, Q, R …
+    function stpKey(i) { return String.fromCharCode(80 + (i % 11)) + (i >= 11 ? String(Math.floor(i / 11)) : ''); }
+
+    // The route answers, indexed: GET /api/stp (null when there is no file) and GET /api/girraph for the map.
+    function stpIx(data, map) {
+      const items = (data && Array.isArray(data.items)) ? data.items : [];
+      const by = {};
+      items.forEach((n) => { if (n && n.id) by[n.id] = n; });
+      const of = (type) => items.filter((n) => n && n.type === type);
+      const runs = of('run');
+      const decisions = of('decision');
+      const mapNodes = (map && Array.isArray(map.nodes)) ? map.nodes : [];
+      const nodes = {};
+      mapNodes.forEach((n) => { nodes[n.id] = n; });
+      const lint = (data && data.lint) || {};
+      return {
+        exists: !!data, header: (data && data.header) || {}, stage: (data && data.stage) || '', by,
+        options: of('option'), quantities: of('quantity'), estimates: of('estimate'), links: of('link'),
+        passmarks: of('passmark'), runs, run: runs.length ? runs[runs.length - 1] : null,
+        decision: decisions.length ? decisions[decisions.length - 1] : null,
+        mapNodes, nodes, errors: lint.errors || [], warnings: lint.warnings || [], stale: (data && data.stale) || {},
+      };
+    }
+
+    function stpQName(ix, qid) { const q = ix.by[qid]; return q ? String(q.name || q.symbol || qid) : String(qid); }
+
+    function stpUnder(ix, oid) {
+      return oid ? stpFill(t('stp.est.under', 'under {0}'), stpShort(ix.by[oid]) || oid) : '';
+    }
+
+    function stpEstName(ix, eid) {
+      const e = ix.by[eid];
+      if (!e) return String(eid);
+      return stpQName(ix, e.of) + (e.under ? ' (' + stpUnder(ix, e.under) + ')' : '');
+    }
+
+    // The ids of the options the latest run ran.
+    function stpRan(ix) {
+      return new Set(((ix.run && ix.run.results) || []).map((r) => r && r.option).filter(Boolean));
+    }
+
+    // What the lint says still has no value under an option ("Under O:option/x, nothing gives E:quantity/y …").
+    function stpMissingUnder(ix) {
+      const out = [];
+      ix.errors.forEach((f) => {
+        const m = f && f.check === 'one-source' ? /^Under (O:option\/\S+), nothing gives (\S+) a value/.exec(f.message || '') : null;
+        if (m) out.push({ under: m[1], of: m[2] });
+      });
+      return out;
+    }
+
+    // The estimates table's rows: every estimate the file holds, then each quantity that still wants one (no
+    // value, formula, cited figure or estimate), then what the lint says is missing under an option.
+    function stpEstRows(ix) {
+      const rows = ix.estimates.map((e) => ({ key: e.id, of: e.of, under: e.under || '', e }));
+      const has = new Set(rows.map((r) => r.of + '@' + r.under));
+      const estimated = new Set(ix.estimates.map((e) => e.of));
+      ix.quantities.forEach((q) => {
+        const sourced = ('value' in q) || ('formula' in q) || (q.from && typeof q.from === 'object')
+          || q.stance === 'derived' || q.outcome === true || estimated.has(q.id);
+        if (!sourced && !has.has(q.id + '@')) { rows.push({ key: q.id + '@', of: q.id, under: '', e: null }); has.add(q.id + '@'); }
+      });
+      stpMissingUnder(ix).forEach((m) => {
+        if (!has.has(m.of + '@' + m.under)) { rows.push({ key: m.of + '@' + m.under, of: m.of, under: m.under, e: null }); has.add(m.of + '@' + m.under); }
+      });
+      return rows;
+    }
+
+    function stpStepWord(s) {
+      return { map: t('stp.step.map', 'Map'), options: t('stp.step.options', 'Options'), chances: t('stp.step.chances', 'Chances') }[s] || s;
+    }
+
+    function stpStrength(s) {
+      if (typeof s !== 'string') return String(s);
+      return { weak: t('stp.link.weak', 'weak'), medium: t('stp.link.medium', 'medium'), strong: t('stp.link.strong', 'strong') }[s] || s;
+    }
+
+    function stpStepsHTML(step) {
+      return ['map', 'options', 'chances'].map((s) => '<button type="button" class="stp-step' + (step === s ? ' on' : '')
+        + '" data-stp-step="' + s + '"' + (step === s ? ' aria-current="page"' : '') + '>'
+        + stpEsc(stpStepWord(s)) + '</button>').join('');
+    }
+
+    function stpStageHTML(ix) {
+      if (!ix.stage) return '';
+      const words = { map: t('stp.stage.map', 'map'), options: t('stp.stage.options', 'options'),
+        estimates: t('stp.stage.estimates', 'estimates'), run: t('stp.stage.run', 'run'),
+        decision: t('stp.stage.decision', 'decision'), solved: t('stp.stage.solved', 'solved') };
+      return stpEsc(t('stp.stage.label', 'Stage')) + ': <b>' + stpEsc(words[ix.stage] || ix.stage) + '</b>';
+    }
+
+    function stpBtn(label, act, cls, extra) {
+      return '<button type="button" class="stp-btn' + (cls ? ' ' + cls : '') + '" data-stp-act="' + stpEsc(act) + '"'
+        + (extra || '') + '>' + stpEsc(label) + '</button>';
+    }
+
+    function stpLinkBtn(label, act) {
+      return '<button type="button" class="stp-link" data-stp-act="' + stpEsc(act) + '">' + stpEsc(label) + '</button>';
+    }
+
+    function stpFormEnd() {
+      return '<div class="stp-form-acts"><button type="submit" class="stp-btn primary">' + stpEsc(t('stp.save', 'Save'))
+        + '</button> ' + stpBtn(t('stp.cancel', 'Cancel'), 'cancel') + '</div>';
+    }
+
+    // The line over the map and the options: confirmed (by whom, when), moved since, or not yet.
+    function stpConfirmHTML(ix, ui) {
+      const c = (ix.header.map && ix.header.map.confirmed) || null;
+      const moved = ix.warnings.some((w) => w && w.check === 'map-moved');
+      const can = !ui.ro && !ui.busy;
+      if (c && moved) {
+        return '<div class="stp-note warn">⚠ ' + stpEsc(t('stp.map.moved', 'The map has changed since it was confirmed.'))
+          + (can ? ' ' + stpBtn(t('stp.map.confirmAgain', 'Confirm again'), 'confirm', 'small') : '') + '</div>';
+      }
+      if (c) {
+        return '<div class="stp-note ok">✓ ' + stpEsc(stpFill(t('stp.map.confirmed', 'Confirmed by {0} on {1}'),
+          stpWho(c.by), stpDay(c.at))) + '</div>';
+      }
+      return '<div class="stp-note">' + stpEsc(t('stp.map.notConfirmed', 'The map is not confirmed yet.'))
+        + (can ? ' ' + stpBtn(t('stp.map.confirm', 'Confirm the map'), 'confirm', 'small primary') : '') + '</div>';
+    }
+
+    function stpRoHTML(ui) {
+      const say = t('stp.ro.note', 'Read only: turn on probability-manager and the girraph-merirmaid skill to change it.');
+      return ui.ro ? '<div class="stp-note ro">' + stpEsc(say) + '</div>' : '';
+    }
+
+    function stpErrorHTML(ui) {
+      return ui.error ? '<div class="stp-note warn" role="alert">⚠ ' + stpEsc(ui.error) + '</div>' : '';
+    }
+
+    function stpNodeLabel(ix, id) { const n = ix.nodes[id]; return n ? String(n.label || '') : ''; }
+
+    function stpArgsOf(ix, id, type) {
+      return ix.mapNodes.filter((n) => n.parent === id && n.type === type);
+    }
+
+    function stpOptionFormHTML(ix, o, mode) {
+      const first = !o && !ix.options.length;
+      let h = '<form class="stp-form" data-stp-form="' + (mode === 'merge' ? 'merge' : 'option') + '"'
+        + (o ? ' data-id="' + stpEsc(o.id) + '"' : '') + '>';
+      if (mode === 'merge') {
+        const into = ix.options.filter((x) => x.id !== o.id && !x.baseline);
+        h += '<label>' + stpEsc(t('stp.opt.mergeInto', 'Merge into')) + '<select name="into">'
+          + into.map((x) => '<option value="' + stpEsc(x.id) + '">' + stpEsc(x.name) + '</option>').join('')
+          + '</select></label><div class="stp-muted small">'
+          + stpEsc(t('stp.opt.mergeNote', 'The option you merge into takes its positions too; this one is dropped.')) + '</div>';
+        return h + stpFormEnd() + '</form>';
+      }
+      const name = o ? o.name : (first ? t('stp.opt.baselineName', 'As it is') : '');
+      h += '<label>' + stpEsc(t('stp.opt.name', 'Name')) + '<input name="name" required value="' + stpEsc(name) + '"></label>'
+        + '<label>' + stpEsc(t('stp.opt.short', 'Short name')) + '<input name="short" value="' + stpEsc((o && o.short) || '')
+        + '" placeholder="' + stpEsc(t('stp.opt.shortPh', 'for the grid; optional')) + '"></label>';
+      if (!o) {
+        const positions = ix.mapNodes.filter((n) => n.type === 'position');
+        h += '<label>' + stpEsc(t('stp.opt.summary', 'What it does')) + '<textarea name="summary" rows="2" required></textarea></label>'
+          + '<label>' + stpEsc(t('stp.opt.takes', 'Takes')) + '<select name="takes"><option value="">—</option>'
+          + positions.map((n) => '<option value="' + stpEsc(n.id) + '">' + stpEsc(n.id + ' ' + (n.label || '')) + '</option>').join('')
+          + '</select></label>';
+        if (first) h += '<div class="stp-muted small">' + stpEsc(t('stp.opt.baselineNote', 'Every chance is compared with this. It cannot be dropped.')) + '</div>';
+      }
+      return h + stpFormEnd() + '</form>';
+    }
+
+    function stpOpenIssuesHTML(ix) {
+      const answered = ix.quantities.filter((q) => q.answers).map((q) => [stpRef(q.answers), q]);
+      const taken = new Set();
+      ix.options.forEach((o) => stpList(o.takes).forEach((x) => taken.add(stpRef(x))));
+      const unused = ix.mapNodes.filter((n) => n.type === 'position' && !taken.has(n.id));
+      let h = '<div class="stp-sub">';
+      if (answered.length) {
+        h += '<div class="stp-lbl">' + stpEsc(t('stp.opt.answered', 'Open issues answered by an estimate')) + '</div>'
+          + answered.map(([q, qq]) => '<div class="stp-arg"><span class="stp-id">' + stpEsc(q) + '</span> '
+            + stpEsc(stpNodeLabel(ix, q)) + ' → <i>' + stpEsc(qq.name || qq.id) + '</i></div>').join('');
+      }
+      h += '<div class="stp-lbl">' + stpEsc(t('stp.opt.unused', 'Positions no option takes')) + ': '
+        + (unused.length ? '</div>' + unused.map((n) => '<div class="stp-arg"><span class="stp-id">' + stpEsc(n.id) + '</span> '
+          + stpEsc(n.label || '') + '</div>').join('')
+          : '<span class="stp-muted">' + stpEsc(t('stp.opt.unusedNone', 'none')) + '</span></div>');
+      return h + '</div>';
+    }
+
+    function stpOptionsHTML(ix, ui) {
+      let h = stpConfirmHTML(ix, ui);
+      const confirmed = !!(ix.header.map && ix.header.map.confirmed);
+      const can = !ui.ro && confirmed && !ui.busy;
+      const addBtn = can && ui.form !== 'opt-add' ? ' ' + stpBtn(t('stp.opt.add', '+ option'), 'form:opt-add', 'small') : '';
+      if (!ix.options.length) {
+        h += '<p class="stp-muted">' + stpEsc(confirmed ? t('stp.opt.noneYet', 'No options yet.')
+          : t('stp.opt.none', 'No options yet. Confirm the map first.')) + addBtn + '</p>';
+        if (can && ui.form === 'opt-add') h += stpOptionFormHTML(ix, null);
+        return h;
+      }
+      const ran = stpRan(ix);
+      h += '<h3>' + stpEsc(t('stp.step.options', 'Options')) + addBtn + '</h3>';
+      h += '<table class="stp-opts"><thead><tr><th>' + stpEsc(t('stp.opt.option', 'Option')) + '</th><th>'
+        + stpEsc(t('stp.opt.takes', 'Takes')) + '</th><th>' + stpEsc(t('stp.opt.leaves', 'Leaves standing'))
+        + '</th><th></th></tr></thead><tbody>';
+      ix.options.forEach((o) => {
+        const fresh = !!ix.run && !ran.has(o.id);
+        const takes = stpList(o.takes).map(stpRef);
+        const leaves = stpList(o.leaves).map(stpRef);
+        h += '<tr data-stp-option="' + stpEsc(o.id) + '"' + (fresh ? ' class="is-new"' : '') + '><td><b>' + stpEsc(o.name) + '</b>'
+          + (o.short ? ' <span class="stp-muted small">(' + stpEsc(o.short) + ')</span>' : '')
+          + (fresh ? ' <span class="stp-tag notrun">' + stpEsc(t('stp.opt.new', 'new since the run')) + '</span>' : '')
+          + '<div class="stp-muted small">' + stpEsc(o.summary || '') + '</div></td><td>'
+          + takes.map((id) => '<div><span class="stp-id">' + stpEsc(id) + '</span> ' + stpEsc(stpNodeLabel(ix, id)) + '</div>'
+            + stpArgsOf(ix, id, 'support').map((a) => '<div class="stp-arg">➕ ' + stpEsc(a.label || '') + '</div>').join('')).join('')
+          + '</td><td>' + (leaves.length ? leaves.map((id) => '<div class="stp-arg">➖ ' + stpEsc(stpNodeLabel(ix, id) || id) + '</div>').join('')
+            : '<span class="stp-muted">—</span>') + '</td><td class="stp-acts">';
+        if (o.baseline) {
+          h += '<span class="stp-tag base" title="' + stpEsc(t('stp.opt.baselineNote', 'Every chance is compared with this. It cannot be dropped.'))
+            + '">' + stpEsc(t('stp.opt.baseline', 'baseline')) + '</span>';
+        } else if (can) {
+          h += stpLinkBtn(t('stp.opt.rename', 'rename'), 'form:opt-rename:' + o.id)
+            + (ix.options.some((x) => x.id !== o.id && !x.baseline) ? stpLinkBtn(t('stp.opt.merge', 'merge'), 'form:opt-merge:' + o.id) : '')
+            + stpLinkBtn(t('stp.opt.drop', 'drop'), 'drop:' + o.id);
+        }
+        h += '</td></tr>';
+        if (can && ui.form === 'opt-rename:' + o.id) h += '<tr class="stp-form-row"><td colspan="4">' + stpOptionFormHTML(ix, o, 'rename') + '</td></tr>';
+        if (can && ui.form === 'opt-merge:' + o.id) h += '<tr class="stp-form-row"><td colspan="4">' + stpOptionFormHTML(ix, o, 'merge') + '</td></tr>';
+      });
+      h += '</tbody></table>';
+      if (can && ui.form === 'opt-add') h += stpOptionFormHTML(ix, null);
+      return h + stpOpenIssuesHTML(ix);
+    }
+
+    function stpPassmarkFormHTML(ix, p) {
+      const outs = ix.quantities.filter((q) => q.outcome === true || q.stance === 'derived');
+      const list = outs.length ? outs : ix.quantities;
+      return '<form class="stp-form" data-stp-form="passmark"' + (p ? ' data-id="' + stpEsc(p.id) + '"' : '') + '>'
+        + '<label>' + stpEsc(t('stp.pm.name', 'Name')) + '<input name="name" required value="' + stpEsc((p && p.name) || '') + '"></label>'
+        + '<label>' + stpEsc(t('stp.pm.of', 'Of')) + '<select name="of">' + list.map((q) => '<option value="' + stpEsc(q.id) + '"'
+          + (p && p.of === q.id ? ' selected' : '') + '>' + stpEsc(q.name || q.id) + '</option>').join('') + '</select></label>'
+        + '<label>' + stpEsc(t('stp.pm.test', 'Test')) + '<input name="test" required value="' + stpEsc((p && p.test) || '')
+        + '" placeholder="gain >= 0"></label>' + stpFormEnd() + '</form>';
+    }
+
+    function stpEstimateFormHTML(ix, row) {
+      const e = row.e || {};
+      const q = ix.by[row.of] || {};
+      const num = (k, label) => '<label>' + stpEsc(label) + '<input name="' + k + '" inputmode="decimal" required value="'
+        + stpEsc(e[k] == null ? '' : e[k]) + '"></label>';
+      return '<form class="stp-form stp-form-est" data-stp-form="estimate" data-of="' + stpEsc(row.of) + '" data-under="'
+        + stpEsc(row.under) + '"' + (row.e ? ' data-id="' + stpEsc(row.e.id) + '"' : '') + '>'
+        + '<div class="stp-lbl">' + stpEsc(q.name || row.of) + (row.under ? ' · ' + stpEsc(stpUnder(ix, row.under)) : '')
+        + stpUnit(q.unit) + '</div><div class="stp-three">' + num('low', t('stp.est.low', 'low'))
+        + num('mid', t('stp.est.mid', 'middle')) + num('high', t('stp.est.high', 'high')) + '</div>'
+        + '<div class="stp-muted small">' + stpEsc(t('stp.run.rangeKey', 'low · middle · high (1 in 10 below, half, 1 in 10 above)'))
+        + '</div>' + stpFormEnd() + '</form>';
+    }
+
+    function stpEstTableHTML(ix, ui) {
+      const can = !ui.ro && !ui.busy;
+      const rows = stpEstRows(ix);
+      let h = '<table class="stp-est"><thead><tr><th>' + stpEsc(t('stp.est.quantity', 'Quantity')) + '</th><th class="n">'
+        + stpEsc(t('stp.est.low', 'low')) + '</th><th class="n">' + stpEsc(t('stp.est.mid', 'middle')) + '</th><th class="n">'
+        + stpEsc(t('stp.est.high', 'high')) + '</th><th>' + stpEsc(t('stp.est.by', 'by')) + '</th><th></th></tr></thead><tbody>';
+      rows.forEach((r) => {
+        const q = ix.by[r.of] || {};
+        const name = '<td class="q">' + stpEsc(q.name || r.of) + stpUnit(q.unit)
+          + (r.under ? '<div class="stp-muted small">' + stpEsc(stpUnder(ix, r.under)) + '</div>' : '') + '</td>';
+        if (can && ui.form === 'est:' + r.key) {
+          h += '<tr class="stp-form-row"><td colspan="6">' + stpEstimateFormHTML(ix, r) + '</td></tr>';
+          return;
+        }
+        if (!r.e) {
+          h += '<tr class="empty" data-stp-row="' + stpEsc(r.key) + '">' + name + '<td class="n" colspan="3"><span class="stp-muted">'
+            + stpEsc(t('stp.est.none', 'no estimate yet')) + '</span></td><td></td><td class="a">'
+            + (can ? stpBtn(t('stp.est.give', 'Give'), 'form:est:' + r.key, 'small') : '') + '</td></tr>';
+          return;
+        }
+        const e = r.e;
+        const assumed = e.stance === 'assumed';
+        const who = (e.given && e.given.by) || (assumed ? 'probability-manager' : '');
+        const mark = assumed
+          ? '<span class="stp-tag assumed">' + stpEsc(t('stp.est.assumed', 'assumed')) + '</span>'
+          : '<span class="stp-tag given">' + stpEsc(t('stp.est.given', 'given')) + '</span>';
+        h += '<tr class="' + (assumed ? 'assumed' : 'given') + '" data-stp-row="' + stpEsc(r.key) + '">' + name
+          + [e.low, e.mid, e.high].map((x) => '<td class="n">' + stpEsc(stpFig(x, q.unit)) + '</td>').join('')
+          + '<td>' + mark + ' <span class="stp-muted">' + stpEsc(stpWho(who)) + '</span></td><td class="a">'
+          + (can ? (assumed ? stpBtn(t('stp.est.accept', 'Accept'), 'accept:' + e.id, 'small') + ' ' : '')
+            + stpBtn(t('stp.est.change', 'Change'), 'form:est:' + r.key, 'small') : '') + '</td></tr>';
+      });
+      return h + '</tbody></table>';
+    }
+
+    function stpKnownHTML(ix) {
+      const known = ix.quantities.filter((q) => ('value' in q) || (q.from && typeof q.from === 'object'));
+      if (!known.length) return '';
+      return '<h3>' + stpEsc(t('stp.est.known', 'Known figures')) + '</h3><div class="stp-known">' + known.map((q) => {
+        const how = q.from && typeof q.from === 'object'
+          ? (q.from.ref ? t('stp.est.fromCompany', 'from the company') : t('stp.est.fromBooks', 'from the books'))
+          : t('stp.est.given', 'given');
+        const v = 'value' in q ? stpFig(q.value, q.unit) : ((q.read && q.read.value != null) ? stpFig(q.read.value, q.unit) : '');
+        return '<div><span>' + stpEsc(q.name || q.id) + '</span> <b>' + stpEsc(v) + '</b>' + stpUnit(q.unit)
+          + ' <span class="stp-muted small">' + stpEsc(how) + '</span></div>';
+      }).join('') + '</div>';
+    }
+
+    function stpLinkFormHTML(ix) {
+      const opts = ix.estimates.map((e) => '<option value="' + stpEsc(e.id) + '">' + stpEsc(stpEstName(ix, e.id)) + '</option>').join('');
+      const str = ['weak', 'medium', 'strong'].map((s) => '<option value="' + s + '"' + (s === 'medium' ? ' selected' : '') + '>'
+        + stpEsc(stpStrength(s)) + '</option>').join('');
+      return '<form class="stp-form" data-stp-form="link">'
+        + '<label>' + stpEsc(t('stp.link.between', 'Between')) + '<select name="a">' + opts + '</select><select name="b">' + opts + '</select></label>'
+        + '<label>' + stpEsc(t('stp.link.how', 'How')) + '<select name="moves"><option value="together">'
+        + stpEsc(t('stp.link.together', 'move together')) + '</option><option value="apart">' + stpEsc(t('stp.link.apart', 'move apart'))
+        + '</option></select><select name="strength">' + str + '</select></label>'
+        + '<label>' + stpEsc(t('stp.link.says', 'Why')) + '<input name="says"></label>' + stpFormEnd() + '</form>';
+    }
+
+    function stpLinksHTML(ix, ui) {
+      const can = !ui.ro && !ui.busy && ix.estimates.length > 1;
+      let h = '<h3>' + stpEsc(t('stp.link.head', 'Links')) + (can && ui.form !== 'link-add' ? ' ' + stpBtn(t('stp.link.add', '+ link'), 'form:link-add', 'small') : '') + '</h3>';
+      h += ix.links.map((l) => {
+        const pair = stpList(l.between).map((x) => stpEstName(ix, x));
+        const st = stpStrength(l.strength);
+        const mv = l.moves === 'apart' ? t('stp.link.apart', 'move apart') : t('stp.link.together', 'move together');
+        return '<div class="stp-arg">⟷ ' + stpEsc(pair.join(' · ')) + ' — <b>' + stpEsc(mv + ', ' + st) + '</b>'
+          + (l.says ? '<div class="stp-muted small">' + stpEsc(l.says) + '</div>' : '') + '</div>';
+      }).join('');
+      if (can && ui.form === 'link-add') h += stpLinkFormHTML(ix);
+      return h;
+    }
+
+    function stpRunBarHTML(ix, ui, missing) {
+      const can = !ui.ro && !ui.busy;
+      const ready = missing === 0 && ix.passmarks.length > 0 && ix.options.length > 0;
+      const dis = !can || !ready ? ' disabled' : '';
+      let why = '';
+      if (!ix.passmarks.length) why = t('stp.run.needPassmark', 'Cannot run yet: say what passing means with a passmark.');
+      else if (missing) why = stpFill(t('stp.run.cannot', 'Cannot run yet: {0} quantities have no estimate.'), missing);
+      if (!ix.run) {
+        if (ui.ro) return why ? '<span class="stp-muted small">' + stpEsc(why) + '</span>' : '';
+        return stpBtn(t('stp.run.run', 'Run'), 'run', 'primary', dis) + (why ? ' <span class="stp-muted small">' + stpEsc(why) + '</span>' : '');
+      }
+      const r = ix.run;
+      const streams = Object.keys((r.read && r.read.streams) || {}).length;
+      const meta = stpFill(t('stp.run.meta', '{0} trials, the same for every option · {1}'),
+        Number(r.trials || 0).toLocaleString('en-US'), stpDay(r.at))
+        + ' · ' + stpFill(t('stp.run.assumedCount', '{0} of {1} estimates assumed'), stpList(r.assumed).length, streams);
+      return (ui.ro ? '' : stpBtn(t('stp.run.again', 'Run again'), 'run', 'primary', dis) + ' ') + '<span class="stp-muted small">' + stpEsc(meta)
+        + (why ? ' · ' + stpEsc(why) : '') + '</span>';
+    }
+
+    function stpStaleHTML(ix) {
+      if (!ix.run) return '';
+      const ran = stpRan(ix);
+      if (ix.options.some((o) => !ran.has(o.id))) {
+        return '<div class="stp-note warn">⚠ ' + stpEsc(t('stp.run.stale', 'This run is out of date: an option was added since. Run it again.')) + '</div>';
+      }
+      if ((ix.stale[ix.run.id] || []).length) {
+        return '<div class="stp-note warn">⚠ ' + stpEsc(t('stp.run.staleOther', 'This run is out of date: something it rests on has changed since. Run it again.')) + '</div>';
+      }
+      return '';
+    }
+
+    function stpResultOf(ix, oid) {
+      return ((ix.run && ix.run.results) || []).find((r) => r && r.option === oid) || null;
+    }
+
+    function stpGridHTML(ix, sel) {
+      let h = '<table class="stp-grid"><thead><tr><th></th>' + ix.passmarks.map((p, i) => '<th title="' + stpEsc(p.name || p.id) + '">'
+        + stpKey(i) + ' <span class="stp-muted small">' + stpEsc(t('stp.run.chance', 'chance')) + '</span></th>').join('') + '</tr></thead><tbody>';
+      ix.options.forEach((o) => {
+        const r = stpResultOf(ix, o.id);
+        h += '<tr class="' + (o.id === sel ? 'sel' : '') + '" data-stp-act="sel:' + stpEsc(o.id) + '"'
+          + (o.id === sel ? ' aria-selected="true"' : '') + '><td>' + stpOptName(o) + '</td>';
+        ix.passmarks.forEach((p) => {
+          const c = r && r.chances ? r.chances[p.id] : undefined;
+          if (!ix.run) h += '<td class="stp-muted small">—</td>';
+          else if (!r) h += '<td><span class="stp-tag notrun">' + stpEsc(t('stp.run.notYet', 'Not run yet')) + '</span></td>';
+          else if (typeof c !== 'number') h += '<td class="stp-muted small" title="' + stpEsc(t('stp.run.notScored', 'not scored: changing nothing fixes it')) + '">—</td>';
+          else h += '<td><b>' + stpPct(c) + '</b> ' + stpBar(c) + '</td>';
+        });
+        h += '</tr>';
+      });
+      return h + '</tbody></table>';
+    }
+
+    function stpMovedHTML(ix, list) {
+      return stpList(list).map((m) => {
+        const pull = Number(m.pull) || 0;
+        return stpEsc(stpQName(ix, m.quantity)) + ' <span class="stp-pull" title="' + stpEsc(pull < 0
+          ? t('stp.run.against', 'against') : t('stp.run.together', 'together')) + '">' + (pull < 0 ? '−' : '+')
+          + Math.abs(pull).toFixed(2) + '</span>';
+      }).join('; ');
+    }
+
+    function stpDetailHTML(ix, sel) {
+      const o = ix.by[sel];
+      if (!o || !ix.run) return '';
+      const r = stpResultOf(ix, sel);
+      let h = '<div class="stp-detail"><div class="stp-lbl">' + stpEsc(o.name) + '</div>';
+      if (!r) {
+        const want = stpMissingUnder(ix).filter((m) => m.under === sel).map((m) => stpQName(ix, m.of));
+        h += '<span class="stp-tag notrun">' + stpEsc(t('stp.run.notYet', 'Not run yet')) + '</span>'
+          + want.map((q) => ' <div class="stp-muted small">'
+            + stpEsc(stpFill(t('stp.run.notRunOpt', 'Nothing gives "{0}" a value under this option yet: give it an estimate.'), q))
+            + '</div>').join('');
+        return h + '</div>';
+      }
+      ix.passmarks.forEach((p, i) => {
+        const q = ix.by[p.of] || {};
+        const rg = (r.ranges || {})[p.of];
+        const moved = (r['moved-by'] || {})[p.of] || [];
+        if (rg) {
+          h += '<div class="stp-line"><span class="stp-key">' + stpKey(i) + '</span> ' + stpEsc(t('stp.run.range', 'range')) + ': '
+            + [rg.p10, rg.p50, rg.p90].map((x) => stpEsc(stpFig(x, q.unit))).join(' · ') + stpUnit(q.unit) + '</div>';
+        }
+        if (moved.length) {
+          h += '<div class="stp-line small"><span class="stp-muted">' + stpEsc(t('stp.run.moves', 'moves it most')) + ':</span> '
+            + stpMovedHTML(ix, moved) + '</div>';
+        }
+      });
+      return h + '<div class="stp-muted small">' + stpEsc(t('stp.run.rangeKey', 'low · middle · high (1 in 10 below, half, 1 in 10 above)')) + '</div></div>';
+    }
+
+    function stpWorthHTML(ix) {
+      const w = ix.run && ix.run['worth-asking'] && ix.run['worth-asking'].passmarks;
+      if (!w) return '';
+      const lists = ix.passmarks.map((p, i) => [i, stpList(w[p.id])]).filter(([, l]) => l.length);
+      if (!lists.length) return '';
+      return '<h3>' + stpEsc(t('stp.run.worth', 'worth asking next')) + '</h3><div class="stp-muted small">'
+        + stpEsc(t('stp.run.worthHow', 'how often knowing it would change which option leads')) + '</div>'
+        + lists.map(([i, l]) => '<div class="stp-line stp-worth-line"><span class="stp-key">' + stpKey(i) + '</span><ol class="stp-worth">'
+          + l.map((x) => '<li>' + stpEsc(stpEstName(ix, x.estimate)) + ' <span class="stp-muted">' + stpPct(Number(x.share) || 0)
+            + '</span></li>').join('') + '</ol></div>').join('');
+    }
+
+    function stpDecisionFormHTML(ix, sel) {
+      const pick = ix.by[sel] ? sel : '';
+      return '<form class="stp-form" data-stp-form="decision">'
+        + '<label>' + stpEsc(t('stp.dec.chose', 'Chose')) + '<select name="chose">' + ix.options.map((o) => '<option value="'
+          + stpEsc(o.id) + '"' + (o.id === pick ? ' selected' : '') + '>' + stpEsc(o.name) + '</option>').join('') + '</select></label>'
+        + '<label>' + stpEsc(t('stp.dec.because', 'Because')) + '<textarea name="because" rows="3" required placeholder="'
+          + stpEsc(t('stp.dec.becausePh', 'why, in your words')) + '"></textarea></label>'
+        + '<label>' + stpEsc(t('stp.dec.wouldChange', 'What would change it')) + '<select name="wq"><option value="">—</option>'
+          + ix.quantities.filter((q) => ix.estimates.some((e) => e.of === q.id)).map((q) => '<option value="' + stpEsc(q.id) + '">'
+            + stpEsc(q.name || q.id) + '</option>').join('') + '</select><input name="ws"></label>'
+        + '<label>' + stpEsc(t('stp.dec.review', 'Look again')) + '<input name="review" placeholder="2027-07"></label>'
+        + '<div class="stp-muted small">' + stpEsc(stpFill(t('stp.dec.on', 'Rests on the run of {0}'), stpDay(ix.run && ix.run.at))) + '</div>'
+        + '<div class="stp-form-acts"><button type="submit" class="stp-btn primary">' + stpEsc(t('stp.dec.save', 'Save the decision'))
+        + '</button> ' + stpBtn(t('stp.cancel', 'Cancel'), 'cancel') + '</div></form>';
+    }
+
+    function stpDecisionHTML(ix, ui, sel) {
+      const can = !ui.ro && !ui.busy;
+      const d = ix.decision;
+      let h = '<h3>' + stpEsc(t('stp.dec.head', 'Decision')) + ' · ' + stpEsc(t('stp.sol.head', 'Solution')) + '</h3>';
+      if (!d) {
+        h += '<div class="stp-muted small">' + stpEsc(t('stp.sol.empty', 'No solution yet: a problem has one when its decision is settled.')) + '</div>';
+        if (!ix.run) return h;
+        if (can && ui.form === 'dec') return h + stpDecisionFormHTML(ix, sel);
+        return h + '<div class="stp-cta">' + (can ? stpBtn(t('stp.dec.record', 'Record a decision'), 'form:dec') + ' ' : '')
+          + '<span class="stp-muted small">' + stpEsc(t('stp.dec.yours', 'The decision is yours. The panel never chooses.')) + '</span></div>';
+      }
+      const chose = ix.by[d.chose] || { name: d.chose };
+      const settled = d.settled && typeof d.settled === 'object' ? d.settled : null;
+      const run = ix.by[d.run];
+      h += '<div class="stp-decision' + (settled ? ' settled' : '') + '">';
+      if (settled) {
+        const sol = ix.by[ix.header.solution] || chose;
+        h += '<div class="stp-solution"><div class="stp-lbl">' + stpEsc(t('stp.sol.head', 'Solution')) + '</div><div class="stp-sol-name">'
+          + stpEsc(sol.name) + '</div><div class="stp-muted small">' + stpEsc(stpFill(t('stp.dec.settled', 'Settled by {0} on {1}'),
+            stpWho(settled.by), stpDay(settled.at))) + '</div></div>';
+      }
+      h += '<div class="stp-lbl">' + stpEsc(t('stp.dec.head', 'Decision')) + '</div><dl>'
+        + '<dt>' + stpEsc(t('stp.dec.chose', 'Chose')) + '</dt><dd><b>' + stpEsc(chose.name) + '</b></dd>'
+        + '<dt>' + stpEsc(t('stp.dec.over', 'Over')) + '</dt><dd>' + stpList(d.over).map((x) => stpOptName(ix.by[x] || { name: x })).join(', ') + '</dd>'
+        + '<dt>' + stpEsc(t('stp.dec.because', 'Because')) + '</dt><dd>' + stpEsc(d.because || '') + '</dd>';
+      const wc = stpList(d['would-change']);
+      if (wc.length) {
+        h += '<dt>' + stpEsc(t('stp.dec.wouldChange', 'What would change it')) + '</dt><dd>' + wc.map((w) => '<div>'
+          + (w.quantity ? '<i>' + stpEsc(stpQName(ix, w.quantity)) + '</i>: ' : '') + stpEsc(w.says || '') + '</div>').join('') + '</dd>';
+      }
+      if (d.review) h += '<dt>' + stpEsc(t('stp.dec.review', 'Look again')) + '</dt><dd>' + stpEsc(d.review) + '</dd>';
+      h += '</dl><div class="stp-muted small">' + stpEsc(stpFill(t('stp.dec.by', 'Decided by {0} on {1}'), stpWho(d.by), stpDay(d.on)))
+        + (run ? ' · ' + stpEsc(stpFill(t('stp.dec.on', 'Rests on the run of {0}'), stpDay(run.at))) : '') + '</div>';
+      if (!settled) {
+        h += '<div class="stp-settle"><span class="stp-muted small">' + stpEsc(t('stp.dec.notSettled', 'Not settled. When you settle it, its option becomes the solution.'))
+          + '</span>' + (can ? ' ' + stpBtn(t('stp.dec.settle', 'Settle'), 'settle', 'primary') : '') + '</div>';
+      }
+      return h + '</div>';
+    }
+
+    function stpChancesHTML(ix, ui) {
+      const can = !ui.ro && !ui.busy;
+      const rows = stpEstRows(ix);
+      const missing = rows.filter((r) => !r.e).length;
+      const given = rows.length - missing;
+      let left = '<h3>' + stpEsc(t('stp.pm.head', 'Passmarks'))
+        + (can && ui.form !== 'pm-add' ? ' ' + stpBtn(t('stp.pm.add', '+ passmark'), 'form:pm-add', 'small') : '') + '</h3>';
+      ix.passmarks.forEach((p, i) => {
+        if (can && ui.form === 'pm-edit:' + p.id) { left += stpPassmarkFormHTML(ix, p); return; }
+        left += '<div class="stp-pm"><span class="stp-key">' + stpKey(i) + '</span><span class="stp-pm-name">' + stpEsc(p.name || p.id)
+          + '</span> <code>' + stpEsc(p.test || '') + '</code>' + (can ? ' ' + stpLinkBtn(t('stp.pm.edit', 'edit'), 'form:pm-edit:' + p.id) : '') + '</div>';
+      });
+      if (can && ui.form === 'pm-add') left += stpPassmarkFormHTML(ix, null);
+      left += '<h3>' + stpEsc(t('stp.est.head', 'Estimates')) + ' <span class="stp-muted small">'
+        + stpEsc(stpFill(t('stp.est.count', '{0} of {1} given or assumed'), given, rows.length)) + '</span></h3>'
+        + stpEstTableHTML(ix, ui) + stpLinksHTML(ix, ui) + stpKnownHTML(ix);
+      const ids = ix.options.map((o) => o.id);
+      const sel = ids.includes(ui.sel) ? ui.sel
+        : (ix.decision && ids.includes(ix.decision.chose) ? ix.decision.chose : (ix.options.find((o) => !o.baseline) || ix.options[0] || {}).id || '');
+      let right = '<div class="stp-runbar">' + stpRunBarHTML(ix, ui, missing) + '</div>' + stpStaleHTML(ix);
+      if (ix.options.length && ix.passmarks.length) right += stpGridHTML(ix, sel);
+      right += stpDetailHTML(ix, sel) + stpWorthHTML(ix) + stpDecisionHTML(ix, ui, sel);
+      return '<div class="stp-cols"><div class="stp-in">' + left + '</div><div class="stp-out">' + right + '</div></div>';
+    }
+
+    // The body of the Options and Chances steps (Map is the girraph tree, drawn by renderGirraphTop).
+    function stpBodyHTML(ix, ui) {
+      let h = '<div class="stp-wrap stp-' + ui.step + '">' + stpRoHTML(ui) + stpErrorHTML(ui);
+      if (ix.header.name) h += '<div class="gp-title">' + stpEsc(ix.header.name) + '</div>';
+      if (ui.step === 'options') h += stpOptionsHTML(ix, ui);
+      else h += ix.exists ? stpChancesHTML(ix, ui) : stpConfirmHTML(ix, ui);
+      return h + '</div>';
+    }
+
+    // Shown: the strip is on and the panel is at the top girraph (a nested girraph or a doc detour is the map's).
+    function stpShown() {
+      return STP.active && GIRRAPH_STACK.length === 1 && GIRRAPH_STACK[0].kind === 'girraph';
+    }
+
+    async function stpAttach(mapPath, opts) {
+      const o = opts || {};
+      const seq = ++STP.seq;
+      let mode = null;
+      try {
+        const r = await fetch('/api/stp-mode');
+        if (r.ok) mode = await r.json();
+      } catch (_e) { mode = null; }
+      if (seq !== STP.seq) return;
+      const path = o.stp || stpPathFor(mapPath);
+      if (path !== STP.path) Object.assign(STP, { sel: '', form: '', error: '', step: 'map' });
+      Object.assign(STP, { path, mapPath, mapName: String(mapPath).split('/').pop(), on: !!(mode && mode.on), pending: false });
+      if (o.step) STP.step = o.step;
+      // Ask for the file only when one may be there: a missing file would 404 in the console for every map opened.
+      let there = !!o.stp;
+      if (!there && mode && mode.files) {
+        try {
+          const r = await fetch('/api/girraph/ref-candidates?name=' + encodeURIComponent(path.split('/').pop()));
+          there = r.ok && ((await r.json()).candidates || []).includes(path);
+        } catch (_e) { there = false; }
+      }
+      await stpLoad(there);
+      if (seq !== STP.seq) return;
+      STP.ro = !STP.on;
+      STP.active = STP.on || !!STP.data;
+      if (!STP.active) STP.step = 'map';
+    }
+
+    async function stpLoad(there) {
+      let data = null;
+      let map = null;
+      if (there) {
+        try {
+          const r = await fetch('/api/stp?path=' + encodeURIComponent(STP.path));
+          if (r.ok) data = await r.json();
+        } catch (_e) { data = null; }
+      }
+      if (there || STP.on) {
+        try {
+          const r = await fetch('/api/girraph?path=' + encodeURIComponent(STP.mapPath));
+          if (r.ok) map = await r.json();
+        } catch (_e) { map = null; }
+      }
+      STP.data = data;
+      STP.map = map;
+      STP.sha = data ? data.sha256 || '' : '';
+    }
+
+    function stpToolbarSync() {
+      const shown = stpShown();
+      const nav = document.getElementById('gp-steps');
+      const chip = document.getElementById('gp-stage');
+      nav.hidden = !shown;
+      if (shown) nav.innerHTML = stpStepsHTML(STP.step);
+      const stage = shown ? stpStageHTML(stpIx(STP.data, STP.map)) : '';
+      chip.hidden = !stage;
+      chip.innerHTML = stage;
+      document.getElementById('girraph-mode').classList.toggle('stp-off-map', shown && STP.step !== 'map');
+      document.getElementById('girraph-body').classList.toggle('stp-wide', shown && STP.step !== 'map');
+    }
+
+    // Draw the Options or Chances step from what was last read (no fetch).
+    function stpPaint() {
+      if (!stpShown()) return;
+      stpToolbarSync();
+      if (STP.step === 'map') { void renderGirraphTop(); return; }
+      const body = document.getElementById('girraph-body');
+      body.innerHTML = stpBodyHTML(stpIx(STP.data, STP.map), STP);
+    }
+
+    window.stpPaint = stpPaint;
+
+    async function stpRefresh() {
+      if (!GIRRAPH_STACK.length) return;
+      await stpAttach(GIRRAPH_STACK[0].path, { stp: STP.data ? STP.path : '' });
+      await renderGirraphTop();
+    }
+
+    // A form is open, or a field in the panel has the caret: a change under the panel waits until it closes.
+    function stpEditing() {
+      const a = document.activeElement;
+      return !!STP.form || !!(a && a.closest && a.closest('#girraph-body') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+    }
+
+    function stpHeard(d) {
+      if (!d || !GIRRAPH_STACK.length) return;
+      const p = String(d.path || '').replace(/^\.\//, '');
+      const mine = p === STP.path;
+      if (!mine && !(STP.active && p === STP.mapPath)) return;
+      if (mine && d.sha256 && d.sha256 === STP.sha) return;   // our own write, already read
+      if (stpEditing()) { STP.pending = true; return; }
+      void stpRefresh();
+    }
+
+    async function stpSend(method, url, body) {
+      STP.busy = true;
+      STP.error = '';
+      stpPaint();
+      let out = null;
+      try {
+        const init = { method };
+        if (body) {
+          init.headers = { 'Content-Type': 'application/json' };
+          init.body = JSON.stringify(Object.assign({ path: STP.path }, body));
+        }
+        const r = await fetch(url, init);
+        try { out = await r.json(); } catch (_e) { out = null; }
+        if (!r.ok) {
+          const d = out && out.detail;
+          throw new Error(typeof d === 'string' ? d : (d ? JSON.stringify(d) : r.statusText));
+        }
+        if (out && out.sha256) STP.sha = out.sha256;
+        STP.form = '';
+      } catch (err) {
+        STP.error = err.message || String(err);
+        out = null;
+      } finally {
+        STP.busy = false;
+        await stpRefresh();
+      }
+      return out;
+    }
+
+    function stpNum(v) {
+      const s = String(v == null ? '' : v).trim().replace(/,/g, '').replace('−', '-');
+      const n = Number(s);
+      return s !== '' && isFinite(n) ? n : s;
+    }
+
+    async function stpAct(act) {
+      const ix = stpIx(STP.data, STP.map);
+      const [verb, ...rest] = act.split(':');
+      const arg = rest.join(':');
+      if (verb === 'sel') { STP.sel = arg; stpPaint(); return; }
+      if (verb === 'form') { STP.form = STP.form === arg ? '' : arg; STP.error = ''; stpPaint(); return; }
+      if (verb === 'cancel') {
+        STP.form = '';
+        if (STP.pending) { STP.pending = false; await stpRefresh(); } else stpPaint();
+        return;
+      }
+      if (STP.ro || STP.busy) return;
+      if (verb === 'confirm') { await stpSend('POST', '/api/stp/map', { map: STP.mapName }); return; }
+      if (verb === 'run') { await stpSend('POST', '/api/stp/run', {}); return; }
+      if (verb === 'accept') {
+        const e = ix.by[arg];
+        if (e) await stpSend('POST', '/api/stp/estimate', { of: e.of, under: e.under || '', id: e.id, stance: 'given' });
+        return;
+      }
+      if (verb === 'drop') {
+        const o = ix.by[arg];
+        if (!o) return;
+        const yes = await confirmOverlay({ message: stpFill(t('stp.opt.dropAsk', 'Drop "{0}"? This cannot be undone.'), o.name),
+          confirmLabel: t('stp.opt.drop', 'drop') });
+        if (yes) await stpSend('DELETE', '/api/stp/item?path=' + encodeURIComponent(STP.path) + '&id=' + encodeURIComponent(o.id));
+        return;
+      }
+      if (verb === 'settle' && ix.decision) {
+        const chose = ix.by[ix.decision.chose] || { name: ix.decision.chose };
+        const yes = await confirmOverlay({ message: stpFill(t('stp.dec.settleAsk', 'Settle this decision? "{0}" becomes the solution.'), chose.name),
+          confirmLabel: t('stp.dec.settle', 'Settle') });
+        if (yes) await stpSend('POST', '/api/stp/decision', { settle: true, id: ix.decision.id });
+      }
+    }
+
+    async function stpSubmit(form) {
+      if (STP.ro || STP.busy) return;
+      const ix = stpIx(STP.data, STP.map);
+      const f = new FormData(form);
+      const v = (k) => String(f.get(k) == null ? '' : f.get(k)).trim();
+      const id = form.dataset.id || '';
+      const kind = form.dataset.stpForm;
+      if (kind === 'option') {
+        if (id) { await stpSend('POST', '/api/stp/option', { id, name: v('name'), short: v('short') }); return; }
+        const body = { name: v('name'), summary: v('summary'), baseline: !ix.options.length };
+        if (v('short')) body.short = v('short');
+        if (v('takes')) body.takes = ['map#' + v('takes')];
+        await stpSend('POST', '/api/stp/option', body);
+      } else if (kind === 'merge') {
+        const from = ix.by[id];
+        const into = ix.by[v('into')];
+        if (!from || !into) return;
+        const union = (k) => Array.from(new Set(stpList(into[k]).concat(stpList(from[k]))));
+        const done = await stpSend('POST', '/api/stp/option', { id: into.id, takes: union('takes'), leaves: union('leaves') });
+        if (done) await stpSend('DELETE', '/api/stp/item?path=' + encodeURIComponent(STP.path) + '&id=' + encodeURIComponent(from.id));
+      } else if (kind === 'passmark') {
+        const body = { name: v('name'), of: v('of'), test: v('test') };
+        if (id) body.id = id;
+        await stpSend('POST', '/api/stp/passmark', body);
+      } else if (kind === 'estimate') {
+        const body = { of: form.dataset.of, under: form.dataset.under || '', low: stpNum(v('low')), mid: stpNum(v('mid')),
+          high: stpNum(v('high')), stance: 'given' };
+        if (id) body.id = id;
+        await stpSend('POST', '/api/stp/estimate', body);
+      } else if (kind === 'link') {
+        await stpSend('POST', '/api/stp/link', { between: [v('a'), v('b')], strength: v('strength'), moves: v('moves'), says: v('says') });
+      } else if (kind === 'decision') {
+        const body = { chose: v('chose'), because: v('because'), run: ix.run ? ix.run.id : '' };
+        if (v('ws')) body.would_change = [{ quantity: v('wq'), says: v('ws') }];
+        if (v('review')) body.review = v('review');
+        await stpSend('POST', '/api/stp/decision', body);
+      }
+    }
+
+    // Open a problem file from the tree: its map in the girraph panel, at Chances.
+    async function stpOpenProblem(path) {
+      try {
+        const r = await fetch('/api/stp?path=' + encodeURIComponent(path));
+        if (!r.ok) throw new Error(r.statusText);
+        const data = await r.json();
+        const mp = data.header && data.header.map && data.header.map.path;
+        if (!mp) throw new Error('no map');
+        const dir = path.lastIndexOf('/') < 0 ? '' : path.slice(0, path.lastIndexOf('/') + 1);
+        await enterGirraphMode(dir + mp, { stp: path, step: 'chances' });
+      } catch (_e) {
+        enterCosmMode(path);
+      }
+    }
+
+    document.getElementById('gp-steps').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-stp-step]');
+      if (!b || !stpShown()) return;
+      STP.step = b.dataset.stpStep;
+      STP.form = '';
+      STP.error = '';
+      void renderGirraphTop();
+    });
+    document.getElementById('girraph-body').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-stp-act]');
+      if (!b || !stpShown() || b.disabled) return;
+      e.preventDefault();
+      void stpAct(b.dataset.stpAct);
+    });
+    document.getElementById('girraph-body').addEventListener('submit', (e) => {
+      const form = e.target.closest('form[data-stp-form]');
+      if (!form) return;
+      e.preventDefault();
+      void stpSubmit(form);
+    });
+    document.getElementById('girraph-body').addEventListener('focusout', () => {
+      // A change heard while a field had the caret is read once the field lets go (and no form is open).
+      setTimeout(() => { if (STP.pending && !stpEditing()) { STP.pending = false; void stpRefresh(); } }, 0);
+    });
+    es.addEventListener('file_changed', (e) => {
+      let d = null;
+      try { d = JSON.parse(e.data); } catch (_e) { return; }
+      stpHeard(d);
+    });
+
+    // ↻ reads the map again and, at the top girraph, the problem and the mode too (so turning the mode on shows
+    // the strip without leaving the panel).
+    document.getElementById('gp-refresh').addEventListener('click', async () => {
+      if (GIRRAPH_STACK.length === 1) await stpAttach(GIRRAPH_STACK[0].path, { stp: STP.data ? STP.path : '' });
+      await renderGirraphTop();
+    });
     document.getElementById('gp-add-root').addEventListener('click', () => gpShowAddForm(null, ''));
 
     // Item 6 — girraph → merirmaid button. Two states carried by

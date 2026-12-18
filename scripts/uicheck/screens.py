@@ -40,6 +40,8 @@ from typing import Any
 # The fixture file names seeded by server.seed_project().
 DOC = "notes.md"
 GIRRAPH = "map.girraph"
+# 0.9.4 (lane PN): the bakery's map, with its solved problem beside it (server._seed_stp).
+STP_MAP = "plans/bakery.girraph"
 MERIRMAID = "diagram.merirmaid"
 LONG_NAME = ("a-file-with-a-deliberately-very-long-name-that-the-sidebar-"
              "has-to-decide-how-to-truncate.md")
@@ -971,6 +973,20 @@ PROJECT_SCREENS: list[Screen] = [
            setup=(("eval", f"enterGirraphMode('{GIRRAPH}')"),
                   ("wait_for", "#girraph-mode.open"), ("wait_idle", "")),
            teardown=EXIT_ALL_MODES),
+
+    # Solution To Problem (0.9.4, lane PN): the girraph panel's strip on the bakery, read only (the mode is off in
+    # the scratch project): Options as a table against the map, Chances in its two columns with the solution.
+    Screen("stp-options", "project",
+           setup=(("eval", f"enterGirraphMode('{STP_MAP}', {{step: 'options'}})"),
+                  ("wait_for", "#girraph-body .stp-options"), ("wait_idle", "")),
+           teardown=EXIT_ALL_MODES,
+           note="Solution To Problem's Options step: the options against the map, read only"),
+
+    Screen("stp-chances", "project",
+           setup=(("eval", f"enterGirraphMode('{STP_MAP}', {{step: 'chances'}})"),
+                  ("wait_for", "#girraph-body .stp-chances"), ("wait_idle", "")),
+           teardown=EXIT_ALL_MODES,
+           note="Solution To Problem's Chances step: estimates beside the grid, one option opened, the solution"),
 
     Screen("merirmaid", "project",
            setup=(("eval", f"enterMerirmaidMode('{MERIRMAID}')"),

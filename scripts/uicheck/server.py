@@ -492,6 +492,7 @@ def seed_project(project: Path) -> None:
     _seed_fabulac_first(project)
     _seed_transconception(project)
     _seed_fabulam(project)
+    _seed_stp(project / STP_DIR)
 
 
 # 0.8 (W4-FP): authored fabulacs for the authored card, made by enough's own functions
@@ -602,6 +603,19 @@ def _seed_fabulam(project: Path) -> None:
                          timeout=300)
     if out.returncode != 0:
         raise RuntimeError("seeding the fabulam failed:\n" + (out.stdout + out.stderr)[-4000:])
+
+
+# 0.9.4 (lane PN): Solution To Problem's panel opens on the bakery (tests/fixtures/stp, lane SF's): its map, the
+# solved problem beside it and the library made from its estimates, all copies. The scratch project has the mode
+# off, so the panel shows the problem read only: the three steps, every table and the solution, no edit controls.
+STP_DIR = "plans"
+STP_FIXTURES = REPO / "tests" / "fixtures" / "stp"
+
+
+def _seed_stp(dest: Path) -> None:
+    dest.mkdir(parents=True, exist_ok=True)
+    for name in ("bakery.girraph", "bakery.stp.cosm", "bakery.SIPmath"):
+        shutil.copyfile(STP_FIXTURES / name, dest / name)
 
 
 def _seed_dialectic(talks: Path) -> None:
