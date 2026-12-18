@@ -46,11 +46,12 @@ NATIVE_PARAMS: dict[str, str] = {
 #: example is one call the parser reads, with only the tool's own parameters. Its words wait for the owner's ruling.
 GUIDE = """\
 Solution To Problem tools (a `.stp.cosm` problem beside its `.girraph` map; the library beside it is made from the \
-estimates). Never write either file whole. The person gives the numbers; a figure you propose is stance assumed.
+estimates). Never write either file whole. The person gives the numbers; a figure you propose is stance assumed; \
+observed is only a fit to cited data.
 - read_stp: the problem short, one stage (map, options, estimates, run, decision, solved), or one item whole.
 <tool name="read_stp"><path>plans/bakery.stp.cosm</path><stage>run</stage></tool>
-- add_option: the first call makes the file, and only once the person has said in their own words that the map is \
-complete (confirmed yes). Start with "as it is", the option that keeps things as they are (baseline yes); one \
+- add_option: the first call makes the file, only after the person says in their own words the map is complete \
+(confirmed yes). Start with "as it is", the option that keeps things as they are (baseline yes); one \
 position per issue. A long name may carry a short one for screens (short).
 <tool name="add_option"><path>plans/bakery.stp.cosm</path><confirmed>yes</confirmed><name>As it is</name>\
 <summary>Bake what the oven bakes now.</summary><baseline>yes</baseline><takes>p1</takes></tool>
@@ -68,8 +69,7 @@ position per issue. A long name may carry a short one for screens (short).
 - set_passmark: what passing means, one condition on one quantity.
 <tool name="set_passmark"><path>plans/bakery.stp.cosm</path><name>Pays for itself</name><of>gain</of>\
 <test>gain >= 0</test></tool>
-- run_stp: run every option on the same trials and record the chances, the ranges, what moves them, and what is \
-worth asking next.
+- run_stp: run every option on the same trials: chances, ranges, what moves them, what is worth asking next.
 <tool name="run_stp"><path>plans/bakery.stp.cosm</path></tool>
 - record_decision: the person's decision in their words; any figure in digits must be one the run shows. Never choose \
 for them. Made earlier: on, YYYY-MM-DD or YYYY-MM.

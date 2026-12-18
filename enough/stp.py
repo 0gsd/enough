@@ -28,6 +28,7 @@ import math
 import re
 import sys
 from dataclasses import dataclass, field
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -75,6 +76,48 @@ _MAPREF = re.compile(r"^map#([a-z]+[0-9]+)$")
 _COMPANY_REF = re.compile(r"^ref:atom/([A-Za-z0-9][A-Za-z0-9._-]*)//(\S+)$")
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 _MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+_DAY = re.compile(r"^(\d{4})-(0[1-9]|1[0-2])(?:-(\d{2}))?$")
+_STAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+DATE_FORM = "YYYY-MM-DD (or YYYY-MM when only the month is known)"
+
+
+def written_date(v: Any, *, stamp: bool = False) -> str | None:
+    """A date as stp/1 writes a decision's `on`: `YYYY-MM-DD`, or `YYYY-MM` when only the month is known; with
+    `stamp` (a settling's `at`), also the clock's `YYYY-MM-DDTHH:MM:SSZ`. The text, or None when it is not one."""
+    if isinstance(v, datetime):
+        v = v.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if v.tzinfo else v.strftime("%Y-%m-%dT%H:%M:%SZ")
+    elif isinstance(v, date):
+        v = v.isoformat()
+    if not isinstance(v, str):
+        return None
+    text = v.strip()
+    m = _DAY.match(text)
+    try:
+        if m and m.group(3):
+            datetime.strptime(text, "%Y-%m-%d")
+        elif not m:
+            if not (stamp and _STAMP.match(text)):
+                return None
+            datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        return None
+    return text
+
+
+def date_after(text: str, now: str) -> bool:
+    """Whether a written date is after `now` (the clock's form), compared at the precision written."""
+    n = min(len(text), len(now))
+    return text[:n] > now[:n]
+
+
+def date_before(text: str, made: str) -> bool:
+    """Whether a settling's date is before its decision's, compared at the precision both share."""
+    return text[:len(made)] < made[:len(text)]
+
+
+def _now() -> str:
+    """The clock, in the form a file writes it; the lint reads it for "never after today"."""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 class StpError(ValueError):
@@ -1502,6 +1545,7 @@ def _figures_of(text: str) -> list[tuple[str, str, float, int]]:
 class _Lint:
     def __init__(self, st: Stp, map_bytes: bytes | None, library_bytes: bytes | None):
         self.st, self.rep = st, Report()
+        self.now = _now()
         self.map_bytes, self.library_bytes = map_bytes, library_bytes
         self.ids: dict[str, dict] = {}
         for n in st.nodes:
@@ -1819,6 +1863,7 @@ class _Lint:
             visit(s, [])
 
     def figures(self) -> None:
+        self.observed_estimates()
         co = self.st.header.get("company")
         atom = co.get("atom") if isinstance(co, dict) else None
         for q in quantities(self.st):
@@ -1916,6 +1961,24 @@ class _Lint:
                                                                    f"issue of the map.")
 
     # ---- estimates, streams and links
+
+    def observed_estimates(self) -> None:
+        """An estimate is observed only when it is fitted from cited data, in the data form; a range a person gives is
+        given. A warning, not an error: files written before the rule do this."""
+        for e in self.st.items("estimate"):
+            if e.get("stance") != "observed":
+                continue
+            f = e.get("from")
+            cited = isinstance(f, dict) and (isinstance(f.get("ref"), str)
+                                             or (isinstance(f.get("source"), str) and bool(f.get("where"))))
+            if "data" not in e:
+                why = "its figures are a range, not fitted from data"
+            elif not cited:
+                why = "it cites no data (from: {source, where})"
+            else:
+                continue
+            self.add("figure-cited", e["id"], "stance", f"{e['id']} is marked observed, but {why}: mark it given, or "
+                                                        f"cite the data it is fitted from.", "warning")
 
     def estimates(self) -> None:
         seen: dict[tuple, str] = {}
@@ -2175,6 +2238,32 @@ class _Lint:
 
     # ---- the decision and the solution
 
+    def decision_date(self, did: str, d: dict) -> str | None:
+        """A decision's `on`, as the tools write it: a day or a month, never after today. The written date, or None."""
+        if "on" not in d:
+            return None
+        made = written_date(d["on"])
+        if made is None:
+            self.add("decision-shape", did, "on", f"{did}'s on is a date, written {DATE_FORM}; {d['on']!r} is not.")
+        elif date_after(made, self.now):
+            self.add("decision-shape", did, "on", f"{did}'s on is {made}, which is after today ({self.now[:10]}): a "
+                                                  f"decision is dated when it was made.", "warning")
+        return made
+
+    def settled_date(self, did: str, at: Any, made: str | None) -> None:
+        """A settling's `at`: the clock's form, or a day or month as `on` is; never after now, nor before the decision."""
+        when = written_date(at, stamp=True)
+        if when is None:
+            self.add("decision-shape", did, "settled.at", f"{did}'s settled.at is the clock's YYYY-MM-DDTHH:MM:SSZ, or "
+                                                          f"{DATE_FORM}; {at!r} is not.")
+            return
+        if date_after(when, self.now):
+            self.add("decision-shape", did, "settled.at", f"{did}'s settled.at is {when}, which is after now "
+                                                          f"({self.now}): a settling is dated when it was made.",
+                     "warning")
+        if made and date_before(when, made):
+            self.add("decision-shape", did, "settled.at", f"{did} is settled at {when}, before it was made ({made}).")
+
     def decisions(self) -> None:
         settled = []
         for d in self.st.items("decision"):
@@ -2191,12 +2280,14 @@ class _Lint:
             if run is None or run.get("type") != "run":
                 self.add("decision-shape", did, "run", f"{did} rests on {d.get('run')}, which is not a run.")
                 run = None
+            made = self.decision_date(did, d)
             if "settled" in d:
                 s = d["settled"]
                 if not (isinstance(s, dict) and s.get("by") and s.get("at")):
                     self.add("decision-shape", did, "settled", "settled needs by and at.")
                 else:
                     settled.append(d)
+                    self.settled_date(did, s["at"], made)
             for n, wc in enumerate(d.get("would-change") or []):
                 qid = wc.get("quantity") if isinstance(wc, dict) else None
                 if self.kind_of(qid) != "quantity":

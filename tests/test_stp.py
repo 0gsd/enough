@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from enough import macrocosm as mc
-from enough import sipmath, stp
+from enough import sipmath, stp, stp_ops
 
 HERE = Path(__file__).parent / "fixtures" / "stp"
 BAKERY = HERE / "bakery.stp.cosm"
@@ -460,3 +460,79 @@ def test_checkpoint_b_the_module_letter_the_stances_and_digits_only_in_because()
     assert "because-from-run" in lint(st).checks()
     assert "cites" not in stp.REQUIRED["decision"] and "cites" not in mc.Registry().get("stp").kind("S", "decision")[
         "checked"]
+
+
+# ---------------------------------------------------------------------------------------------------- lane XQ
+# Two rules of 18.9 the tools kept and the lint did not: `observed` on an estimate, and the decision's dates.
+
+def test_an_observed_estimate_is_fitted_from_cited_data_or_the_lint_says_what_to_do():
+    st = fresh()
+    e = node(st, "E:estimate/demand")
+    e["stance"] = "observed"                                # a range the person gave, marked observed
+    found = [f for f in lint(st, beside=False).findings if f.check == "figure-cited"]
+    assert [(f.severity, f.item, f.field, f.message) for f in found] == [
+        ("warning", "E:estimate/demand", "stance", "E:estimate/demand is marked observed, but its figures are a range, "
+         "not fitted from data: mark it given, or cite the data it is fitted from.")]
+    for k in ("low", "mid", "high"):
+        del e[k]
+    e["data"] = [205, 230, 244, 251, 260, 268, 281, 300, 322]
+    found = [f for f in lint(st, beside=False).findings if f.check == "figure-cited"]
+    assert [f.message for f in found] == ["E:estimate/demand is marked observed, but it cites no data (from: "
+                                          "{source, where}): mark it given, or cite the data it is fitted from."]
+    assert found[0].severity == "warning"
+    e["from"] = {"source": "the till rolls, 2026", "where": "nine Saturdays"}
+    assert "figure-cited" not in lint(st, beside=False).checks()
+    e["from"] = {"source": "the till rolls, 2026"}          # a source without where is not a citation
+    assert "figure-cited" in lint(st, beside=False).checks()
+    e["stance"] = "given"                                   # data the person gives is given, and needs no citation
+    del e["from"]
+    assert "figure-cited" not in lint(st, beside=False).checks()
+
+
+@pytest.mark.parametrize("on, at, said", [
+    ("2026-12-17", "2026-12-17T19:00:00Z", []),
+    ("2017-10", "2017-11-02", []),                          # a month, and a day settled after it
+    ("2017-10", "2017-10", []),
+    ("2017-10", "2017-10-05", []),                          # inside the month it was made: not before it
+    ("2017-10-05", "2017-10", []),
+    ("2017-13", "2017-11-02", [("error", "on", "S:decision/1's on is a date, written YYYY-MM-DD (or YYYY-MM when only "
+                                               "the month is known); '2017-13' is not.")]),
+    ("2017-02-30", "2017-11-02", [("error", "on", "S:decision/1's on is a date, written YYYY-MM-DD (or YYYY-MM when "
+                                                  "only the month is known); '2017-02-30' is not.")]),
+    ("2026-12-17T19:00:00Z", "2026-12-17T19:00:00Z", [("error", "on", "S:decision/1's on is a date, written YYYY-MM-DD "
+                                                                      "(or YYYY-MM when only the month is known); "
+                                                                      "'2026-12-17T19:00:00Z' is not.")]),
+    ("2017-10-05", "last week", [("error", "settled.at", "S:decision/1's settled.at is the clock's "
+                                                         "YYYY-MM-DDTHH:MM:SSZ, or YYYY-MM-DD (or YYYY-MM when only "
+                                                         "the month is known); 'last week' is not.")]),
+    ("2017-10-05", "2017-09-30", [("error", "settled.at", "S:decision/1 is settled at 2017-09-30, before it was made "
+                                                          "(2017-10-05).")]),
+    ("2017-10", "2017-09", [("error", "settled.at", "S:decision/1 is settled at 2017-09, before it was made "
+                                                    "(2017-10).")]),
+    ("2099-01-02", "2099-01-03T08:00:00Z", [
+        ("warning", "on", "S:decision/1's on is 2099-01-02, which is after today (2026-12-18): a decision is dated "
+                          "when it was made."),
+        ("warning", "settled.at", "S:decision/1's settled.at is 2099-01-03T08:00:00Z, which is after now "
+                                  "(2026-12-18T02:00:00Z): a settling is dated when it was made.")]),
+    ("2026-12", "2026-12-18", []),                          # this month, and today: not after today
+])
+def test_the_lint_holds_a_decisions_dates_as_the_tools_do(monkeypatch, on, at, said):
+    monkeypatch.setattr(stp, "_now", lambda: "2026-12-18T02:00:00Z")
+    st = fresh()
+    d = node(st, "S:decision/1")
+    d["on"], d["settled"]["at"] = on, at
+    found = [(f.severity, f.field, f.message) for f in lint(st).findings if f.check == "decision-shape"]
+    assert found == said
+    # what the lint refuses as an error, the tools refuse too (lane XP's past_date), in the same words
+    at_ = stp_ops.Beside("bakery.stp.cosm", now="2026-12-18T02:00:00Z")
+    for sev, fld, msg in said:
+        if sev == "error" and fld == "on":
+            with pytest.raises(stp.StpError, match="is a date, written YYYY-MM-DD"):
+                stp_ops.past_date(on, at_, "The decision's date (on)")
+
+
+def test_a_date_written_unquoted_is_read_as_the_date_it_is():
+    text = BAKERY.read_text(encoding="utf-8")
+    assert "  'on': '2026-12-17'\n" in text
+    st = stp.loads(text.replace("  'on': '2026-12-17'\n", "  'on': 2026-12-17\n"))
+    assert "decision-shape" not in lint(st).checks()

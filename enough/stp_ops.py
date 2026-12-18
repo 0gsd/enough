@@ -67,30 +67,17 @@ def now_text() -> str:
     return _clock().strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-_DAY = re.compile(r"^(\d{4})-(0[1-9]|1[0-2])(?:-(\d{2}))?$")
-_STAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
-
-
 def past_date(given: Any, at: "Beside", what: str, *, stamp: bool = False) -> str | None:
     """A date the person gives for something done earlier: `YYYY-MM-DD`, or `YYYY-MM` when only the month is known
     (and, with `stamp`, the clock's own `YYYY-MM-DDTHH:MM:SSZ`). None when none is given (the caller stamps the
-    clock). Refuses a date that is not one, and a date after today."""
+    clock). Refuses a date that is not one, and a date after today. The lint holds the same rules for a file written
+    by hand (`decision-shape`)."""
     if given is None or not str(given).strip():
         return None
-    text = str(given).strip()
-    m = _DAY.match(text)
-    try:
-        if m and m.group(3):
-            datetime.strptime(text, "%Y-%m-%d")
-        elif not m:
-            if not (stamp and _STAMP.match(text)):
-                raise ValueError(text)
-            datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ")
-    except ValueError:
-        raise StpError(f"{what} is a date, written YYYY-MM-DD (or YYYY-MM when only the month is known); "
-                       f"{text!r} is not.") from None
-    n = min(len(text), len(at.now))
-    if text[:n] > at.now[:n]:
+    text = stp.written_date(str(given).strip(), stamp=stamp)
+    if text is None:
+        raise StpError(f"{what} is a date, written {stp.DATE_FORM}; {str(given).strip()!r} is not.")
+    if stp.date_after(text, at.now):
         raise StpError(f"{what} is {text}, which is after today ({at.today}): a decision is dated when it was made.")
     return text
 
@@ -840,7 +827,7 @@ def settle_decision(st: Stp | None, at: Beside, *, id: str | None = None, by: st
                                                               else "there is none waiting."))
         d = open_[0]
     made = str(d.get("on") or "")
-    if when and made and when[:len(made)] < made[:len(when)]:
+    if when and made and stp.date_before(when, made):
         raise StpError(f"The settling's date (at) is {when}, before {d['id']} was made ({made}).")
     s: dict[str, Any] = {"by": (by or "").strip() or PERSON, "at": when or at.now}
     if proposal:
