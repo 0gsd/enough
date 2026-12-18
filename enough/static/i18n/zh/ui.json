@@ -2242,6 +2242,7 @@
     "stp.map.moved": "地图在确认之后有了变化。",
     "stp.map.notConfirmed": "地图尚未确认。",
     "stp.mode.on": "Solution To Problem 已开启：{0} 加 {1}。",
+    "stp.mode.smallWindow": "Solution To Problem 需要 16k 个 token 或更大的模型窗口。请在模型设置中选择更大的窗口或其他模型，或关闭 {0}。",
     "stp.mode.wantBoth": "此项目有一个 Solution To Problem 文件：打开 {0} 和 {1} 技能即可处理它。",
     "stp.mode.wantReadvisor": "此项目有一个 Solution To Problem 文件：打开 {0} 即可处理它。",
     "stp.mode.wantSkill": "要使用 Solution To Problem，请同时打开 {0} 技能。",

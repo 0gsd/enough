@@ -143,7 +143,7 @@ def test_the_sidebars_mode_line_is_said_in_the_ui_language():
     routes = (REPO / "enough/routes/paradigm_skills.py").read_text(encoding="utf-8")
     note = routes[routes.index("def _stp_mode_note("):routes.index('@router.get("/api/stp-mode")')]
     states = set(re.findall(r'note, text = "([a-z-]+)"', note))
-    assert states == {"on", "want-skill", "want-readvisor", "want-both"}
+    assert states == {"on", "small-window", "want-skill", "want-readvisor", "want-both"}
     said = _fn("stpModeNoteText")
     for st in states:
         assert f"case '{st}':" in said, st

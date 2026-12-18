@@ -2242,6 +2242,7 @@
     "stp.map.moved": "El mapa ha cambiado desde que se confirmó.",
     "stp.map.notConfirmed": "El mapa aún no está confirmado.",
     "stp.mode.on": "Solution To Problem está activo: {0} con {1}.",
+    "stp.mode.smallWindow": "Solution To Problem necesita una ventana de modelo de 16k tokens o más. Elige una ventana mayor u otro modelo en los ajustes del modelo, o desactiva {0}.",
     "stp.mode.wantBoth": "Este proyecto tiene un archivo de Solution To Problem: activa {0} y la habilidad {1} para trabajar en él.",
     "stp.mode.wantReadvisor": "Este proyecto tiene un archivo de Solution To Problem: activa {0} para trabajar en él.",
     "stp.mode.wantSkill": "Activa también la habilidad {0} para Solution To Problem.",

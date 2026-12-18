@@ -2242,6 +2242,7 @@
     "stp.map.moved": "The map has changed since it was confirmed.",
     "stp.map.notConfirmed": "The map is not confirmed yet.",
     "stp.mode.on": "Solution To Problem is on: {0} with {1}.",
+    "stp.mode.smallWindow": "Solution To Problem needs a model window of 16k tokens or more. Choose a larger window or another model in the model settings, or turn off {0}.",
     "stp.mode.wantBoth": "This project holds a Solution To Problem file: turn on {0} and the {1} skill to work on it.",
     "stp.mode.wantReadvisor": "This project holds a Solution To Problem file: turn on {0} to work on it.",
     "stp.mode.wantSkill": "Turn on the {0} skill too for Solution To Problem.",

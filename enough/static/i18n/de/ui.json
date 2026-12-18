@@ -2242,6 +2242,7 @@
     "stp.map.moved": "Die Karte hat sich seit der Bestätigung geändert.",
     "stp.map.notConfirmed": "Die Karte ist noch nicht bestätigt.",
     "stp.mode.on": "Solution To Problem ist an: {0} mit {1}.",
+    "stp.mode.smallWindow": "Solution To Problem braucht ein Modellfenster von mindestens 16k Tokens. Wählen Sie in den Modelleinstellungen ein größeres Fenster oder ein anderes Modell, oder schalten Sie {0} aus.",
     "stp.mode.wantBoth": "Dieses Projekt enthält eine Solution-To-Problem-Datei: Schalten Sie {0} und den Skill {1} ein, um daran zu arbeiten.",
     "stp.mode.wantReadvisor": "Dieses Projekt enthält eine Solution-To-Problem-Datei: Schalten Sie {0} ein, um daran zu arbeiten.",
     "stp.mode.wantSkill": "Schalten Sie für Solution To Problem auch den Skill {0} ein.",

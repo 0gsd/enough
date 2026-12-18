@@ -2242,6 +2242,7 @@
     "stp.map.moved": "確定したあとでマップが変わりました。",
     "stp.map.notConfirmed": "マップはまだ確定していません。",
     "stp.mode.on": "Solution To Problem がオンです：{0} と {1}。",
+    "stp.mode.smallWindow": "Solution To Problem には 16k トークン以上のモデルウィンドウが必要です。モデル設定でより大きなウィンドウか別のモデルを選ぶか、{0} をオフにしてください。",
     "stp.mode.wantBoth": "このプロジェクトには Solution To Problem のファイルがあります：作業するには {0} と {1} スキルをオンにしてください。",
     "stp.mode.wantReadvisor": "このプロジェクトには Solution To Problem のファイルがあります：作業するには {0} をオンにしてください。",
     "stp.mode.wantSkill": "Solution To Problem には {0} スキルもオンにしてください。",
