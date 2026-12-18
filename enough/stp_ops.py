@@ -50,7 +50,7 @@ _ENVELOPE = {"id", "type", "name", "summary", "status", "visibility", "provenanc
 KNOWN = {"option": {"short", "baseline", "takes", "leaves", "sets"},
          "quantity": {"symbol", "unit", "value", "formula", "from", "read", "outcome", "answers"},
          "estimate": {"of", "under", "var", "low", "mid", "high", "percentiles", "floor", "ceiling", "data", "terms",
-                      "given", "question"},
+                      "from", "given", "question"},
          "link": {"between", "strength", "moves"},
          "passmark": {"of", "test"},
          "run": {"at", "trials", "same-trials", "engine", "read", "assumed", "results", "worth-asking"},
@@ -498,16 +498,22 @@ def set_quantity(st: Stp | None, at: Beside, *, ref: str | None = None, name: st
 def set_estimate(st: Stp | None, at: Beside, *, of: str, under: str | None = None, id: str | None = None,
                  low: Any = None, mid: Any = None, high: Any = None, percentiles: Any = None, floor: Any = None,
                  ceiling: Any = None, data: Any = None, terms: Any = None, stance: str | None = None,
-                 by: str | None = None, question: str | None = None, says: str | None = None) -> Change:
+                 by: str | None = None, question: str | None = None, says: str | None = None,
+                 from_: Any = None) -> Change:
     """Give a quantity's range (low, middle, high; or data), under one option or under none. The person's figures are
     `given`; a proposal is `assumed`, given by the probability-manager, until the person accepts or changes it. The
     range is fitted before it is written, and a range that cannot be fitted is refused with the fit's sentence. A
-    new estimate takes the next stream; a changed one keeps its stream."""
+    new estimate takes the next stream; a changed one keeps its stream. `from_`: where the data come from, written as
+    a quantity's `from` is (`{source, where}` or `{ref, field}`; an empty one clears it); it goes with data, never
+    with a range, and data cited without a stance given are `observed`. A range given in place of data drops it."""
     st = _need(st)
     q = quantity(st, of)
     oid = option(st, under)["id"] if under else None
     e = next((x for x in st.items("estimate") if x.get("of") == q["id"] and x.get("under") == oid), None)
     made = e is None
+    cite = None if from_ is None or _clear(from_) else from_
+    if cite is not None and not (stance or "").strip():
+        stance = "observed"                    # data cited: fitted from what was observed
     stance = (stance or "").strip() or (e.get("stance") if e and stance is None else "") or "given"
     if stance not in ("given", "assumed", "observed"):
         raise StpError(f"An estimate's stance is given (the person gave it), assumed (proposed, not yet accepted) or "
@@ -518,6 +524,12 @@ def set_estimate(st: Stp | None, at: Beside, *, of: str, under: str | None = Non
         if oid:
             e["under"] = oid
         e["var"] = stp.next_stream(st)
+    if cite is not None:
+        if not stp.cites(cite):
+            raise StpError(stp.estimate_from_neither(e["id"]))
+        if any(x is not None for x in (low, mid, high)) or (data is None and "data" not in e):
+            raise StpError("from cites the data an estimate is fitted from: give it with data, not with low, mid and "
+                           "high.")
     three = [x for x in (low, mid, high) if x is not None]
     if three and data is not None:
         raise StpError("Give low, mid and high, or data, not both.")
@@ -529,6 +541,7 @@ def set_estimate(st: Stp | None, at: Beside, *, of: str, under: str | None = Non
             raise StpError(f"{e['id']} needs low, mid and high, or data.")
         e.pop("data", None)
         e.pop("terms", None)
+        e.pop("from", None)                    # the data it cited are gone
     elif data is not None:
         e["data"] = numbers(data, f"{e['id']}'s data")
         for k in ("low", "mid", "high", "percentiles"):
@@ -542,13 +555,17 @@ def set_estimate(st: Stp | None, at: Beside, *, of: str, under: str | None = Non
             _set(e, k, v if _clear(v) else number(v, f"{e['id']}'s {k}"))
     if terms is not None:
         _set(e, "terms", terms if _clear(terms) else number(terms, "terms"))
+    if cite is not None:
+        e["from"] = {k: v.strip() if isinstance(v, str) else v for k, v in cite.items()}
+    elif from_ is not None:
+        e.pop("from", None)
     e["stance"] = stance
     e["given"] = {"by": (by or "").strip() or (PROPOSER if stance == "assumed" else PERSON), "on": at.today}
     _set(e, "question", question)
     _set(e, "says", says.strip() if isinstance(says, str) else says)
     # Put the fields in the contract's order, whatever order they were set in.
     order = ("id", "type", "of", "under", "var", "low", "mid", "high", "percentiles", "floor", "ceiling", "data",
-             "terms", "stance", "given", "question")
+             "terms", "from", "stance", "given", "question")
     tidy = {k: e[k] for k in order if k in e}
     tidy.update({k: v for k, v in e.items() if k not in tidy})
     e.clear()
@@ -815,7 +832,9 @@ def settle_decision(st: Stp | None, at: Beside, *, id: str | None = None, by: st
                     proposal: str | None = None, on: str | None = None) -> Change:
     """The person settles a decision: `settled: {by, at}`, and the header's solution becomes its choice (stage
     solved). Without an id, the one decision not yet settled. `on`: when it was settled (`settled.at`), when that was
-    earlier than now: a day, a month, or the clock's own form; never after now, nor before the decision was made."""
+    earlier than now: a day, a month, or the clock's own form; never after now, nor before the decision was made
+    (named `on` because the operation's `at` is what lies beside the file; the tool and the route call it `at`). A
+    decision already settled is refused: nothing un-settles one, and settling it again would overwrite `settled`."""
     st = _need(st)
     when = past_date(on, at, "The settling's date (at)", stamp=True)
     if id:
@@ -826,6 +845,10 @@ def settle_decision(st: Stp | None, at: Beside, *, id: str | None = None, by: st
             raise StpError("Name the decision to settle: " + (", ".join(x["id"] for x in open_) if open_
                                                               else "there is none waiting."))
         d = open_[0]
+    if "settled" in d:
+        s0 = d["settled"] if isinstance(d["settled"], dict) else {}
+        raise StpError(f"{d['id']} is already settled (at {s0.get('at') or 'a time not written'}, by "
+                       f"{s0.get('by') or 'someone not named'}): a settled decision is not settled again.")
     made = str(d.get("on") or "")
     if when and made and stp.date_before(when, made):
         raise StpError(f"The settling's date (at) is {when}, before {d['id']} was made ({made}).")

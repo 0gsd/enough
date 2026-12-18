@@ -700,3 +700,60 @@ def test_worth_asking_does_not_count_a_tie_as_a_change_of_leader(tmp_path: Path,
     results[1]["chances"][pid] = 0.8
     got = stp_ops.worth_asking(st, {}, n, results)["passmarks"][pid]
     assert got and all(row["share"] == 0.2 for row in got)
+
+
+# ---------------------------------------------------------------------------------------------------- lane XR
+
+DAYS = "205, 230, 244, 251, 260, 268, 281, 300, 322"
+
+
+def test_an_estimate_cites_its_data_and_reads_it_back(tmp_path: Path):
+    p = make(tmp_path)
+    r = tool(p, "set_estimate", of="demand", data=DAYS, source="the till rolls, 2026", where="nine Saturdays")
+    assert r.ok, r.body
+    e = stp.load(p / REL).item("E:estimate/demand")
+    assert e["from"] == {"source": "the till rolls, 2026", "where": "nine Saturdays"}
+    assert e["stance"] == "observed"                         # data cited, no stance given
+    assert list(e).index("from") == list(e).index("terms" if "terms" in e else "data") + 1
+    assert "figure-cited" not in lint(p).checks()            # an honest observed: no warning
+    r = tool(p, "read_stp", item="E:estimate/demand")
+    assert r.ok and "the till rolls, 2026" in r.body and "nine Saturdays" in r.body
+    # A stance given wins; the citation stays when the data are given again without one.
+    assert tool(p, "set_estimate", of="demand", data=DAYS + ", 330", stance="given").ok
+    e = stp.load(p / REL).item("E:estimate/demand")
+    assert e["stance"] == "given" and e["from"]["where"] == "nine Saturdays"
+    # Empty tags clear it; a range in place of the data drops it.
+    assert tool(p, "set_estimate", of="demand", source="", where="").ok
+    assert "from" not in stp.load(p / REL).item("E:estimate/demand")
+    assert tool(p, "set_estimate", of="demand", source="the till rolls", where="Saturdays").ok
+    assert tool(p, "set_estimate", of="demand", low="190", mid="250", high="340", stance="given").ok
+    assert "from" not in stp.load(p / REL).item("E:estimate/demand")
+
+
+def test_an_estimates_citation_is_refused_when_malformed_or_beside_a_range(tmp_path: Path):
+    p = make(tmp_path)
+    before = (p / REL).read_bytes()
+    r = tool(p, "set_estimate", of="demand", data=DAYS, source="the till rolls, 2026")
+    assert not r.ok and ("An estimate cites the data it is fitted from as {source, where} or {ref, field}; "
+                         "E:estimate/demand's from is neither.") in r.body
+    r = tool(p, "set_estimate", of="demand", low="190", mid="250", high="340", source="the till", where="Saturdays")
+    assert not r.ok and "give it with data, not with low, mid and high" in r.body
+    r = tool(p, "set_estimate", of="demand", source="the till", where="Saturdays")      # the demand is a range now
+    assert not r.ok and "give it with data" in r.body
+    assert (p / REL).read_bytes() == before
+    assert {"source", "where"} <= tools._NATIVE_PARAMS["set_estimate"]
+
+
+def test_a_settled_decision_is_not_settled_again(tmp_path: Path):
+    p = make(tmp_path)
+    before = (p / REL).read_bytes()
+    r = tool(p, "settle_decision", id="S:decision/1", confirmed="yes", at="2026-12-17")
+    assert not r.ok and ("S:decision/1 is already settled (at 2026-12-17T19:00:00Z, by the baker): a settled "
+                         "decision is not settled again.") in r.body
+    assert (p / REL).read_bytes() == before
+    with pytest.raises(stp.StpError, match="already settled"):
+        stp_ops.settle_decision(stp.load(p / REL), stp_ops.Beside("bakery.stp.cosm", now="2026-12-17T18:30:00Z"),
+                                id="S:decision/1")
+    # Without an id, a settled decision is not the one waiting.
+    r = tool(p, "settle_decision", confirmed="yes")
+    assert not r.ok and "there is none waiting" in r.body

@@ -33,7 +33,8 @@ NATIVE_PARAMS: dict[str, str] = {
     "read_stp": "path stage item",
     "add_option": "path id name short summary baseline takes leaves sets says map confirmed by",
     "set_quantity": "path id name symbol unit value formula source where outcome answers stance says",
-    "set_estimate": "path id of under low mid high percentiles floor ceiling data terms stance by question says",
+    "set_estimate": "path id of under low mid high percentiles floor ceiling data terms source where stance by "
+                    "question says",
     "link_quantities": "path id between strength moves says",
     "set_passmark": "path id name of test",
     "run_stp": "path trials",
@@ -46,8 +47,7 @@ NATIVE_PARAMS: dict[str, str] = {
 #: example is one call the parser reads, with only the tool's own parameters. Its words wait for the owner's ruling.
 GUIDE = """\
 Solution To Problem tools (a `.stp.cosm` problem beside its `.girraph` map; the library beside it is made from the \
-estimates). Never write either file whole. The person gives the numbers; a figure you propose is stance assumed; \
-observed is only a fit to cited data.
+estimates). Never write either file whole. Observed is only a fit to cited data.
 - read_stp: the problem short, one stage (map, options, estimates, run, decision, solved), or one item whole.
 <tool name="read_stp"><path>plans/bakery.stp.cosm</path><stage>run</stage></tool>
 - add_option: the first call makes the file, only after the person says in their own words the map is complete \
@@ -60,7 +60,8 @@ position per issue. A long name may carry a short one for screens (short).
 - set_quantity: add or change a quantity: a name and a symbol, and a value, a formula, or none yet.
 <tool name="set_quantity"><path>plans/bakery.stp.cosm</path><symbol>demand</symbol>\
 <name>Loaves people would buy in a day</name><unit>count</unit></tool>
-- set_estimate: a range for one quantity (low, mid, high at 10/50/90), under one option or none. Ask one at a time.
+- set_estimate: a range for one quantity (low, mid, high at 10/50/90), under one option or none, or data cited by \
+source and where. Ask one at a time.
 <tool name="set_estimate"><path>plans/bakery.stp.cosm</path><of>demand</of><low>190</low><mid>250</mid>\
 <high>340</high><floor>0</floor></tool>
 - link_quantities: two estimates that move together (or apart): weak, medium or strong.
@@ -316,11 +317,16 @@ def run_update_option(project_dir: Path, call: Any) -> Any:
     return _write("update_option", project_dir, call, op)
 
 
-def run_set_quantity(project_dir: Path, call: Any) -> Any:
+def _cited(call: Any) -> dict | str | None:
+    """`<source>` and `<where>` as a `from`: None when neither is given, "" (clear it) when both are empty."""
     source, where = _get(call, "source"), _get(call, "where")
-    frm = None
-    if source is not None or where is not None:
-        frm = {"source": source, "where": where} if (source or where) else ""
+    if source is None and where is None:
+        return None
+    return {"source": source, "where": where} if (source or where) else ""
+
+
+def run_set_quantity(project_dir: Path, call: Any) -> Any:
+    frm = _cited(call)
     value = _get(call, "value")
     kw = dict(ref=_get(call, "id") or None, name=_get(call, "name"), symbol=_get(call, "symbol"),
               unit=_get(call, "unit"), value=stp_ops._UNSET if value is None else value,
@@ -335,7 +341,7 @@ def run_set_estimate(project_dir: Path, call: Any) -> Any:
         return _result("set_estimate", call.path or "", False, "error: missing <of>: the quantity the range is for.")
     kw = {k: _get(call, k) for k in ("low", "mid", "high", "percentiles", "floor", "ceiling", "data", "terms",
                                      "stance", "by", "question", "says")}
-    kw.update(of=of, under=_get(call, "under") or None, id=_get(call, "id") or None)
+    kw.update(of=of, under=_get(call, "under") or None, id=_get(call, "id") or None, from_=_cited(call))
     return _write("set_estimate", project_dir, call, lambda st, at: stp_ops.set_estimate(st, at, **kw))
 
 

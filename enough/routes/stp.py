@@ -130,14 +130,15 @@ def build_router(ctx: AppContext) -> APIRouter:
     async def api_stp_estimate(request: Request) -> dict[str, Any]:
         """Give a quantity's range under one option or none (the person's figures are `given`; Accept on a
         proposal sends them again with stance given). Body: {path, of, under?, id?, low, mid, high, percentiles?,
-        floor?, ceiling?, data?, terms?, stance?, by?, question?, says?}."""
+        floor?, ceiling?, data?, terms?, from?, stance?, by?, question?, says?}. `from`: where data come from,
+        {source, where} or {ref, field}, as a quantity's (an empty one clears it); data cited are `observed`."""
         b = await _body(request)
         path = (b.get("path") or "").strip()
         if not b.get("of"):
             raise HTTPException(400, "missing of: the quantity the range is for")
         kw = {k: b.get(k) for k in ("low", "mid", "high", "percentiles", "floor", "ceiling", "data", "terms",
                                     "stance", "by", "question", "says")}
-        kw.update(of=b["of"], under=b.get("under") or None, id=b.get("id") or None)
+        kw.update(of=b["of"], under=b.get("under") or None, id=b.get("id") or None, from_=b.get("from"))
         return await _apply(path, "estimate", lambda st, at: stp_ops.set_estimate(st, at, **kw))
 
     @router.post("/api/stp/link")

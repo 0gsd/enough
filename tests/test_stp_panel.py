@@ -456,9 +456,14 @@ def test_a_date_the_route_refuses_is_said_where_the_panel_says_refusals(solved):
     said = r.json()["detail"]
     assert said == "The decision's date (on) is 2099-01-02, which is after today (2026-12-17): a decision is dated " \
                    "when it was made."
-    r = solved.post("/api/stp/decision", json={"path": REL, "settle": True, "id": "S:decision/1", "at": "2026-11-30"})
+    r = solved.post("/api/stp/decision", json={"path": REL, "chose": "O:option/second-batch",
+                                                "because": "It pays for itself 66% of the time."})
+    assert r.status_code == 200 and r.json()["item"]["id"] == "S:decision/2"
+    r = solved.post("/api/stp/decision", json={"path": REL, "settle": True, "id": "S:decision/2", "at": "2026-11-30"})
     assert r.status_code == 400 and r.json()["detail"] == "The settling's date (at) is 2026-11-30, before " \
-                                                          "S:decision/1 was made (2026-12-17)."
+                                                          "S:decision/2 was made (2026-12-17)."
+    r = solved.post("/api/stp/decision", json={"path": REL, "settle": True, "id": "S:decision/1"})   # lane XR
+    assert r.status_code == 400 and "S:decision/1 is already settled" in r.json()["detail"]
     data, gmap = _answers(solved)
     ui = {"step": "chances", "ro": False, "sel": "", "form": "", "error": said, "busy": False}
     h = _page(f"const ix = stpIx({json.dumps(data)}, {json.dumps(gmap)});\n"

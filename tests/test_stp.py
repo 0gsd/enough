@@ -489,6 +489,23 @@ def test_an_observed_estimate_is_fitted_from_cited_data_or_the_lint_says_what_to
     assert "figure-cited" not in lint(st, beside=False).checks()
 
 
+def test_an_estimates_from_in_neither_form_is_an_error():
+    """Lane XR: an estimate cites its data as a quantity cites a figure; a `from` in neither form is an error, whatever
+    the stance (the tools refuse it with the same sentence)."""
+    st = fresh()
+    e = node(st, "E:estimate/demand")
+    e["from"] = {"guess": "the baker"}
+    found = [f for f in lint(st, beside=False).findings if f.check == "figure-cited"]
+    assert [(f.severity, f.item, f.field, f.message) for f in found] == [
+        ("error", "E:estimate/demand", "from", "An estimate cites the data it is fitted from as {source, where} or "
+         "{ref, field}; E:estimate/demand's from is neither.")]
+    for good in ({"source": "the till rolls, 2026", "where": "nine Saturdays"},
+                 {"ref": "ref:atom/bakery//till", "field": "loaves"}):
+        e["from"] = good
+        assert stp.cites(good) and "figure-cited" not in lint(st, beside=False).checks()
+    assert not stp.cites({"source": " ", "where": "p. 4"}) and not stp.cites("the till")
+
+
 @pytest.mark.parametrize("on, at, said", [
     ("2026-12-17", "2026-12-17T19:00:00Z", []),
     ("2017-10", "2017-11-02", []),                          # a month, and a day settled after it

@@ -261,3 +261,20 @@ def test_a_decision_and_its_settling_made_earlier_through_the_routes(client: Tes
     r = client.post("/api/stp/decision", json={"path": REL, "chose": "bigger-oven", "because": "One bake is enough.",
                                                "on": "2027-01-01"})
     assert r.status_code == 400 and "after today" in r.json()["detail"]
+
+
+def test_an_estimates_citation_and_a_second_settling_through_the_routes(client: TestClient, project: Path):
+    """Lane XR: the estimate route takes `from` as the quantity route does; a settled decision is refused a second
+    settling."""
+    days = [205, 230, 244, 251, 260, 268, 281, 300, 322]
+    cite = {"ref": "ref:atom/bakery//till", "field": "loaves"}
+    r = client.post("/api/stp/estimate", json={"path": REL, "of": "demand", "data": days, "from": cite})
+    assert r.status_code == 200 and r.json()["item"]["from"] == cite and r.json()["item"]["stance"] == "observed"
+    assert stp.load(project / REL).item("E:estimate/demand")["from"] == cite
+    r = client.post("/api/stp/estimate", json={"path": REL, "of": "demand", "data": days, "from": {"where": "p. 4"}})
+    assert r.status_code == 400 and "E:estimate/demand's from is neither" in r.json()["detail"]
+    r = client.post("/api/stp/estimate", json={"path": REL, "of": "demand", "from": ""})
+    assert r.status_code == 200 and "from" not in r.json()["item"]
+    r = client.post("/api/stp/decision", json={"path": REL, "settle": True, "id": "S:decision/1", "at": "2026-12-01"})
+    assert r.status_code == 400 and r.json()["detail"].startswith("S:decision/1 is already settled (at 2026-12-17")
+    assert stp.load(project / REL).item("S:decision/1")["settled"]["by"] == "the baker"

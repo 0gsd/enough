@@ -1167,6 +1167,22 @@ def _rho(link: dict) -> float:
     return -r if link.get("moves") == "apart" else r
 
 
+def cites(f: Any) -> bool:
+    """A `from` in either form a citation takes: `{source, where}` (a published source) or `{ref, field}` (a
+    company's)."""
+    if not isinstance(f, dict):
+        return False
+    company = isinstance(f.get("ref"), str) and bool(f["ref"].strip())
+    published = isinstance(f.get("source"), str) and bool(f["source"].strip()) and bool(f.get("where"))
+    return company or published
+
+
+def estimate_from_neither(eid: str) -> str:
+    """`figure-cited`'s sentence for an estimate's `from` in neither form; the tools refuse with it too."""
+    return (f"An estimate cites the data it is fitted from as {{source, where}} or {{ref, field}}; {eid}'s from is "
+            f"neither.")
+
+
 def library_sips(st: Stp) -> tuple[list[dict], list[dict]]:
     """The SIPs and links the library beside the file must hold, ready for `sipmath.write_library`: one SIP per
     estimate (named by `sip_name`, its stream `var` under the header's entity), and each link's figure. Raises
@@ -1963,17 +1979,17 @@ class _Lint:
     # ---- estimates, streams and links
 
     def observed_estimates(self) -> None:
-        """An estimate is observed only when it is fitted from cited data, in the data form; a range a person gives is
-        given. A warning, not an error: files written before the rule do this."""
+        """An estimate's `from` is written as a quantity's is (an error when it is neither form). An estimate is
+        observed only when it is fitted from cited data, in the data form; a range a person gives is given. A
+        warning, not an error: files written before the rule do this."""
         for e in self.st.items("estimate"):
+            if "from" in e and not cites(e["from"]):
+                self.add("figure-cited", e["id"], "from", estimate_from_neither(e["id"]))
             if e.get("stance") != "observed":
                 continue
-            f = e.get("from")
-            cited = isinstance(f, dict) and (isinstance(f.get("ref"), str)
-                                             or (isinstance(f.get("source"), str) and bool(f.get("where"))))
             if "data" not in e:
                 why = "its figures are a range, not fitted from data"
-            elif not cited:
+            elif "from" not in e:
                 why = "it cites no data (from: {source, where})"
             else:
                 continue
