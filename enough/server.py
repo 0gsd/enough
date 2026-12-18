@@ -1413,13 +1413,21 @@ async def _run_turn(
       - event: error          { "message": ... }
     """
     async with session.generation_lock:
+        window = _current_ctx_size(session) or session.last_usage.get("ctx")
+        # 0.9.4 (ruling 13): Solution To Problem mode needs a 16k window or
+        # more; below that the turn says so and does not start.
+        too_small = prompt_mod.stp_window_refusal(session.project_dir, window)
+        if too_small is not None:
+            await session.emit("error", {"message": too_small, "kind": "stp_window"})
+            await session.emit("done", {})
+            return
         # Re-assemble system prompt fresh per spec.
         # 0.5.1: the lean profile when the full prompt would take more than
         # half the live window (`prompt.choose_profile`); the preflight showed
         # the same choice in the empty conversation. `prompt_profile` is what
         # `/api/llm-status` reports, so a bug report can say which ran.
         system_prompt, session.prompt_profile = prompt_mod.assemble_for_window(
-            session.project_dir, _current_ctx_size(session) or session.last_usage.get("ctx"), pal=pal)
+            session.project_dir, window, pal=pal)
 
         tool_calls_for_log: list[tuple[str, str]] = []
         assistant_text_for_log: list[str] = []

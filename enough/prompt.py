@@ -1178,6 +1178,22 @@ def stp_tool_refusal(project_dir: Path, name: str) -> str | None:
             + " and ".join(missing) + " in the sidebar.")
 
 
+#: The smallest model window the mode starts in (owner, 2026-12-17, checkpoint B ruling 13): its lean prompt is about
+#: 9.6k tokens, which no 8k window holds with the reply's reserve (`tests/test_prompt_weight.py`).
+STP_MODE_MIN_WINDOW = 16_384
+
+
+def stp_window_refusal(project_dir: Path, n_ctx: int | None) -> str | None:
+    """The sentence a turn answers with, instead of starting, when Solution To Problem mode is on and the model's
+    window is known and under `STP_MODE_MIN_WINDOW`; None otherwise (the mode off, an unknown window, a cloud
+    model's). The turn sends nothing to the model."""
+    if not n_ctx or int(n_ctx) >= STP_MODE_MIN_WINDOW or not stp_mode_on(project_dir):
+        return None
+    return (f"Solution To Problem needs a model window of {STP_MODE_MIN_WINDOW // 1024}k tokens or more, and this "
+            f"model's is {int(n_ctx):,}. Choose a larger window or another model in the model settings, or turn "
+            f"off {STP_READVISOR} to talk without the mode.")
+
+
 def estimate_tokens(text: str) -> int:
     """A char-based token estimate for choosing a profile (exact counts are the
     preflight's, from `/tokenize`)."""

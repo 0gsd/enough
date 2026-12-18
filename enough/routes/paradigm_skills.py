@@ -17,7 +17,7 @@ from .. import agent_free as _agent_free
 from .. import prompt as prompt_mod
 from ..prompt import list_paradigms, list_roles, list_skills, set_active_paradigm, set_role_enabled
 from .common import AppContext
-from ..server import _escape_html, _readvisor_origin
+from ..server import _current_ctx_size, _escape_html, _readvisor_origin
 
 
 def build_router(ctx: AppContext) -> APIRouter:
@@ -51,6 +51,10 @@ def build_router(ctx: AppContext) -> APIRouter:
             return None
         return skills, [s for s in skills if prompt_mod._skill_enabled(rness, s)]
 
+    def _window() -> int | None:
+        """The model's window as the turn reads it (the supervisor's, else the last reply's)."""
+        return _current_ctx_size(session) or (getattr(session, "last_usage", None) or {}).get("ctx")
+
     def _stp_mode_note(where: str) -> str:
         """The sidebar's Solution To Problem line (0.9.4), a row for the
         readvisors list (`where="roles"`) or the skills list (`"skills"`):
@@ -62,7 +66,10 @@ def build_router(ctx: AppContext) -> APIRouter:
         the page to translate."""
         mode = prompt_mod.stp_mode(project_dir)
         rv, sk = prompt_mod.STP_READVISOR, prompt_mod.STP_SKILL
-        if mode.on:
+        too_small = prompt_mod.stp_window_refusal(project_dir, _window()) if mode.on else None
+        if too_small:
+            note, text = "small-window", too_small
+        elif mode.on:
             note, text = "on", f"Solution To Problem is on: {rv} with {sk}."
         elif mode.readvisor:
             note, text = "want-skill", f"Turn on the {sk} skill too for Solution To Problem."
@@ -86,10 +93,14 @@ def build_router(ctx: AppContext) -> APIRouter:
     async def api_stp_mode() -> dict[str, Any]:
         """Solution To Problem mode for the sidebar and the panel: on, its two
         halves, whether the readvisor is in the project, whether a
-        `.stp.cosm` is."""
+        `.stp.cosm` is; the window it needs and the model's (None when unknown) and, when the mode is on and
+        the window too small, the sentence a turn answers with instead of starting (`window_refusal`)."""
         mode = prompt_mod.stp_mode(project_dir)
+        window = _window()
         return {"on": mode.on, "skill": mode.skill, "readvisor": mode.readvisor,
                 "readvisor_present": mode.readvisor_present, "files": mode.files,
+                "min_window": prompt_mod.STP_MODE_MIN_WINDOW, "window": window,
+                "window_refusal": prompt_mod.stp_window_refusal(project_dir, window),
                 "skill_name": prompt_mod.STP_SKILL,
                 "readvisor_name": prompt_mod.STP_READVISOR}
 
