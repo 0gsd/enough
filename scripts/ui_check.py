@@ -196,6 +196,25 @@ class Run:
         fresh.load()
         return fresh
 
+    def replace_at(self, mode: str, vp: Viewport) -> Driver:
+        """A fresh tab for the next screen of a sweep, booted at `vp`.
+
+        `recover()` loads the new tab at the browser's default size, and a
+        page resized after it booted is not the page every other screen
+        starts from (each starts from a reload at its own viewport). The
+        composure is the one that shows it: the resize is its stage
+        changing size, so it arms the auto fit (`_compFitT`, 160ms), and a
+        screen that sets its own view in the meantime — composure-links
+        sets 100% — has that view refitted under the measurement (five
+        cards fitted into the stage, the link bar's buttons 12px high).
+        Reloading at `vp` makes the stage's first size its only size, and
+        the auto fit never fires on a first report.
+        """
+        driver = self.recover(mode)
+        driver.set_viewport(vp)
+        driver.reload()
+        return driver
+
     def log(self, msg: str) -> None:
         if self.verbose:
             print(f"    {msg}", flush=True)
@@ -215,13 +234,11 @@ class Run:
                 driver.set_viewport(vp)
             for screen in todo:
                 if self.on_tab.get(mode, 0) >= self.TAB_LIFETIME:
-                    driver = self.recover(mode)
-                    driver.set_viewport(vp)
+                    driver = self.replace_at(mode, vp)
                 self.on_tab[mode] = self.on_tab.get(mode, 0) + 1
                 self.pump_idle_tabs(mode)
                 if not self.one_screen(driver, screen, vp, lang):
-                    driver = self.recover(mode)
-                    driver.set_viewport(vp)
+                    driver = self.replace_at(mode, vp)
             if mode == "project" and any(s.name == "project-base" for s in todo):
                 self.one_scaled_base(driver, vp, lang)
 
