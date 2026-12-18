@@ -28457,8 +28457,12 @@
     es.addEventListener('error', (e) => {
       try {
         const { message, kind } = JSON.parse(e.data || '{}');
+        const said = kind === 'stp_window' ? stpWindowRefusalText(message) : (message || 'stream error');
         conversation.insertAdjacentHTML('beforeend',
-          `<div class="msg assistant"><div class="role">error</div><div class="body error">${escapeHtml(message || 'stream error')}</div></div>`);
+          `<div class="msg assistant"><div class="role">error</div><div class="body error">${escapeHtml(said)}</div></div>`);
+        // Solution To Problem mode on and the model's window too small (0.9.4): the turn did not start; the
+        // model window is where a larger one is chosen.
+        if (kind === 'stp_window') stpWindowAfterError(conversation.lastElementChild);
         // A first-turn context overflow: the notice (and its one-click
         // larger window, when there is one) goes right under the error.
         if (kind === 'ctx_overflow') ctxNoticeAfterError(conversation.lastElementChild);
@@ -28610,6 +28614,28 @@
         case 'want-both': return stpFill(t('stp.mode.wantBoth', 'This project holds a Solution To Problem file: turn on {0} and the {1} skill to work on it.'), rv, sk);
         default: return null;
       }
+    }
+
+    // A turn's refusal when Solution To Problem mode is on and the model's window is under 16k (error kind
+    // `stp_window`), in the UI language; the window's size is read from the server's sentence.
+    function stpWindowRefusalText(message) {
+      const m = /this model's is ([\d,]+)/.exec(message || '');
+      if (!m) return stpFill(t('stp.mode.smallWindow', 'Solution To Problem needs a model window of 16k tokens or more. Choose a larger window or another model in the model settings, or turn off {0}.'), 'probability-manager');
+      return stpFill(t('stp.window.turn', "Solution To Problem needs a model window of 16k tokens or more, and this model's is {0}. Choose a larger window or another model in the model settings, or turn off {1} to talk without the mode."), m[1], 'probability-manager');
+    }
+
+    function stpWindowAfterError(msgEl) {
+      const body = msgEl && msgEl.querySelector('.body.error');
+      if (!body) return;
+      const row = document.createElement('div');
+      row.className = 'ctx-notice-actions';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ctx-notice-btn stp-window-open';
+      b.textContent = t('chat.ctx.open', 'open the model window');
+      b.addEventListener('click', () => openModelModal());
+      row.appendChild(b);
+      body.insertAdjacentElement('afterend', row);
     }
 
     function stpPaintModeNotes() {
@@ -32327,6 +32353,8 @@
         passmarks: of('passmark'), runs, run: runs.length ? runs[runs.length - 1] : null,
         decision: decisions.length ? decisions[decisions.length - 1] : null,
         mapNodes, nodes, errors: lint.errors || [], warnings: lint.warnings || [], stale: (data && data.stale) || {},
+        // The options the latest run has no result for, as the route says ("Not run yet").
+        notRunYet: new Set((data && Array.isArray(data.not_run_yet)) ? data.not_run_yet : []),
       };
     }
 
@@ -32342,16 +32370,13 @@
       return stpQName(ix, e.of) + (e.under ? ' (' + stpUnder(ix, e.under) + ')' : '');
     }
 
-    // The ids of the options the latest run ran.
-    function stpRan(ix) {
-      return new Set(((ix.run && ix.run.results) || []).map((r) => r && r.option).filter(Boolean));
-    }
-
-    // What the lint says still has no value under an option ("Under O:option/x, nothing gives E:quantity/y …").
+    // What the lint says still has no value under an option ("Under O:option/x, nothing gives E:quantity/y …"),
+    // an error, or a warning opening "Not run yet: " for an option added after the latest run.
     function stpMissingUnder(ix) {
       const out = [];
-      ix.errors.forEach((f) => {
-        const m = f && f.check === 'one-source' ? /^Under (O:option\/\S+), nothing gives (\S+) a value/.exec(f.message || '') : null;
+      ix.errors.concat(ix.warnings).forEach((f) => {
+        const m = f && f.check === 'one-source'
+          ? /^(?:Not run yet: )?Under (O:option\/\S+), nothing gives (\S+) a value/.exec(f.message || '') : null;
         if (m) out.push({ under: m[1], of: m[2] });
       });
       return out;
@@ -32499,18 +32524,17 @@
         if (can && ui.form === 'opt-add') h += stpOptionFormHTML(ix, null);
         return h;
       }
-      const ran = stpRan(ix);
       h += '<h3>' + stpEsc(t('stp.step.options', 'Options')) + addBtn + '</h3>';
       h += '<table class="stp-opts"><thead><tr><th>' + stpEsc(t('stp.opt.option', 'Option')) + '</th><th>'
         + stpEsc(t('stp.opt.takes', 'Takes')) + '</th><th>' + stpEsc(t('stp.opt.leaves', 'Leaves standing'))
         + '</th><th></th></tr></thead><tbody>';
       ix.options.forEach((o) => {
-        const fresh = !!ix.run && !ran.has(o.id);
+        const fresh = ix.notRunYet.has(o.id);
         const takes = stpList(o.takes).map(stpRef);
         const leaves = stpList(o.leaves).map(stpRef);
         h += '<tr data-stp-option="' + stpEsc(o.id) + '"' + (fresh ? ' class="is-new"' : '') + '><td><b>' + stpEsc(o.name) + '</b>'
           + (o.short ? ' <span class="stp-muted small">(' + stpEsc(o.short) + ')</span>' : '')
-          + (fresh ? ' <span class="stp-tag notrun">' + stpEsc(t('stp.opt.new', 'new since the run')) + '</span>' : '')
+          + (fresh ? ' <span class="stp-tag notrun">' + stpEsc(t('stp.run.notYet', 'Not run yet')) + '</span>' : '')
           + '<div class="stp-muted small">' + stpEsc(o.summary || '') + '</div></td><td>'
           + takes.map((id) => '<div><span class="stp-id">' + stpEsc(id) + '</span> ' + stpEsc(stpNodeLabel(ix, id)) + '</div>'
             + stpArgsOf(ix, id, 'support').map((a) => '<div class="stp-arg">➕ ' + stpEsc(a.label || '') + '</div>').join('')).join('')
@@ -32654,8 +32678,7 @@
 
     function stpStaleHTML(ix) {
       if (!ix.run) return '';
-      const ran = stpRan(ix);
-      if (ix.options.some((o) => !ran.has(o.id))) {
+      if (ix.notRunYet.size) {
         return '<div class="stp-note warn">⚠ ' + stpEsc(t('stp.run.stale', 'This run is out of date: an option was added since. Run it again.')) + '</div>';
       }
       if ((ix.stale[ix.run.id] || []).length) {
@@ -32678,8 +32701,9 @@
         ix.passmarks.forEach((p) => {
           const c = r && r.chances ? r.chances[p.id] : undefined;
           if (!ix.run) h += '<td class="stp-muted small">—</td>';
-          else if (!r) h += '<td><span class="stp-tag notrun">' + stpEsc(t('stp.run.notYet', 'Not run yet')) + '</span></td>';
-          else if (typeof c !== 'number') h += '<td class="stp-muted small" title="' + stpEsc(t('stp.run.notScored', 'not scored: changing nothing fixes it')) + '">—</td>';
+          else if (ix.notRunYet.has(o.id)) h += '<td><span class="stp-tag notrun">' + stpEsc(t('stp.run.notYet', 'Not run yet')) + '</span></td>';
+          else if (!r) h += '<td class="stp-muted small">—</td>';
+          else if (typeof c !== 'number') h += '<td class="stp-muted small" title="' + stpEsc(t('stp.run.notScored', 'not scored: the baseline fixes this measure')) + '">—</td>';
           else h += '<td><b>' + stpPct(c) + '</b> ' + stpBar(c) + '</td>';
         });
         h += '</tr>';

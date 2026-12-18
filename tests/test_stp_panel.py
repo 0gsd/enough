@@ -170,17 +170,39 @@ def test_every_string_is_in_the_catalog_and_none_names_what_the_screen_must_not(
     assert (said["stp.step.map"], said["stp.step.options"], said["stp.step.chances"]) == ("Map", "Options", "Chances")
 
 
+
+@needs_node
+def test_a_turn_refused_for_a_small_window_is_said_where_the_error_shows():
+    """A turn in Solution To Problem mode under a 16k window ends with an `error` of kind `stp_window`: the chat says
+    it in the UI language, with the model's window read from the server's sentence, and offers the model window."""
+    from enough import prompt as prompt_mod
+    listener = HTML[HTML.index("es.addEventListener('error', (e) => {"):]
+    listener = listener[:listener.index("\n    });\n")]
+    assert "kind === 'stp_window' ? stpWindowRefusalText(message)" in listener
+    assert "if (kind === 'stp_window') stpWindowAfterError(conversation.lastElementChild);" in listener
+    assert "openModelModal()" in _fn("stpWindowAfterError")
+    told = prompt_mod.STP_READVISOR
+    server = (f"Solution To Problem needs a model window of 16k tokens or more, and this model's is 8,192. Choose a "
+              f"larger window or another model in the model settings, or turn off {told} to talk without the mode.")
+    js = ("const t = (k, d) => d;\n" + _fn("stpFill") + _fn("stpWindowRefusalText")
+          + f"\nconsole.log(JSON.stringify([stpWindowRefusalText({json.dumps(server)}), stpWindowRefusalText('')]))")
+    r = subprocess.run([NODE, "-e", js], capture_output=True, text=True, timeout=30)  # type: ignore[list-item]
+    assert r.returncode == 0, r.stderr
+    said, bare = json.loads(r.stdout)
+    assert said == server
+    assert bare.startswith("Solution To Problem needs a model window of 16k tokens or more.") and told in bare
+
 @needs_node
 def test_figures_short_names_and_who():
     out = _page("console.log(JSON.stringify([stpFig(0.656, 'share'), stpFig(2.2, 'count'), stpFig(52.6323, 'count'),"
                 " stpFig(-17828.2, 'USD'), stpFig(4.5, 'USD'), stpFig(-0.2, 'count'), stpFig(null, 'USD'),"
                 " stpShort({name: 'Build direct connections to the ten largest banks'}),"
                 " stpShort({name: 'Build direct connections to the ten largest banks', short: 'Direct connections'}),"
-                " stpShort({name: 'Change nothing'}), stpOptName({name: 'Build direct connections to the ten largest banks'}),"
+                " stpShort({name: 'As it is'}), stpOptName({name: 'Build direct connections to the ten largest banks'}),"
                 " stpWho('the person'), stpWho(''), stpWho('probability-manager'), stpWho('the baker'),"
                 " stpPathFor('plans/bakery.girraph'), stpKey(0), stpKey(1)]))")
     assert out == ["66%", "2.2", "53", "−17,828", "4.5", "−0.2", "…",
-                   "Build direct connections to…", "Direct connections", "Change nothing",
+                   "Build direct connections to…", "Direct connections", "As it is",
                    '<span title="Build direct connections to the ten largest banks">Build direct connections to…</span>',
                    "you", "you", "Probability Manager", "the baker", "plans/bakery.stp.cosm", "P", "Q"]
 
@@ -203,7 +225,7 @@ def test_the_options_step_is_a_table_against_the_map(solved):
     assert 'data-stp-act="form:opt-rename:O:option/second-batch"' in row and 'data-stp-act="drop:O:option/second-batch"' in row
     assert 'data-stp-act="form:opt-merge:O:option/second-batch"' in row
     # the baseline cannot be dropped: a tag, no actions
-    base = h[h.index('data-stp-option="O:option/change-nothing"'):h.index('data-stp-option="O:option/second-batch"')]
+    base = h[h.index('data-stp-option="O:option/as-it-is"'):h.index('data-stp-option="O:option/second-batch"')]
     assert 'class="stp-tag base"' in base and "Every chance is compared with this" in base and "data-stp-act" not in base
     # the open issues the estimates answer, and the positions no option takes
     assert "Open issues answered by an estimate" in txt
@@ -241,8 +263,8 @@ def test_the_chances_step_puts_what_goes_in_beside_what_comes_out(solved):
     assert "1,000 trials, the same for every option · 2026-12-17 · 1 of 6 estimates assumed" in _text(right)
     grid = right[right.index('<table class="stp-grid">'):right.index("</table>")]
     assert _text(grid).split() == (
-        "P chance Q chance Change nothing — 27% Bake a second batch at nine 66% 77% Buy a bigger oven 81% 91%").split()
-    assert 'title="not scored: changing nothing fixes it"' in grid
+        "P chance Q chance As it is — 27% Bake a second batch at nine 66% 77% Buy a bigger oven 81% 91%").split()
+    assert 'title="not scored: the baseline fixes this measure"' in grid
     # opened: the decision's option, its ranges low · middle · high and what moves them most
     assert '<tr class="sel" data-stp-act="sel:O:option/second-batch" aria-selected="true">' in grid
     detail = _text(right[right.index('class="stp-detail"'):])
@@ -254,7 +276,7 @@ def test_the_chances_step_puts_what_goes_in_beside_what_comes_out(solved):
     dec = right[right.index("<h3>Decision · Solution</h3>"):]
     assert dec.index('class="stp-solution"') < dec.index("<dl>")
     assert "Solution Bake a second batch at nine Settled by the baker on 2026-12-17" in _text(dec)
-    assert "Over Change nothing, Buy a bigger oven" in _text(dec)
+    assert "Over As it is, Buy a bigger oven" in _text(dec)
     assert "Wages are a proposal" not in dec and "A second baker's wages for the year : The wages are a proposal" in _text(dec)
     assert "Look again 2027-03" in _text(dec) and "Decided by the baker on 2026-12-17 · Rests on the run of 2026-12-17" in _text(dec)
     assert "data-stp-act=\"settle\"" not in dec
@@ -279,7 +301,7 @@ def test_the_forms_open_in_place(solved):
     h = _draw(solved, "options", form="opt-merge:O:option/second-batch")
     merge = h[h.index('data-stp-form="merge"'):]
     assert '<option value="O:option/bigger-oven">Buy a bigger oven</option>' in merge
-    assert "O:option/change-nothing" not in merge[:merge.index("</select>")]
+    assert "O:option/as-it-is" not in merge[:merge.index("</select>")]
     assert 'data-stp-form="link"' in _draw(solved, "chances", form="link-add")
 
 
@@ -337,10 +359,15 @@ def test_the_six_states_from_an_unconfirmed_map_to_the_solution(tmp_path: Path):
                                              "takes": ["map#p2"], "sets": "cost = wages"})
         assert r.status_code == 200, r.text
         oid = r.json()["item"]["id"]
-        short = r.json()["item"].get("short")      # lane RB's optional field: shown when the route keeps it
+        assert r.json()["item"]["short"] == "Second delivery"
         h = _draw(c, "options")
         new = h[h.index(f'data-stp-option="{oid}" class="is-new">'):]
-        assert "new since the run" in new[:400] and (short is None or "(Second delivery)" in new[:400])
+        assert '<span class="stp-tag notrun">Not run yet</span>' in new[:400] and "(Second delivery)" in new[:400]
+        # the grid shows the short, and the route says which options the run has not run
+        assert _answers(c)[0]["not_run_yet"] == [oid]
+        h = _draw(c, "chances", sel=oid)
+        grid = h[h.index('<table class="stp-grid">'):]
+        assert f'data-stp-act="sel:{oid}" aria-selected="true"><td><span title="Ask the mill for a second delivery">Second delivery</span></td>' in grid
         h = _draw(c, "chances", sel=oid)
         assert "This run is out of date: an option was added since. Run it again." in h
         assert '<span class="stp-tag notrun">Not run yet</span>' in h
