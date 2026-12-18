@@ -502,3 +502,28 @@ def test_the_girraph_tools_send_the_change_signal_too(tmp_path: Path):
                         ("remove_node", {"id": "q1", "confirmed": "yes"})):
         r = tools._DISPATCH[name](tmp_path, call(name, rel, **extra))
         assert r.ok and r.side_effects[change_signal.EVENT]["kind"] == "girraph", name
+
+
+# ---------------------------------------------------------------------------------------------------- checkpoint B
+
+def test_checkpoint_b_worth_asking_per_estimate_the_map_in_the_option_tools_and_the_person(tmp_path: Path):
+    """Rulings 8, 9 and 10, as built by lane ST: worth-asking is worked per estimate, its method `tenths 1` named
+    in the run's record; confirming the map rides inside the option tools (the tools stay eleven); `by` is "the
+    person" in the file when nobody is named."""
+    # 8
+    p = make(tmp_path)
+    assert stp_ops.WORTH_METHOD == "tenths 1"
+    assert tool(p, "set_quantity", id="price", value="5").ok and tool(p, "run_stp").ok
+    wa = stp.load(p / REL).item("R:run/2")["worth-asking"]
+    assert wa["method"] == "tenths 1"
+    rows = [r for rs in wa["passmarks"].values() for r in rs]
+    assert rows and all(set(r) == {"estimate", "share"} and r["estimate"].startswith("E:estimate/") for r in rows)
+    # 9
+    assert len(stp_tools.STP_TOOL_NAMES) == 11 and "confirm_map" not in stp_tools.STP_TOOL_NAMES
+    assert {"confirmed", "map", "by"} <= set(stp_tools.NATIVE_PARAMS["add_option"].split())
+    # 10
+    (tmp_path / "q").mkdir()
+    q = make(tmp_path / "q", whole=False)
+    assert tool(q, "add_option", confirmed="yes", name="As it is", summary="As now.", baseline="yes", takes="p1").ok
+    st = stp.load(q / REL)
+    assert st.header["map"]["confirmed"]["by"] == stp_ops.PERSON == "the person"

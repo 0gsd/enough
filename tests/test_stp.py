@@ -440,3 +440,23 @@ def test_one_source_asks_for_a_value_only_where_a_run_reads_it():
     found = [f.message for f in lint(st, beside=False).findings if f.check == "one-source"]
     assert "Under O:option/as-it-is, nothing gives E:quantity/unused a value: give it a value, a formula in " \
            "arithmetic, a cited figure or an estimate." in found
+
+
+# ---------------------------------------------------------------------------------------------------- checkpoint B
+# The owner's rulings of 2026-12-17 that the code already kept (lane RB pins them here).
+
+def test_checkpoint_b_the_module_letter_the_stances_and_digits_only_in_because():
+    st = fresh()
+    # 1. The decision's module is S, "Solution".
+    assert stp.KINDS["S"] == ("decision",) and node(st, "S:decision/1")["type"] == "decision"
+    assert mc.Registry().get("stp").data["modules"]["S"]["name"] == "Solution"
+    # 2. The four stances.
+    assert stp.STANCES == ("observed", "given", "assumed", "derived")
+    # 3. Only figures written in digits are checked against the run: words are prose, and there is no cites list.
+    d = node(st, "S:decision/1")
+    d["because"] = "It pays for itself ninety-nine times in a hundred, says the baker."
+    assert "because-from-run" not in lint(st).checks()
+    d["because"] = "It pays for itself 99% of the time."
+    assert "because-from-run" in lint(st).checks()
+    assert "cites" not in stp.REQUIRED["decision"] and "cites" not in mc.Registry().get("stp").kind("S", "decision")[
+        "checked"]

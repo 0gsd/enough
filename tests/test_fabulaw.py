@@ -223,6 +223,44 @@ def test_counts_agree(tmp_path, good):
     _only(rep, "counts-agree")
 
 
+def test_a_fabulaw_with_no_counts_is_an_error(tmp_path):
+    """Checkpoint B ruling 17, as built."""
+    rep = _broken(tmp_path, lambda d: d.pop("counts"))
+    _only(rep, "counts-agree")
+    assert "a fabulaw's catalog holds counts, by rule: write counts:" in _errors(rep, "counts-agree")[0].message
+
+
+def test_whole_in_measure_is_strict(monkeypatch):
+    """Checkpoint B ruling 18, as built: a case is whole only when every figure it expects was reached and agrees;
+    one that agrees on what it reached and leaves something unreached is in part."""
+    law = fw.Law.of_file(GOOD)
+    real = fw.recompute
+
+    def unreached(lw, c):
+        got = dict(real(lw, c))
+        if got.get("expected") and got.get("matched") and not got.get("mismatched"):
+            got["unreached"] = ["something"]
+        return got
+    before = fw.measure(law)
+    monkeypatch.setattr(fw, "recompute", unreached)
+    after = fw.measure(law)
+    assert before["whole"] > 0 and after["whole"] == 0 and after["part"] == before["part"] + before["whole"]
+
+
+def test_a_partys_rulebook_prints_the_laws_that_bind_no_one_in_full_under_their_ranks():
+    """Checkpoint B ruling 15, as built: a party's rulebook carries every law that binds nobody, whole, under its
+    rank's heading."""
+    text = fw.rulebook(GOOD, "librarian")
+    L = fw.Law.of_file(GOOD)
+    for d in L.laws:
+        if d.get("binds"):
+            continue
+        at = text.index(f"`{d['id']}`")
+        assert d["says"].strip() in text[at:at + 400], d["id"]
+        heads = [m for m in ("## Rank 1", "## Rank 2", "## Rank 3") if m in text[:at]]
+        assert heads, d["id"]
+
+
 def test_counts_of_gives_the_nineteen():
     c = fw.counts_of(fw.Law.of_file(GOOD))
     assert list(c) == list(fw.COUNT_KEYS)
