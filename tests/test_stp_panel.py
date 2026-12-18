@@ -1,0 +1,365 @@
+"""Solution To Problem in the girraph panel (0.9.4, lane PN): the ledger the owner chose at checkpoint B.
+
+A strip of three steps, Map · Options · Chances, over the girraph panel. The page's own draw functions run under node
+on what the app's routes really answer (`GET /api/stp`, `GET /api/girraph`) for the bakery (`tests/fixtures/stp/`,
+lane SF's, read only), carried through the six states of the mockup by the routes alone (lane ST's): options before
+any estimate, estimates partly given, a finished run, an option added after the run, a decision recorded, settled
+with its solution. The panel stands on the routes and works out nothing the file does not say: chances, ranges,
+what moves them and what is worth asking are the run's; what is missing is the lint's.
+"""
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+from starlette.testclient import TestClient
+
+from enough import server, stp_ops
+from enough.server import create_app
+
+from test_stp_api import _ROUTE, _body
+from test_stp_tools import BAKERY, FIX, REL
+
+REPO = Path(__file__).resolve().parent.parent
+HTML = (REPO / "enough" / "static" / "index.html").read_text(encoding="utf-8")
+EN = json.loads((REPO / "enough/static/i18n/en/ui.json").read_text(encoding="utf-8"))["strings"]
+MAP = "plans/bakery.girraph"
+NODE = shutil.which("node")
+needs_node = pytest.mark.skipif(NODE is None, reason="node is not on PATH")
+BANNED = ("SIP", "SLURP", "metalog", "target", "choice")
+
+
+def _fn(name: str) -> str:
+    m = re.search(r"\n    (?:async )?function " + re.escape(name) + r"\(", HTML)
+    assert m, name
+    end = HTML.index("\n    }\n", m.end())
+    return HTML[m.start():end + 6]
+
+
+def _draws() -> str:
+    """The panel's pure part: from its header comment to `stpShown` (the wiring after it needs a page)."""
+    start = HTML.index("    // ---------- Solution To Problem in the girraph panel (0.9.4, lane PN) ----------")
+    end = HTML.index("    // Shown: the strip is on and the panel is at the top girraph", start)
+    return HTML[start:end]
+
+
+def _page(body: str) -> object:
+    """Run the draw functions under node, `t` giving the English defaults; `body` prints JSON."""
+    js = "const t = (k, d) => d;\n" + _draws() + "\n" + body
+    r = subprocess.run([NODE, "-e", js], capture_output=True, text=True, timeout=30)  # type: ignore[list-item]
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+@pytest.fixture(autouse=True)
+def clock(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(stp_ops, "_clock", lambda: datetime(2026, 12, 17, 18, 30, tzinfo=timezone.utc))
+
+    async def emit(self, event: str, data) -> None:
+        return None
+    monkeypatch.setattr(server.Session, "emit", emit)
+
+
+def _project(root: Path, *, whole: bool) -> Path:
+    (root / "plans").mkdir(parents=True)
+    for name in ("bakery.girraph",) + (("bakery.stp.cosm", "bakery.SIPmath") if whole else ()):
+        shutil.copy(FIX / name, root / "plans" / name)
+    return root
+
+
+@pytest.fixture()
+def solved(tmp_path: Path):
+    app = create_app(_project(tmp_path / "p", whole=True), "http://127.0.0.1:1/v1", supervise=False)
+    with TestClient(app) as c:
+        yield c
+
+
+def _answers(c: TestClient) -> tuple[dict | None, dict]:
+    r = c.get("/api/stp", params={"path": REL})
+    data = r.json() if r.status_code == 200 else None
+    return data, c.get("/api/girraph", params={"path": MAP}).json()
+
+
+def _draw(c: TestClient, step: str, *, ro: bool = False, sel: str = "", form: str = "") -> str:
+    data, gmap = _answers(c)
+    ui = {"step": step, "ro": ro, "sel": sel, "form": form, "error": "", "busy": False}
+    return _page(f"const ix = stpIx({json.dumps(data)}, {json.dumps(gmap)});\n"  # type: ignore[return-value]
+                 f"console.log(JSON.stringify(stpBodyHTML(ix, {json.dumps(ui)})));")
+
+
+def _text(html: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html)).replace("&quot;", '"').replace("&amp;", "&")
+
+
+def _send(c: TestClient, steps: list[tuple[str, dict]]) -> None:
+    for name, params in steps:
+        r = c.post(f"/api/stp/{_ROUTE[name]}", json={"path": REL, **_body(name, params)})
+        assert r.status_code == 200, (name, r.text)
+
+
+# ---------------------------------------------------------------------------
+# The page is wired this way
+# ---------------------------------------------------------------------------
+
+def test_the_panel_is_wired_to_the_mode_the_routes_and_the_change_signal():
+    enter = _fn("enterGirraphMode")
+    assert "async function enterGirraphMode(path, opts)" in enter and "await stpAttach(path, opts);" in enter
+    top = _fn("renderGirraphTop")
+    assert "stpToolbarSync();" in top and "stpBodyHTML(stpIx(STP.data, STP.map), STP)" in top
+    assert "stpConfirmHTML(stpIx(STP.data, STP.map), STP)" in top
+    attach = _fn("stpAttach")
+    assert "fetch('/api/stp-mode')" in attach and "STP.active = STP.on || !!STP.data;" in attach
+    assert "STP.ro = !STP.on;" in attach
+    # a missing problem is never asked for (a 404 in the console for every map): the mode says whether any exists
+    assert "mode && mode.files" in attach and "/api/girraph/ref-candidates?name=" in attach
+    assert "'/api/stp?path='" in _fn("stpLoad")
+    # every write goes through lane ST's routes, the person's yes asked before Settle and a drop
+    acts = _fn("stpAct") + _fn("stpSubmit")
+    for route in ("/api/stp/map", "/api/stp/run", "/api/stp/estimate", "/api/stp/option", "/api/stp/passmark",
+                  "/api/stp/link", "/api/stp/decision", "/api/stp/item?path="):
+        assert f"'{route}" in acts, route
+    assert acts.count("await confirmOverlay(") == 2 and "settle: true, id: ix.decision.id" in acts
+    assert "stance: 'given'" in _fn("stpAct")
+    # the change signal: the problem or (with the strip on) its map, our own echo skipped, an open form waits
+    assert "es.addEventListener('file_changed'" in HTML
+    heard = _fn("stpHeard")
+    assert "d.sha256 === STP.sha" in heard and "STP.pending = true" in heard
+    # a problem file opened in the tree opens its map at Chances
+    assert "endsWith('.stp.cosm')) {" in HTML and "void stpOpenProblem(path);" in HTML
+    assert "{ stp: path, step: 'chances' }" in _fn("stpOpenProblem")
+    # the strip and the stage chip in the toolbar, hidden until stpToolbarSync shows them
+    assert '<nav class="gp-steps" id="gp-steps" aria-label="Solution To Problem" data-i18n-aria="stp.steps.aria" hidden>' in HTML
+    assert '<span class="gp-stage" id="gp-stage" hidden></span>' in HTML
+
+
+def test_the_sidebars_mode_line_is_said_in_the_ui_language():
+    """Lane PM's `mode-note` rows carry their state in `data-stp-mode`; the page says each one from the catalog,
+    after every refresh of the two lists and on a language change, and a change of the mode reads the strip again."""
+    routes = (REPO / "enough/routes/paradigm_skills.py").read_text(encoding="utf-8")
+    note = routes[routes.index("def _stp_mode_note("):routes.index('@router.get("/api/stp-mode")')]
+    states = set(re.findall(r'note, text = "([a-z-]+)"', note))
+    assert states == {"on", "want-skill", "want-readvisor", "want-both"}
+    said = _fn("stpModeNoteText")
+    for st in states:
+        assert f"case '{st}':" in said, st
+    assert "if (window.stpPaintModeNotes) window.stpPaintModeNotes();" in HTML
+    assert "if (window.stpPaint) window.stpPaint();" in HTML
+    assert "e.target.id !== 'skills-list' && e.target.id !== 'roles-list'" in HTML
+    assert "on !== STP.on) void stpRefresh();" in HTML
+
+
+def test_every_string_is_in_the_catalog_and_none_names_what_the_screen_must_not():
+    said = dict(re.findall(r"t\('(stp\.[\w.]+)', '((?:[^'\\]|\\.)*)'\)", HTML))
+    assert len(said) > 100
+    assert {k: v for k, v in said.items() if EN.get(k) != v} == {}
+    assert EN["stp.steps.aria"] == "Solution To Problem"
+    for k, v in said.items():
+        assert not any(re.search(r"\b" + b + r"\b", v) for b in BANNED), (k, v)
+    # the owner's fixed words (checkpoint B)
+    assert said["stp.opt.baselineName"] == "As it is"
+    assert said["stp.run.rangeKey"].startswith("low · middle · high (")
+    assert (said["stp.est.low"], said["stp.est.mid"], said["stp.est.high"]) == ("low", "middle", "high")
+    assert (said["stp.est.assumed"], said["stp.est.given"]) == ("assumed", "given")
+    assert said["stp.you"] == "you" and said["stp.est.pm"] == "Probability Manager"
+    assert said["stp.dec.settle"] == "Settle" and said["stp.run.notYet"] == "Not run yet"
+    assert (said["stp.step.map"], said["stp.step.options"], said["stp.step.chances"]) == ("Map", "Options", "Chances")
+
+
+@needs_node
+def test_figures_short_names_and_who():
+    out = _page("console.log(JSON.stringify([stpFig(0.656, 'share'), stpFig(2.2, 'count'), stpFig(52.6323, 'count'),"
+                " stpFig(-17828.2, 'USD'), stpFig(4.5, 'USD'), stpFig(-0.2, 'count'), stpFig(null, 'USD'),"
+                " stpShort({name: 'Build direct connections to the ten largest banks'}),"
+                " stpShort({name: 'Build direct connections to the ten largest banks', short: 'Direct connections'}),"
+                " stpShort({name: 'Change nothing'}), stpOptName({name: 'Build direct connections to the ten largest banks'}),"
+                " stpWho('the person'), stpWho(''), stpWho('probability-manager'), stpWho('the baker'),"
+                " stpPathFor('plans/bakery.girraph'), stpKey(0), stpKey(1)]))")
+    assert out == ["66%", "2.2", "53", "−17,828", "4.5", "−0.2", "…",
+                   "Build direct connections to…", "Direct connections", "Change nothing",
+                   '<span title="Build direct connections to the ten largest banks">Build direct connections to…</span>',
+                   "you", "you", "Probability Manager", "the baker", "plans/bakery.stp.cosm", "P", "Q"]
+
+
+# ---------------------------------------------------------------------------
+# The solved bakery: every step, editable and read only
+# ---------------------------------------------------------------------------
+
+@needs_node
+def test_the_options_step_is_a_table_against_the_map(solved):
+    h = _draw(solved, "options")
+    txt = _text(h)
+    assert 'class="stp-wrap stp-options"' in h and "Confirmed by the baker on 2026-12-17" in txt
+    assert "<table class=\"stp-opts\">" in h and "Takes" in txt and "Leaves standing" in txt
+    # each option with the position it takes, the supports that come with it and the objection it leaves
+    row = h[h.index('data-stp-option="O:option/second-batch"'):h.index('data-stp-option="O:option/bigger-oven"')]
+    assert "Bake a second batch at nine" in row and '<span class="stp-id">p2</span>' in row
+    assert "➕ The oven is free after six, and a batch takes two hours" in row
+    assert "➖ A second baker&#39;s wages" in row or "➖ A second baker's wages, every day of the year" in row
+    assert 'data-stp-act="form:opt-rename:O:option/second-batch"' in row and 'data-stp-act="drop:O:option/second-batch"' in row
+    assert 'data-stp-act="form:opt-merge:O:option/second-batch"' in row
+    # the baseline cannot be dropped: a tag, no actions
+    base = h[h.index('data-stp-option="O:option/change-nothing"'):h.index('data-stp-option="O:option/second-batch"')]
+    assert 'class="stp-tag base"' in base and "Every chance is compared with this" in base and "data-stp-act" not in base
+    # the open issues the estimates answer, and the positions no option takes
+    assert "Open issues answered by an estimate" in txt
+    assert "q2 How many loaves would people buy if there were enough? → Loaves people would buy" in txt
+    assert "Positions no option takes: none" in txt
+    assert 'data-stp-act="form:opt-add"' in h
+    ro = _draw(solved, "options", ro=True)
+    assert "Read only: turn on probability-manager" in ro and "data-stp-act" not in ro
+
+
+@needs_node
+def test_the_chances_step_puts_what_goes_in_beside_what_comes_out(solved):
+    h = _draw(solved, "chances")
+    txt = _text(h)
+    left, right = h.split('<div class="stp-out">', 1)
+    # in: passmarks keyed P and Q, the estimates with their marks, the link, the known figures
+    assert '<span class="stp-key">P</span><span class="stp-pm-name">The option pays for itself within the year' in left
+    assert "<code>gain &gt;= 0</code>" in left
+    assert "Estimates 6 of 6 given or assumed" in _text(left)
+    wages = left[left.index('<tr class="assumed" data-stp-row="E:estimate/wages"'):]
+    wages = wages[:wages.index("</tr>")]
+    assert 'class="assumed"' in wages and "under Bake a second batch at nine" in _text(wages)
+    assert ">14,000<" in wages and ">18,000<" in wages and ">24,000<" in wages
+    assert '<span class="stp-tag assumed">assumed</span> <span class="stp-muted">Probability Manager</span>' in wages
+    assert 'data-stp-act="accept:E:estimate/wages"' in wages and 'data-stp-act="form:est:E:estimate/wages"' in wages
+    demand = left[left.index('<tr class="given" data-stp-row="E:estimate/demand"'):]
+    demand = demand[:demand.index("</tr>")]
+    assert '<span class="stp-tag given">given</span> <span class="stp-muted">the baker</span>' in demand
+    assert "accept:" not in demand
+    assert "⟷ Price of the bigger oven (under Buy a bigger oven) · Extra power" in _text(left)
+    assert "move together, medium" in _text(left) and "A bigger oven costs more to buy and more to run." in left
+    assert "Known figures" in left and "Loaves the oven bakes in a day now 200" in _text(left)
+    # out: Run again with the run's own words, the grid, one option opened, the decision and the solution
+    assert 'data-stp-act="run"' in right and "Run again" in right
+    assert "1,000 trials, the same for every option · 2026-12-17 · 1 of 6 estimates assumed" in _text(right)
+    grid = right[right.index('<table class="stp-grid">'):right.index("</table>")]
+    assert _text(grid).split() == (
+        "P chance Q chance Change nothing — 27% Bake a second batch at nine 66% 77% Buy a bigger oven 81% 91%").split()
+    assert 'title="not scored: changing nothing fixes it"' in grid
+    # opened: the decision's option, its ranges low · middle · high and what moves them most
+    assert '<tr class="sel" data-stp-act="sel:O:option/second-batch" aria-selected="true">' in grid
+    detail = _text(right[right.index('class="stp-detail"'):])
+    assert "P range: −17,828 · 12,186 · 39,483 USD" in detail and "Q range: 0 · 0 · 57" in detail
+    assert "moves it most: Loaves people would buy in a day if there were enough +0.91" in detail
+    assert "A second baker's wages for the year −0.18" in detail
+    assert "low · middle · high (1 in 10 below, half, 1 in 10 above)" in detail
+    # settled: the solution first, then the decision in the person's words
+    dec = right[right.index("<h3>Decision · Solution</h3>"):]
+    assert dec.index('class="stp-solution"') < dec.index("<dl>")
+    assert "Solution Bake a second batch at nine Settled by the baker on 2026-12-17" in _text(dec)
+    assert "Over Change nothing, Buy a bigger oven" in _text(dec)
+    assert "Wages are a proposal" not in dec and "A second baker's wages for the year : The wages are a proposal" in _text(dec)
+    assert "Look again 2027-03" in _text(dec) and "Decided by the baker on 2026-12-17 · Rests on the run of 2026-12-17" in _text(dec)
+    assert "data-stp-act=\"settle\"" not in dec
+    # another option opened
+    oven = _text(_draw(solved, "chances", sel="O:option/bigger-oven"))
+    assert "Buy a bigger oven P range: −4,092 · 28,446 · 71,256 USD" in oven
+    # read only: nothing to press but the grid's rows
+    ro = _draw(solved, "chances", ro=True)
+    assert set(re.findall(r'data-stp-act="([a-z]+):?', ro)) == {"sel"}
+    assert "1,000 trials, the same for every option" in ro and "Run again" not in ro
+
+
+@needs_node
+def test_the_forms_open_in_place(solved):
+    h = _draw(solved, "chances", form="est:E:estimate/wages")
+    assert '<form class="stp-form stp-form-est" data-stp-form="estimate" data-of="E:quantity/wages" ' \
+           'data-under="O:option/second-batch" data-id="E:estimate/wages">' in h
+    assert 'name="low" inputmode="decimal" required value="14000"' in h
+    assert "accept:E:estimate/wages" not in h
+    h = _draw(solved, "chances", form="pm-edit:E:passmark/pays")
+    assert 'data-stp-form="passmark" data-id="E:passmark/pays"' in h and 'value="gain &gt;= 0"' in h
+    h = _draw(solved, "options", form="opt-merge:O:option/second-batch")
+    merge = h[h.index('data-stp-form="merge"'):]
+    assert '<option value="O:option/bigger-oven">Buy a bigger oven</option>' in merge
+    assert "O:option/change-nothing" not in merge[:merge.index("</select>")]
+    assert 'data-stp-form="link"' in _draw(solved, "chances", form="link-add")
+
+
+# ---------------------------------------------------------------------------
+# The six states, through the routes alone
+# ---------------------------------------------------------------------------
+
+@needs_node
+def test_the_six_states_from_an_unconfirmed_map_to_the_solution(tmp_path: Path):
+    app = create_app(_project(tmp_path / "q", whole=False), "http://127.0.0.1:1/v1", supervise=False)
+    with TestClient(app) as c:
+        # no file yet: the map is not confirmed, and the mode on offers to confirm it
+        h = _draw(c, "options")
+        assert "The map is not confirmed yet." in h and 'data-stp-act="confirm"' in h
+        assert "No options yet. Confirm the map first." in h
+        r = c.post("/api/stp/map", json={"path": REL, "map": "bakery.girraph"})
+        assert r.status_code == 200, r.text
+        h = _draw(c, "options")
+        assert "Confirmed by you on 2026-12-17" in h and "No options yet." in h
+        form = _draw(c, "options", form="opt-add")
+        assert 'name="name" required value="As it is"' in form and "It cannot be dropped." in form
+        assert '<option value="p2">p2 Bake a second batch at 9am, with a baker on a later shift</option>' in form
+
+        # 1 · before any estimates
+        _send(c, BAKERY[:19])
+        h = _draw(c, "chances")
+        assert "Estimates 0 of 5 given or assumed" in _text(h)
+        assert _text(h).count("no estimate yet") == 5 and 'data-stp-act="form:est:E:quantity/demand@"' in h
+        assert '<button type="button" class="stp-btn primary" data-stp-act="run" disabled>Run</button>' in h
+        assert "Cannot run yet: say what passing means with a passmark." in h
+        assert "No solution yet: a problem has one when its decision is settled." in h and "Record a decision" not in h
+
+        # 2 · estimates partly given (one assumed, waiting for Accept)
+        _send(c, BAKERY[19:23])
+        h = _draw(c, "chances")
+        assert "Estimates 4 of 6 given or assumed" in _text(h)
+        assert 'data-stp-act="accept:E:estimate/wages"' in h
+        assert _text(h).count("no estimate yet") == 2
+        _send(c, BAKERY[23:28])
+        h = _draw(c, "chances")
+        assert '<button type="button" class="stp-btn primary" data-stp-act="run">Run</button>' in h
+
+        # 3 · a finished run
+        _send(c, BAKERY[28:29])
+        h = _draw(c, "chances")
+        assert "Run again" in h and "66%" in h and "This run is out of date" not in h
+        assert 'data-stp-act="form:dec"' in h and "The decision is yours. The panel never chooses." in h
+        form = _draw(c, "chances", form="dec")
+        assert 'data-stp-form="decision"' in form and 'placeholder="why, in your words"' in form
+        assert '<option value="O:option/second-batch" selected>' in form and "Rests on the run of 2026-12-17" in form
+
+        # 4 · an option added after the run: let in, Not run yet, the run out of date, a new run refused
+        r = c.post("/api/stp/option", json={"path": REL, "name": "Ask the mill for a second delivery",
+                                             "short": "Second delivery", "summary": "Flour at eight for a later bake.",
+                                             "takes": ["map#p2"], "sets": "cost = wages"})
+        assert r.status_code == 200, r.text
+        oid = r.json()["item"]["id"]
+        short = r.json()["item"].get("short")      # lane RB's optional field: shown when the route keeps it
+        h = _draw(c, "options")
+        new = h[h.index(f'data-stp-option="{oid}" class="is-new">'):]
+        assert "new since the run" in new[:400] and (short is None or "(Second delivery)" in new[:400])
+        h = _draw(c, "chances", sel=oid)
+        assert "This run is out of date: an option was added since. Run it again." in h
+        assert '<span class="stp-tag notrun">Not run yet</span>' in h
+        assert 'data-stp-act="run" disabled>Run again</button>' in h and "Cannot run yet:" in h
+        assert 'Nothing gives "Loaves an option adds to a day&#39;s baking"' in h or \
+               "Nothing gives &quot;Loaves an option adds to a day's baking&quot; a value under this option yet" in h
+        r = c.delete("/api/stp/item", params={"path": REL, "id": oid})
+        assert r.status_code == 200, r.text
+
+        # 5 · a decision recorded, not settled
+        _send(c, BAKERY[29:30])
+        h = _draw(c, "chances")
+        assert "Not settled. When you settle it, its option becomes the solution." in h and 'data-stp-act="settle"' in h
+        assert 'class="stp-solution"' not in h and "No solution yet" not in h
+
+        # 6 · settled, with its solution
+        _send(c, BAKERY[30:31])
+        h = _draw(c, "chances")
+        assert 'class="stp-solution"' in h and "Settled by the baker on 2026-12-17" in _text(h)
+        assert 'data-stp-act="settle"' not in h
+        assert "Stage: <b>solved</b>" == _page(
+            f"console.log(JSON.stringify(stpStageHTML(stpIx({json.dumps(_answers(c)[0])}, null))))")

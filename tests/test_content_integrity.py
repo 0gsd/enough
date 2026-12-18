@@ -120,6 +120,9 @@ SAME_IN_EVERY_LANGUAGE = frozenset(s.casefold() for s in (
     # 0.9 (the fabulam): `fabulam` and `pshort` are ruled words (dictionary 1.9), kept as written in every
     # language like fabulac and cshort (docs/I18N.md), so the pshort viewer's kind reads the same everywhere.
     "fabulam", "pshort",
+    # 0.9.4 (lane PN): the mode's name and its readvisor's display name, ruled as names (checkpoint B, items 12
+    # and 26), kept as written in every language like the other mode and product names.
+    "Solution To Problem", "Probability Manager",
     "a–z", "z–a",      # the dictionary's sort-direction toggle
 ))
 
@@ -148,6 +151,11 @@ COGNATES: dict[str, frozenset[str]] = {
         "point",            # "un point" — a weighing's column (fab.tc.points.point, 0.8)
         "expert",           # "un expert" — a pshort's density (fm.density.expert, 0.9)
         "verdict",          # "un verdict" — a comment's row on the fabulam's top (fm.audit.verdict, 0.9)
+        # 0.9.4 (lane PN): Solution To Problem's panel, French words spelled as the English
+        "Options", "options", "Option", "+ option",   # "une option" — the panel's step, stage, column and button
+        "Chances", "chance",  # "une chance" — the panel's third step and a grid column (stp.step.chances)
+        "Solution",         # "une solution" — the panel's last heading (stp.sol.head)
+        "Test",             # "un test" — a passmark's test (stp.pm.test)
     )),
     "es": frozenset((
         "roles",            # plural of "rol"
@@ -161,6 +169,7 @@ COGNATES: dict[str, frozenset[str]] = {
         "pink",             # German for pink
         "live",             # the German loan-word, already standard
         "text",             # "Text", lowercased the way this UI lowercases
+        "Name", "Option", "Test",   # 0.9.4 (lane PN): the German nouns, spelled the same (stp.opt.name, …)
     )),
     "zh": frozenset(),
     "ja": frozenset(),
