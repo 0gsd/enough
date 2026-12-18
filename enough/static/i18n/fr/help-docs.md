@@ -813,15 +813,15 @@ la décision vous appartient : le panneau ne choisit jamais. une décision consi
 - la section 22.5 du centre d'aide parle de la décision et de l'arrêt.
 
 ## fabulaw
-name: un fabulaw
+name: une fabulaw
 path: *.fabulaw.cosm
 
 ### what
-le haut qu'un fabulaw reçoit dans la visionneuse cosm, dessiné par règle, sans modèle : les limites, l'horloge et les comptes de la continuité ; ses lacunes, les ouvertes d'abord ; ses conflits, les non réglés d'abord ; ce qui s'applique à une partie, par rang, avec sa loi résiduelle en dernier ; et les rangs dans l'ordre. <strong>afficher le livre de règles</strong> montre le livre de règles tel qu'enough le compile à partir du fichier, en lecture seule.
+le haut qu'une fabulaw reçoit dans la visionneuse cosm, dessiné par règle, sans modèle : les limites, l'horloge et les comptes de la continuité ; ses lacunes, les ouvertes d'abord ; ses conflits, les non réglés d'abord ; ce qui s'applique à une partie, par rang, avec sa loi résiduelle en dernier ; et les rangs dans l'ordre. <strong>afficher le livre de règles</strong> montre le livre de règles tel qu'enough le compile à partir du fichier, en lecture seule.
 
 ### how
 choisissez une partie, et cochez les lieux et les moments auxquels la restreindre, pour voir chaque loi qui s'applique à elle. le livre de règles est celui de cette partie quand une est choisie, et le livre entier quand aucune ne l'est. tout ce qui est nommé mène à sa carte.
 
 ### ideas
 - un livre de règles est une lecture de la loi, pas un conseil juridique, et le dit dans sa première ligne.
-- la section 12.12 du centre d'aide parle du fabulaw et de son livre de règles.
+- la section 12.12 du centre d'aide parle de la fabulaw et de son livre de règles.

@@ -813,15 +813,15 @@ la decisión es tuya: el panel nunca elige. una decisión registrada dice qué e
 - la sección 22.5 del centro de ayuda trata de la decisión y de cerrarla.
 
 ## fabulaw
-name: un fabulaw
+name: una fabulaw
 path: *.fabulaw.cosm
 
 ### what
-la parte de arriba que un fabulaw recibe en el visor cosm, dibujada por reglas, sin modelo: los límites, el reloj y los recuentos de la continuidad; sus vacíos, los abiertos primero; sus conflictos, los no resueltos primero; lo que se aplica a una parte, por rango, con su ley residual al final; y los rangos en orden. <strong>mostrar el libro de reglas</strong> muestra el libro de reglas tal como enough lo compila a partir del archivo, solo lectura.
+la parte de arriba que una fabulaw recibe en el visor cosm, dibujada por reglas, sin modelo: los límites, el reloj y los recuentos de la continuidad; sus vacíos, los abiertos primero; sus conflictos, los no resueltos primero; lo que se aplica a una parte, por rango, con su ley residual al final; y los rangos en orden. <strong>mostrar el reglamento</strong> muestra el reglamento tal como enough lo compila a partir del archivo, solo lectura.
 
 ### how
-elige una parte, y marca los lugares y momentos a los que acotarla, para ver cada ley que se le aplica. el libro de reglas es el de esa parte cuando hay una elegida, y el completo cuando no hay ninguna. todo lo nombrado lleva a su tarjeta.
+elige una parte, y marca los lugares y momentos a los que acotarla, para ver cada ley que se le aplica. el reglamento es el de esa parte cuando hay una elegida, y el completo cuando no hay ninguna. todo lo nombrado lleva a su tarjeta.
 
 ### ideas
-- un libro de reglas es una lectura de la ley, no un consejo legal, y lo dice en su primera línea.
-- la sección 12.12 del centro de ayuda trata del fabulaw y de su libro de reglas.
+- un reglamento es una lectura de la ley, no un consejo legal, y lo dice en su primera línea.
+- la sección 12.12 del centro de ayuda trata de la fabulaw y de su reglamento.

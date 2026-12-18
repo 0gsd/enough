@@ -746,7 +746,7 @@ name: Solution To Problem 模式
 path: probability-manager + girraph-merirmaid
 
 ### what
-阅问和技能下面的一行，说明 Solution To Problem 处在什么状态。阅问 <strong>probability-manager</strong> 和技能 <strong>girraph-merirmaid</strong> 都打开时，模式就打开了；这时你的阅问会拿到能改动问题的工具，地图的面板上会多出 <strong>地图 · 选项 · 机会</strong> 这一栏。
+阅问和技能下面的一行，说明 Solution To Problem 处在什么状态。阅问 <strong>probability-manager</strong> 和技能 <strong>girraph-merirmaid</strong> 都打开时，模式就打开了；这时你的阅问会拿到能改动问题的工具，地图的面板上会多出 <strong>地图 · 选项 · 概率</strong> 这一栏。
 
 ### how
 在侧栏里把两个都打开；只开一个时，这一行会请你打开另一个。模式需要 16k 词元或更大的上下文窗口：窗口更小时，这一行会这样说，你发出的消息也不会交给模型。
@@ -756,14 +756,14 @@ path: probability-manager + girraph-merirmaid
 - 帮助中心的第 22.1 节讲这两个开关和 16k 窗口。
 
 ## stp-steps
-name: 地图 · 选项 · 机会
+name: 地图 · 选项 · 概率
 path: plan.girraph → plan.stp.cosm
 
 ### what
-Solution To Problem 的三个步骤，旁边是问题的 <strong>阶段</strong>。<strong>地图</strong> 是 girraph 的树，上面有一行说明你是否已经确认它。<strong>选项</strong> 把穿过地图的各条路并排摆出来；第一个总是 <strong>维持现状</strong>。<strong>机会</strong> 把输入的东西（及格线、估计、关联、已知数字）和得出的东西（运行、决定、解决方案）放在一起。
+Solution To Problem 的三个步骤，旁边是问题的 <strong>阶段</strong>。<strong>地图</strong> 是 girraph 的树，上面有一行说明你是否已经确认它。<strong>选项</strong> 把穿过地图的各条路并排摆出来；第一个总是 <strong>维持现状</strong>。<strong>概率</strong> 把输入的东西（及格线、估计、关联、已知数字）和得出的东西（运行、决定、解决方案）放在一起。
 
 ### how
-点一个步骤就会跳到那里。先 <strong>确认地图</strong>：在此之前不会写入任何选项。从树里打开的 <code>.stp.cosm</code> 会在“机会”处打开它的地图。
+点一个步骤就会跳到那里。先 <strong>确认地图</strong>：在此之前不会写入任何选项。从树里打开的 <code>.stp.cosm</code> 会在“概率”处打开它的地图。
 
 ### ideas
 - 模式关闭时，这些步骤是只读的：所有内容都可以查看。
@@ -788,7 +788,7 @@ name: 运行
 path: plan.stp.cosm
 
 ### what
-<strong>运行</strong> 让每个选项走同样的试验，并说明这次运行是什么：试验次数、日期、有几个估计是假定的。网格把选项和及格线对照起来，每一格是通过该及格线的 <strong>机会</strong>。打开一个选项会显示它的范围和 <strong>影响最大的</strong> 估计；<strong>接下来值得问的</strong> 列出那些一旦知道答案、最常改变领先选项的估计。
+<strong>运行</strong> 让每个选项走同样的试验，并说明这次运行是什么：试验次数、日期、有几个估计是假定的。网格把选项和及格线对照起来，每一格是通过该及格线的 <strong>概率</strong>。打开一个选项会显示它的范围和 <strong>影响最大的</strong> 估计；<strong>接下来值得问的</strong> 列出那些一旦知道答案、最常改变领先选项的估计。
 
 ### how
 按 <strong>运行</strong>；面板说运行已过时时，按 <strong>再次运行</strong>。运行之后新增的选项在运行之前显示 <strong>尚未运行</strong>。
@@ -816,11 +816,11 @@ name: fabulaw
 path: *.fabulaw.cosm
 
 ### what
-fabulaw 在 cosm 查看器里得到的顶部，按规则画出，不用模型：这个连续世界的边界、时钟和计数；它的空白，未补的在前；它的冲突，未解决的在前；适用于某一方的法则，按等级排列，剩余法则放在最后；以及按顺序排列的各等级。<strong>显示规则书</strong> 以只读方式显示 enough 从文件编成的规则书。
+fabulaw 在 cosm 查看器里得到的顶部，按规则画出，不用模型：这个连续性设定的边界、时钟和计数；它的空白，未补的在前；它的冲突，未解决的在前；适用于某个当事方的法则，按等级排列，剩余法则放在最后；以及按顺序排列的各等级。<strong>显示规则手册</strong> 以只读方式显示 enough 从文件编成的规则手册。
 
 ### how
-选一方，再勾选要缩小到的地点和时间，就能看到适用于它的每一条法则。选了一方时，规则书是那一方的；没有选时，是完整的规则书。提到的每一项都链接到它的卡片。
+选一个当事方，再勾选要缩小到的地点和时间，就能看到适用于它的每一条法则。选了一个当事方时，规则手册是那个当事方的；没有选时，是完整的规则手册。提到的每一项都链接到它的卡片。
 
 ### ideas
-- 规则书是对法则的一种解读，不是法律意见，它在第一行就这样说。
-- 帮助中心的第 12.12 节讲 fabulaw 和它的规则书。
+- 规则手册是对法则的一种解读，不是法律意见，它在第一行就这样说。
+- 帮助中心的第 12.12 节讲 fabulaw 和它的规则手册。

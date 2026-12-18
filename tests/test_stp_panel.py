@@ -590,3 +590,141 @@ def test_the_strip_and_chances_carry_help_bubbles_that_point_into_chapter_22():
             assert re.search(rf"(?<![\d.]){re.escape(sec)}(?![\d.]|\.\d)", body), (lang, hid)
             for word in ("SIP", "SLURP", "metalog", "target", "choice"):
                 assert not re.search(rf"\b{word}\b", body), (lang, hid, word)
+
+
+# ---------------------------------------------------------------------------
+# Checkpoint C (lane PN4): Merge asks which position wins (20), `around` on an estimate (22), renames (21)
+# ---------------------------------------------------------------------------
+
+def _merge_run(body: str) -> dict:
+    """Run stpMerge under node: stpSend answers from `answers` in turn, confirmOverlay with `answer`."""
+    js = ("const t = (k, d) => d;\nconst sent = [];\n"
+          "let STP = { ro: false, busy: false, data: null, map: null, path: 'plans/bakery.stp.cosm' };\n"
+          "const ix = { by: { 'O:option/a': { id: 'O:option/a', name: 'Alpha' }, 'O:option/b': { id: 'O:option/b', name: 'Beta', short: 'B' } },"
+          " nodes: { q1: { id: 'q1', label: 'Which oven?' }, p2: { id: 'p2', label: 'Keep it' }, p3: { id: 'p3', label: 'Buy one' },"
+          " q4: { id: 'q4', label: 'Who bakes?' }, p5: { id: 'p5', label: 'The baker' }, p6: { id: 'p6', label: 'A second baker' } },"
+          " options: [] };\n"
+          "const stpIx = () => ix;\nlet answers = []; let answer = false; const asked = [];\n"
+          "const stpSend = async (m, url, b) => { sent.push([m, url, b]); return answers.shift(); };\n"
+          "const confirmOverlay = async (o) => { asked.push(o); return answer; };\n"
+          + "".join(_fn(f) for f in ("stpFill", "stpRef", "stpList", "stpShort", "stpNodeLabel", "stpMergeChoices",
+                                     "stpMerge"))
+          + "\n(async () => {\n" + body + "\nconsole.log(JSON.stringify({ sent, asked }));\n})();")
+    r = subprocess.run([NODE, "-e", js], capture_output=True, text=True, timeout=30)  # type: ignore[list-item]
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+TWO = [{"issue": "map#q1", "positions": {"O:option/a": "map#p2", "O:option/b": "map#p3"}},
+       {"issue": "map#q4", "positions": {"O:option/a": "map#p5", "O:option/b": "map#p6"}}]
+
+
+@needs_node
+def test_merge_is_one_call_and_asks_which_position_wins_on_each_issue():
+    # the form sends one call to the merge route, not an option update and a delete
+    sub = _fn("stpSubmit")
+    assert "await stpMerge(id, v('into'));" in sub and "union(" not in sub
+    assert "'/api/stp/merge'" in _fn("stpMerge")
+    # a 409 with the issues comes back to the caller, not as a refusal sentence
+    send = _fn("stpSend")
+    assert "r.status === 409 && d && Array.isArray(d.disagree)" in send
+    # two issues: one question each, in the map's words, the positions labelled with who takes them; then `wins`
+    out = _merge_run(f"answers = [{{ disagree: {json.dumps(TWO)} }}, {{}}];\n"
+                     "answer = { choices: { 'map#q1': 'map#p3', 'map#q4': 'map#p5' } };\n"
+                     "await stpMerge('O:option/b', 'O:option/a');")
+    assert out["sent"] == [["POST", "/api/stp/merge", {"id": "O:option/b", "into": "O:option/a"}],
+                           ["POST", "/api/stp/merge", {"id": "O:option/b", "into": "O:option/a",
+                                                       "wins": {"map#q1": "map#p3", "map#q4": "map#p5"}}]]
+    (ask,) = out["asked"]
+    assert ask["title"] == "Merge into Alpha" and ask["confirmLabel"] == "merge"
+    assert ask["message"] == EN["stp.opt.mergeNote"]
+    assert ask["choices"] == [
+        {"name": "map#q1", "legend": "Which oven?: which position does the merged option take?",
+         "options": [{"value": "map#p2", "label": "Keep it", "note": "Alpha"},
+                     {"value": "map#p3", "label": "Buy one", "note": "B"}]},
+        {"name": "map#q4", "legend": "Who bakes?: which position does the merged option take?",
+         "options": [{"value": "map#p5", "label": "The baker", "note": "Alpha"},
+                     {"value": "map#p6", "label": "A second baker", "note": "B"}]}]
+    # cancel: nothing more is sent, and both options are as they were
+    out = _merge_run(f"answers = [{{ disagree: {json.dumps(TWO[:1])} }}];\nanswer = false;\n"
+                     "await stpMerge('O:option/b', 'O:option/a');")
+    assert len(out["sent"]) == 1 and len(out["asked"]) == 1 and len(out["asked"][0]["choices"]) == 1
+    # merged at once (no disagreement), or refused for another reason (stpSend said it): no question
+    for first in ("{}", "null"):
+        out = _merge_run(f"answers = [{first}];\nawait stpMerge('O:option/b', 'O:option/a');")
+        assert len(out["sent"]) == 1 and out["asked"] == []
+    assert EN["stp.opt.mergeWins"] == "{0}: which position does the merged option take?"
+
+
+@needs_node
+def test_the_merge_question_reads_the_routes_answer_and_the_maps_labels(solved):
+    r = solved.post("/api/stp/merge", json={"path": REL, "id": "O:option/second-batch", "into": "O:option/bigger-oven"})
+    assert r.status_code == 409
+    dis = r.json()["detail"]["disagree"]
+    data, gmap = _answers(solved)
+    out = _page(f"const ix = stpIx({json.dumps(data)}, {json.dumps(gmap)});\n"
+                f"console.log(JSON.stringify(stpMergeChoices(ix, {json.dumps(dis)}, "
+                "['O:option/bigger-oven', 'O:option/second-batch'])));")
+    assert out == [{"name": "map#q1",
+                    "legend": "What should the bakery do about selling out of bread by ten?: which position does the "
+                              "merged option take?",
+                    "options": [{"value": "map#p3", "label": "Buy a bigger oven", "note": "Buy a bigger oven"},
+                                {"value": "map#p2", "label": "Bake a second batch at 9am, with a baker on a later shift",
+                                 "note": "Bake a second batch at nine"}]}]
+    # the overlay draws them as radio groups with legends, and the confirm button waits for every answer
+    assert '<div class="confirm-choices" id="confirm-choices" hidden></div>' in HTML
+    over = _fn("confirmOverlay")
+    assert "choicesEl.hidden = !qs.length;" in over and "okBtn.disabled = qs.length > 0;" in over
+    assert "document.createElement('fieldset')" in over and "document.createElement('legend')" in over
+    assert "inp.type = 'radio';" in over
+    assert "r({ choices: picked })" in _fn("_closeConfirm")
+
+
+@needs_node
+def test_a_range_proposed_around_one_figure_says_the_figure_and_where_it_comes_from(solved):
+    cited = {"source": "Bakers' wage survey", "where": "table 2", "value": 18000}
+    r = solved.post("/api/stp/estimate", json={"path": REL, "of": "E:quantity/wages", "under": "O:option/second-batch",
+                                                "id": "E:estimate/wages", "low": 14000, "mid": 18000, "high": 24000,
+                                                "around": cited})
+    assert r.status_code == 200, r.text
+    h = _draw(solved, "chances")
+    row = h[h.index('data-stp-row="E:estimate/wages"'):]
+    row = row[:row.index("</tr>")]
+    assert ('<div class="stp-muted small stp-around">proposed around 18,000 USD, from Bakers&#39; wage survey '
+            '(table 2)</div>') in row or \
+           '<div class="stp-muted small stp-around">proposed around 18,000 USD, from Bakers\' wage survey (table 2)</div>' in row
+    assert '<span class="stp-tag assumed">assumed</span>' in row and 'data-stp-act="accept:E:estimate/wages"' in row
+    # accepting keeps it
+    r = solved.post("/api/stp/estimate", json={"path": REL, "of": "E:quantity/wages", "under": "O:option/second-batch",
+                                                "id": "E:estimate/wages", "stance": "given"})
+    assert r.status_code == 200 and r.json()["item"]["around"] == cited
+    h = _draw(solved, "chances")
+    row = h[h.index('data-stp-row="E:estimate/wages"'):]
+    row = row[:row.index("</tr>")]
+    assert "stp-around" in row and '<span class="stp-tag given">given</span>' in row
+    # the change form says it too
+    form = _draw(solved, "chances", form="est:E:estimate/wages")
+    assert "stp-around" in form[form.index('data-stp-form="estimate"'):]
+    # a company's figure, as last read; a published one with no place in it
+    js = "".join(_fn(f) for f in ("stpFill", "stpFig", "stpAroundText"))
+    out = _page(js + "console.log(JSON.stringify(["
+                     "stpAroundText({ around: { ref: 'acme', field: 'sales', read: { value: 1250, etag: 'x', at: '2026-12-18' } } }, { unit: 'count' }),"
+                     "stpAroundText({ around: { source: 'Census', value: 0.25 } }, { unit: 'share' }),"
+                     "stpAroundText({ low: 1 }, {})]));")
+    assert out == ["proposed around 1,250, the company's sales", "proposed around 25%, from Census", ""]
+    # no way to type one on the panel: the form takes a low, a middle and a high only
+    assert "around" not in _fn("stpSubmit")
+
+
+def test_renaming_an_option_says_nothing_about_the_run(solved):
+    # ruling 21: the route keeps the run current; the panel's own words never said a rename puts it out of date
+    r = solved.post("/api/stp/option", json={"path": REL, "id": "O:option/second-batch", "name": "Bake again at nine",
+                                             "short": "Again at nine"})
+    assert r.status_code == 200, r.text
+    data, _ = _answers(solved)
+    assert not data["stale"].get("R:run/1") and not data.get("not_run_yet")
+    for k, v in EN.items():
+        if k.startswith("stp.") and k != "stp.opt.rename":           # the button itself
+            assert not re.search(r"renam|short name", v, re.I) or k in ("stp.opt.short",), k
+    # the baseline's tag stays "baseline" (ruling 19)
+    assert EN["stp.opt.baseline"] == "baseline"

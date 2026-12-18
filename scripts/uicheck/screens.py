@@ -950,6 +950,27 @@ PROJECT_SCREENS: list[Screen] = [
            note="the overlay hides with the `hidden` ATTRIBUTE, not the "
                 "modal convention's .hidden class"),
 
+    # The confirm overlay with questions (0.9.4, lane PN4): the merge of two options asking, for each issue they
+    # disagree on, which position the merged option takes (checkpoint C ruling 20), drawn from the panel's own
+    # stpMergeChoices over the bakery's map, two issues so the list has to fit.
+    Screen("confirm-choices", "project",
+           setup=(("eval", "confirmOverlay({title: t('stp.opt.mergeInto', 'Merge into') + ' Buy a bigger oven', "
+                           "message: t('stp.opt.mergeNote', 'The option you merge into takes its positions too; "
+                           "this one is dropped.'), confirmLabel: t('stp.opt.merge', 'merge'), choices: "
+                           "stpMergeChoices({ by: { 'O:option/a': { name: 'Buy a bigger oven' }, 'O:option/b': "
+                           "{ name: 'Bake a second batch at nine' } }, nodes: { q1: { label: 'What should the "
+                           "bakery do about selling out of bread by ten?' }, p2: { label: 'Bake a second batch at "
+                           "9am, with a baker on a later shift' }, p3: { label: 'Buy a bigger oven' }, q4: { label: "
+                           "'Who bakes it?' }, p5: { label: 'The baker' }, p6: { label: 'A second baker' } } }, "
+                           "[{ issue: 'map#q1', positions: { 'O:option/a': 'map#p3', 'O:option/b': 'map#p2' } }, "
+                           "{ issue: 'map#q4', positions: { 'O:option/a': 'map#p5', 'O:option/b': 'map#p6' } }], "
+                           "['O:option/a', 'O:option/b'])})"),
+                  ("wait_for", "#confirm-overlay:not([hidden]) #confirm-choices:not([hidden])"),
+                  ("wait_idle", "")),
+           teardown=(("click", "#confirm-cancel"),
+                     ("wait_gone", "#confirm-overlay:not([hidden])")),
+           note="the merge question: one radio group per issue, merge waits for an answer to each"),
+
     # --- full-frame modes --------------------------------------------------
     Screen("read-full", "project",
            setup=(("eval", f"openReadEdit('{DOC}', {{size:'full', face:'read'}})"),

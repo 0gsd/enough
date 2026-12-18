@@ -812,15 +812,15 @@ die Entscheidung liegt bei dir: das Panel wählt nie. eine festgehaltene Entsche
 - Abschnitt 22.5 des Hilfe-Centers hat die Entscheidung und das Festlegen.
 
 ## fabulaw
-name: ein fabulaw
+name: eine Fabulaw
 path: *.fabulaw.cosm
 
 ### what
-der Kopf, den ein fabulaw im cosm-Betrachter bekommt, nach Regeln gezeichnet, ohne Modell: die Grenzen, die Uhr und die Zählungen der Kontinuität; ihre Lücken, die offenen zuerst; ihre Konflikte, die nicht beigelegten zuerst; was für eine Partei gilt, nach Rang, mit ihrem Restgesetz zuletzt; und die Ränge der Reihe nach. <strong>das Regelbuch zeigen</strong> zeigt das Regelbuch, wie enough es aus der Datei zusammenstellt, nur zum Lesen.
+der Kopf, den eine Fabulaw im cosm-Betrachter bekommt, nach Regeln gezeichnet, ohne Modell: die Grenzen, die Uhr und die Zählungen der Kontinuität; ihre Lücken, die offenen zuerst; ihre Konflikte, die nicht beigelegten zuerst; was für eine Partei gilt, nach Rang, mit ihrem residualen Gesetz zuletzt; und die Ränge der Reihe nach. <strong>das Regelwerk zeigen</strong> zeigt das Regelwerk, wie enough es aus der Datei zusammenstellt, nur zum Lesen.
 
 ### how
-wähl eine Partei, und hak die Orte und Zeiten an, auf die du sie eingrenzen willst, um jedes Gesetz zu sehen, das für sie gilt. das Regelbuch ist das dieser Partei, wenn eine gewählt ist, und das ganze, wenn keine gewählt ist. alles Genannte verlinkt auf seine Karte.
+wähl eine Partei, und hak die Orte und Zeiten an, auf die du sie eingrenzen willst, um jedes Gesetz zu sehen, das für sie gilt. das Regelwerk ist das dieser Partei, wenn eine gewählt ist, und das ganze, wenn keine gewählt ist. alles Genannte verlinkt auf seine Karte.
 
 ### ideas
-- ein Regelbuch ist eine Lesart des Gesetzes, keine Rechtsberatung, und sagt das in seiner ersten Zeile.
-- Abschnitt 12.12 des Hilfe-Centers hat das fabulaw und sein Regelbuch.
+- ein Regelwerk ist eine Lesart des Gesetzes, keine Rechtsberatung, und sagt das in seiner ersten Zeile.
+- Abschnitt 12.12 des Hilfe-Centers hat die Fabulaw und ihr Regelwerk.

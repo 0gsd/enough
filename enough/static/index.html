@@ -16496,6 +16496,42 @@
       padding: 5px 8px;
       min-width: 0;
     }
+    /* Questions with one answer each (confirmOverlay `choices`): Solution To Problem's merge, which position wins. */
+    .confirm-card .confirm-choices {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+      margin: -8px 0 18px 36px;
+      max-height: 50vh;
+      overflow-y: auto;
+    }
+    .confirm-card .confirm-choices[hidden] { display: none; }
+    .confirm-card .confirm-choices fieldset {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px 8px;
+      margin: 0;
+      min-width: 0;
+    }
+    .confirm-card .confirm-choices legend {
+      color: var(--fg);
+      font-size: 13px;
+      padding: 0 4px;
+    }
+    .confirm-card .confirm-choices label {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      min-height: 24px;
+      padding: 3px 0;
+      color: var(--fg-muted);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .confirm-card .confirm-choices input { width: 16px; height: 16px; margin: 1px 0 0; flex: 0 0 auto; }
+    .confirm-card .confirm-choices .confirm-choice-who { color: var(--fg-faint); }
+    #confirm-ok:disabled { opacity: 0.45; cursor: not-allowed; }
     /* A message given as lines (confirmOverlay `lines`). */
     #confirm-message-text.confirm-lines {
       white-space: pre-line;
@@ -21254,6 +21290,7 @@
         <span id="confirm-field-label"></span>
         <input type="text" id="confirm-field-input" autocomplete="off" spellcheck="false">
       </label>
+      <div class="confirm-choices" id="confirm-choices" hidden></div>
       <div class="confirm-actions">
         <button type="button" class="confirm-ribbon" id="confirm-ok">
           <img class="svg-icon" data-icon="ribbon-check" alt="" draggable="false">
@@ -22677,6 +22714,41 @@
         document.getElementById('confirm-field-label').textContent = opts.field.label || '';
         fieldIn.placeholder = opts.field.placeholder || '';
       }
+      // `choices`: questions with one answer each ([{name, legend, options: [{value, label, note}]}]), drawn as
+      // radio groups; the confirm button waits until each has an answer, and confirming then resolves
+      // `{ choices: {name: value} }` instead of `true`. Off for the rest.
+      const choicesEl = document.getElementById('confirm-choices');
+      const okBtn = document.getElementById('confirm-ok');
+      const qs = Array.isArray(opts.choices) ? opts.choices : [];
+      choicesEl.hidden = !qs.length;
+      choicesEl.textContent = '';
+      qs.forEach((q, qi) => {
+        const fs = document.createElement('fieldset');
+        const lg = document.createElement('legend');
+        lg.textContent = q.legend || '';
+        fs.appendChild(lg);
+        (q.options || []).forEach((o, oi) => {
+          const lab = document.createElement('label');
+          const inp = document.createElement('input');
+          inp.type = 'radio';
+          inp.name = 'confirm-choice-' + qi;
+          inp.value = String(o.value);
+          inp.id = 'confirm-choice-' + qi + '-' + oi;
+          inp.dataset.choice = String(q.name);
+          const span = document.createElement('span');
+          span.textContent = o.label || '';
+          if (o.note) {
+            const who = document.createElement('span');
+            who.className = 'confirm-choice-who';
+            who.textContent = ' (' + o.note + ')';
+            span.appendChild(who);
+          }
+          lab.append(inp, span);
+          fs.appendChild(lab);
+        });
+        choicesEl.appendChild(fs);
+      });
+      okBtn.disabled = qs.length > 0;
       document.getElementById('confirm-ok-label').textContent =
         opts.confirmLabel || t('confirm.defaultOk', 'confirm');
       document.getElementById('confirm-cancel-label').textContent =
@@ -22694,8 +22766,25 @@
       el.hidden = true;
       const r = _confirmResolve; _confirmResolve = null;
       const field = !document.getElementById('confirm-field').hidden;
+      const choicesEl = document.getElementById('confirm-choices');
+      if (result && !choicesEl.hidden) {
+        const picked = {};
+        choicesEl.querySelectorAll('input[type="radio"]:checked').forEach((n) => { picked[n.dataset.choice] = n.value; });
+        choicesEl.hidden = true;
+        document.getElementById('confirm-ok').disabled = false;
+        if (r) r({ choices: picked });
+        return;
+      }
+      choicesEl.hidden = true;
+      document.getElementById('confirm-ok').disabled = false;
       if (r) r(result && field ? { value: document.getElementById('confirm-field-input').value.trim() } : result);
     }
+    // The confirm button waits until every question (confirmOverlay `choices`) has an answer.
+    document.getElementById('confirm-choices').addEventListener('change', () => {
+      const el = document.getElementById('confirm-choices');
+      const groups = el.querySelectorAll('fieldset').length;
+      document.getElementById('confirm-ok').disabled = el.querySelectorAll('input[type="radio"]:checked').length < groups;
+    });
     document.getElementById('confirm-ok').addEventListener('click', () => _closeConfirm(true));
     document.getElementById('confirm-cancel').addEventListener('click', () => _closeConfirm(false));
     document.getElementById('confirm-field-input').addEventListener('keydown', (e) => {
@@ -32575,6 +32664,22 @@
       return h + stpFormEnd() + '</form>';
     }
 
+    // The merge question (checkpoint C ruling 20): for each issue two options take different positions on (the merge
+    // route's 409), the map's own words for the issue and the two positions, each with the option that takes it.
+    function stpMergeChoices(ix, disagree, ids) {
+      return stpList(disagree).map((d) => {
+        const issue = stpRef(d.issue);
+        const pos = d.positions || {};
+        return {
+          name: String(d.issue),
+          legend: stpFill(t('stp.opt.mergeWins', '{0}: which position does the merged option take?'), stpNodeLabel(ix, issue) || issue),
+          options: ids.filter((oid) => pos[oid]).map((oid) => ({
+            value: String(pos[oid]), label: stpNodeLabel(ix, stpRef(pos[oid])) || stpRef(pos[oid]), note: stpShort(ix.by[oid]) || oid,
+          })),
+        };
+      });
+    }
+
     function stpOpenIssuesHTML(ix) {
       const answered = ix.quantities.filter((q) => q.answers).map((q) => [stpRef(q.answers), q]);
       const taken = new Set();
@@ -32671,6 +32776,22 @@
       return t('stp.est.fromDataUncited', 'from data, not cited');
     }
 
+    // The one figure a range is proposed around (`around`, checkpoint C ruling 22), and where it comes from: a
+    // company's figure as last read, or a published one. Empty when the estimate has none.
+    function stpAroundText(e, q) {
+      const a = e && e.around && typeof e.around === 'object' ? e.around : null;
+      if (!a) return '';
+      const raw = a.read && typeof a.read === 'object' && 'value' in a.read ? a.read.value : a.value;
+      const unit = q && q.unit && q.unit !== 'share' && q.unit !== 'count' ? ' ' + q.unit : '';
+      const fig = stpFig(raw, q && q.unit) + unit;
+      if (typeof a.ref === 'string' && a.ref.trim()) {
+        return stpFill(t('stp.est.aroundCompany', "proposed around {0}, the company's {1}"), fig, String(a.field || a.ref));
+      }
+      const where = String(a.where == null ? '' : a.where).trim();
+      return stpFill(t('stp.est.aroundSource', 'proposed around {0}, from {1} ({2})'), fig, String(a.source || ''), where)
+        .replace(/\s*[(（]\s*[)）]/, '');
+    }
+
     function stpEstimateFormHTML(ix, row) {
       const e = row.e || {};
       const q = ix.by[row.of] || {};
@@ -32683,7 +32804,9 @@
       return '<form class="stp-form stp-form-est" data-stp-form="estimate" data-of="' + stpEsc(row.of) + '" data-under="'
         + stpEsc(row.under) + '"' + (row.e ? ' data-id="' + stpEsc(row.e.id) + '"' : '') + '>'
         + '<div class="stp-lbl">' + stpEsc(q.name || row.of) + (row.under ? ' · ' + stpEsc(stpUnder(ix, row.under)) : '')
-        + stpUnit(q.unit) + '</div>' + replaces + '<div class="stp-three">' + num('low', t('stp.est.low', 'low'))
+        + stpUnit(q.unit) + '</div>' + replaces
+        + (stpAroundText(row.e, q) ? '<div class="stp-muted small stp-around">' + stpEsc(stpAroundText(row.e, q)) + '</div>' : '')
+        + '<div class="stp-three">' + num('low', t('stp.est.low', 'low'))
         + num('mid', t('stp.est.mid', 'middle')) + num('high', t('stp.est.high', 'high')) + '</div>'
         + '<div class="stp-muted small">' + stpEsc(t('stp.run.rangeKey', 'low · middle · high (1 in 10 below, half, 1 in 10 above)'))
         + '</div>' + stpFormEnd() + '</form>';
@@ -32722,8 +32845,10 @@
           ? '<div class="stp-muted small stp-fitted">' + stpEsc(stpFill(t('stp.est.fitted', 'fitted from {0} figures of data'), e.data.length))
             + (!observed && e.from ? ' · ' + stpEsc(stpCiteText(e)) : '') + '</div>'
           : '';
+        const around = stpAroundText(e, q);
+        const aroundLine = around ? '<div class="stp-muted small stp-around">' + stpEsc(around) + '</div>' : '';
         h += '<tr class="' + (assumed ? 'assumed' : observed ? 'observed' : 'given') + '" data-stp-row="' + stpEsc(r.key) + '">'
-          + name.replace(/<\/td>$/, fit + '</td>')
+          + name.replace(/<\/td>$/, fit + aroundLine + '</td>')
           + stpFigures(e).map((x) => '<td class="n">' + stpEsc(stpFig(x, q.unit)) + '</td>').join('')
           + '<td>' + mark + ' <span class="stp-muted">' + stpEsc(stpWho(who)) + '</span></td><td class="a">'
           + (can ? (assumed ? stpBtn(t('stp.est.accept', 'Accept'), 'accept:' + e.id, 'small') + ' ' : '')
@@ -33087,7 +33212,9 @@
         try { out = await r.json(); } catch (_e) { out = null; }
         if (!r.ok) {
           const d = out && out.detail;
-          throw new Error(typeof d === 'string' ? d : (d ? JSON.stringify(d) : r.statusText));
+          // A merge of two options that take different positions (409): the caller asks which one wins.
+          if (r.status === 409 && d && Array.isArray(d.disagree)) return { disagree: d.disagree, message: d.message || '' };
+          throw new Error(typeof d === 'string' ? d : (d && d.message ? d.message : (d ? JSON.stringify(d) : r.statusText)));
         }
         if (out && out.sha256) STP.sha = out.sha256;
         STP.form = '';
@@ -33160,12 +33287,7 @@
         if (v('takes')) body.takes = ['map#' + v('takes')];
         await stpSend('POST', '/api/stp/option', body);
       } else if (kind === 'merge') {
-        const from = ix.by[id];
-        const into = ix.by[v('into')];
-        if (!from || !into) return;
-        const union = (k) => Array.from(new Set(stpList(into[k]).concat(stpList(from[k]))));
-        const done = await stpSend('POST', '/api/stp/option', { id: into.id, takes: union('takes'), leaves: union('leaves') });
-        if (done) await stpSend('DELETE', '/api/stp/item?path=' + encodeURIComponent(STP.path) + '&id=' + encodeURIComponent(from.id));
+        await stpMerge(id, v('into'));
       } else if (kind === 'passmark') {
         const body = { name: v('name'), of: v('of'), test: v('test') };
         if (id) body.id = id;
@@ -33191,6 +33313,26 @@
         if (v('on')) body.on = v('on');         // sent only when filled; the route refuses a date that is not one
         await stpSend('POST', '/api/stp/decision', body);
       }
+    }
+
+    // Merge one option into another in one call (POST /api/stp/merge, checkpoint C ruling 20). Where the two take
+    // different positions on an issue, the route answers 409 with the issues; the panel asks, for each, which
+    // position the merged option takes (stpMergeChoices), then sends again with `wins`. Cancel sends nothing.
+    async function stpMerge(id, intoId) {
+      const ix = stpIx(STP.data, STP.map);
+      const from = ix.by[id];
+      const into = ix.by[intoId];
+      if (!from || !into) return;
+      const first = await stpSend('POST', '/api/stp/merge', { id: from.id, into: into.id });
+      if (!first || !first.disagree) return;
+      const yes = await confirmOverlay({
+        title: t('stp.opt.mergeInto', 'Merge into') + ' ' + into.name,
+        message: t('stp.opt.mergeNote', 'The option you merge into takes its positions too; this one is dropped.'),
+        choices: stpMergeChoices(stpIx(STP.data, STP.map), first.disagree, [into.id, from.id]),
+        confirmLabel: t('stp.opt.merge', 'merge'),
+      });
+      if (!yes || !yes.choices) return;
+      await stpSend('POST', '/api/stp/merge', { id: from.id, into: into.id, wins: yes.choices });
     }
 
     // Open a problem file from the tree: its map in the girraph panel, at Chances.
