@@ -269,6 +269,12 @@ def test_an_estimates_citation_and_a_second_settling_through_the_routes(client: 
     days = [205, 230, 244, 251, 260, 268, 281, 300, 322]
     cite = {"ref": "ref:atom/bakery//till", "field": "loaves"}
     r = client.post("/api/stp/estimate", json={"path": REL, "of": "demand", "data": days, "from": cite})
+    assert r.status_code == 400 and "E:estimate/demand cites the company, but the header names none." in \
+        r.json()["detail"]                                # lane XS: held to the header's company, as a quantity is
+    st = stp.load(project / REL)
+    st.header["company"] = {"atom": "atom/bakery"}        # Comprise links the problem to its company
+    (project / REL).write_text(stp.dumps(st), encoding="utf-8")
+    r = client.post("/api/stp/estimate", json={"path": REL, "of": "demand", "data": days, "from": cite})
     assert r.status_code == 200 and r.json()["item"]["from"] == cite and r.json()["item"]["stance"] == "observed"
     assert stp.load(project / REL).item("E:estimate/demand")["from"] == cite
     r = client.post("/api/stp/estimate", json={"path": REL, "of": "demand", "data": days, "from": {"where": "p. 4"}})
